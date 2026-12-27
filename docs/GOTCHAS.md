@@ -89,3 +89,4 @@
 - Kettle needs Roblox's own "Shift Lock Switch" (menu, View & Controls) on; it is off on a fresh account and the key then does nothing.
 - Roblox loses changes in its settings menu when it is force-stopped soon after (volume, shift lock, graphics on the X7).
 - Opening Roblox from the launcher on a phone in use moves the clone from its virtual display to the main screen; the last picture stays (WARN:app-is-on-display-0).
+- Roblox's menu follows the account's language: the F4's clones are in Spanish, the X7's in English. Anything read from that menu needs words per language (`camera.txt`).
