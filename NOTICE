@@ -4,3 +4,6 @@ daemon/src/main/kotlin/bss/daemon/Android.kt, Screen.kt, Keyboard.kt and Mouse.k
 scrcpy (https://github.com/Genymobile/scrcpy), Copyright (C) 2018 Genymobile and
 Copyright (C) 2018-2026 Romain Vimont, licensed under the Apache License 2.0
 (http://www.apache.org/licenses/LICENSE-2.0). They were rewritten in Kotlin and reduced.
+
+NatroMacro (https://github.com/NatroTeam/NatroMacro), GPL-3.0. Its patterns/ and paths/ are included unmodified in third_party/natro
+(commit in third_party/natro/COMMIT). The interpreter, walk engine and macro logic are ports of its behaviour.

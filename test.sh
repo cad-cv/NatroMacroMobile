@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/android-sdk}"
 export PATH="$ANDROID_HOME/platform-tools:$PATH"
-./gradlew -q :daemon:assembleDebug :testtarget:assembleDebug :daemon:testDebugUnitTest :daemon:lintDebug :testtarget:lintOneDebug \
+./gradlew -q :ahk:test :engine:test :daemon:assembleDebug :testtarget:assembleDebug :daemon:testDebugUnitTest :daemon:lintDebug :testtarget:lintOneDebug \
   :viewer:assembleDebug :viewer:testDebugUnitTest :viewer:lintDebug
 echo "PASS  Level 1: build, unit tests, lint"
 if adb ${SERIAL:+-s "$SERIAL"} get-state >/dev/null 2>&1; then
