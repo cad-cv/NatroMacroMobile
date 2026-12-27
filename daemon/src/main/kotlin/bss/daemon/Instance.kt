@@ -24,17 +24,23 @@ class Instance(val id: Int, val pkg: String, opts: Options, sent: SentLog) : Aut
     @Volatile var restarts = 0
         private set
     @Volatile private var launched = false
+    @Volatile private var launchedAt = 0L
+    private val launching = Any()
     private var reportedFrames = 0L
     private var reportedAt = System.nanoTime()
 
     /** Stops a running copy first: an existing task could otherwise stay on the phone's own screen. */
-    fun launch() {
+    fun launch() = coldStart { Shell.launch(component, screen.displayId) }
+
+    /** Restarts the clone straight into the link: Roblox ignores links while it shows its home screen. */
+    fun join(link: String) = coldStart { Shell.openLink(pkg, screen.displayId, link) }
+
+    private fun coldStart(open: () -> Unit) = synchronized(launching) {
         Shell.forceStop(pkg)
-        Shell.launch(component, screen.displayId)
+        launchedAt = System.nanoTime()
+        open()
         launched = true
     }
-
-    fun join(link: String) = Shell.openLink(pkg, screen.displayId, link)
 
     @Synchronized fun startWalk(keys: List<String>, holdMs: Long, startNs: Long) {
         stopWalk()
@@ -69,8 +75,9 @@ class Instance(val id: Int, val pkg: String, opts: Options, sent: SentLog) : Aut
     }
 
     /** Relaunches a clone whose process is gone. Returns true if it had died. */
-    fun reviveIfDead(): Boolean {
-        if (!launched || Shell.pid(pkg) != null) return false
+    fun reviveIfDead(): Boolean = synchronized(launching) {
+        // A start needs a moment before its process exists; restarting then would lose a join link.
+        if (!launched || System.nanoTime() - launchedAt < 5_000_000_000 || Shell.pid(pkg) != null) return false
         restarts++
         say("[$id] ERROR $pkg died; restarting it (restart $restarts)")
         keyboard.releaseAll()

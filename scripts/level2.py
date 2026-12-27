@@ -279,10 +279,17 @@ def test_mouse(c):
 
 
 def test_link(c):
+    t = now()
     c("join 1 bsstest://portrait")  # also makes copy 1 ask for a portrait screen
-    time.sleep(1.5)
-    check("link opens in copy 1 only", any(e[1] == "LINK" for e in events(1)) and not any(e[1] == "LINK" for e in events(2)))
+    wait("the link to arrive", lambda: any(e[1] == "LINK" for e in events(1, t)))
+    time.sleep(6)  # longer than the watchdog's grace period
+    starts = [e for e in events(1, t) if e[1] == "START"]
+    check("join restarts copy 1 into the link, once", len(starts) == 1 and " restarts=0 " in c("status")[0], f"{len(starts)} starts")
+    check("link opens in copy 1 only", not any(e[1] in ("LINK", "START") for e in events(2, t)))
     im = shot(c, 1)
+    if im.getpixel((480, 500)) != COLOR[1]:  # Android's one-time tip for portrait apps ("Got it") covers the app
+        c("click 1 480 432"); time.sleep(1.5)
+        im = shot(c, 1)
     check("display stays 960x540 landscape when the app asks for portrait",
           im.size == (960, 540) and " rot=0 " in c("status")[0] and im.getpixel((480, 500)) == COLOR[1], f"{im.size}, middle pixel {im.getpixel((480, 500))}")
 

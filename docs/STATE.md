@@ -11,11 +11,13 @@ Input A (UHID) is well inside the 20 ms limit (median 1 ms). Input B (inject) mi
 
 **F4 (22021211RG, API 37, `com.roblox.client0` / `client1`, both 2.750.2046):** Level 2 = 46 of 46 once MunchBoost's 4 s
 `dumpsys` loop is stopped (it returns on reboot). Both clones run off-screen, join Bee Swarm and accept their own keys only.
-The 30-minute run started 2026-12-27 04:41 UTC; result not recorded yet.
+The 30-minute run (2026-12-27) had 0 restarts, warnings or throttling: 39 / 36 fps median, CPU up to 83 C, battery 42 C, 38 % to
+18 % (not charging). Sampled pictures show both clones in the game up to 21:59; the later ones were lost (copy timed out, then the restart wiped them).
+Mouse click and wheel work in Roblox off-screen (menu tab, camera zoom). Not tested there: drag, `,` `.`.
 
-**Dashboard + app (`viewer/`):** tested on the emulator only (Level 2 58 of 58, Level 3 11 of 11, plus a desktop browser). Not yet installed on the F4.
+**Dashboard + app (`viewer/`):** Level 2 and Level 3 pass on the emulator. The dashboard runs on the F4 and the user uses the app.
 
-**Next step:** judge the 30-minute run, then restart the daemon on the F4 with `--web tailscale`, then test mouse, wheel
-and `,` `.` in Roblox. Phase 1 must not start before Phase 0 passes.
+**Next step:** the user wants 30 fps per clone; see GOTCHAS for what failed. Then drag and camera keys in Roblox. Phase 1 must
+not start before Phase 0 passes.
 
-**Not known yet:** whether Roblox accepts the mouse and wheel off-screen; heat and RAM over 30 minutes on the F4.
+**Not known yet:** pictures of the last 12 minutes of the 30-minute run; longer runs.

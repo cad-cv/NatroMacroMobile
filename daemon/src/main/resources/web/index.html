@@ -78,7 +78,7 @@ function makeCard(id) {
   c.enlarge = el('button', { textContent: 'Enlarge', onclick: () => { big = big === id ? null : id; layout(); } });
   c.control = el('button', { textContent: 'Control', onclick: () => control(controlled === id ? null : id) });
   const join = el('button', { textContent: 'Join server', onclick: () => {
-    const link = prompt('Server link for this instance', 'roblox://placeId=1537690962');
+    const link = prompt('Restart this instance and join this server:', 'roblox://placeId=1537690962');
     if (link) cmd(`join ${id} ${link.trim()}`);
   } });
   const restart = el('button', { textContent: 'Restart', onclick: () => { if (confirm(`Close and restart instance ${id}? It leaves the game.`)) cmd(`restart ${id}`); } });
