@@ -30,20 +30,22 @@ class CameraTest {
     }
 
     /** Roblox with its menu: [rows] drags until the camera row shows; [mode] 0 Default, 1 Classic, 2 Follow. */
-    private inner class Roblox(var mode: Int, val rows: Int, val opens: Boolean = true) : Input, Eyes {
+    private inner class Roblox(var mode: Int, val rows: Int, val opens: Boolean = true, val flings: Boolean = false) : Input, Eyes {
         var open = false
         var drags = 0
         override fun click(x: Int, y: Int) {
             if (x == 52 && opens) open = !open
-            if (open && drags >= rows && y in 360..368) { if (x == 417 && mode > 0) mode--; if (x == 879 && mode < 2) mode++ }
+            if (open && shown && y in 360..368) { if (x == 417 && mode > 0) mode--; if (x == 879 && mode < 2) mode++ }
         }
-        override fun drag(x1: Int, y1: Int, x2: Int, y2: Int, ms: Long) { check(open); drags++ }
+        override fun drag(x1: Int, y1: Int, x2: Int, y2: Int, ms: Long) { check(open); if (y2 < y1) drags++ else ups++ }
+        private var ups = 0
+        private val shown get() = if (flings) ups in 2..3 else drags >= rows // flings: went past the row on the way down
         override fun key(key: String, down: Boolean) = error("a key press hides the touch setting")
         override fun wheel(x: Int, y: Int, notches: Int) = error("no mouse")
         override fun hold(x: Int, y: Int, down: Boolean) = Unit
         override fun releaseAll() = Unit
         override fun ageMs() = 0L
-        override fun frame() = if (!open) game else if (drags < rows) menu("other-rows") else menu(if (mode == 1) "classic" else "follow").also { f ->
+        override fun frame() = if (!open) game else if (!shown) menu("other-rows") else menu(if (mode == 1) "classic" else "follow").also { f ->
             if (mode == 0) for (y in 350..380) for (x in 560..740) f.pixels[y * 960 + x] = 0xFF141618.toInt() }
     }
 
@@ -55,6 +57,12 @@ class CameraTest {
             assertFalse(r.open)
             assertEquals("quiet if nothing is wrong", mode == 1, said.isEmpty())
         }
+    }
+
+    @Test fun goesBackUpWhenItScrolledPastTheRow() {
+        val r = Roblox(2, 4, flings = true)
+        assertTrue(Camera(FakeClock(), r, r) { }.setClassic())
+        assertEquals(1, r.mode)
     }
 
     @Test fun givesUpWithoutHarm() {

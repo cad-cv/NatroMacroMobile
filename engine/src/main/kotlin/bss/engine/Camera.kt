@@ -43,6 +43,11 @@ class Camera(private val clock: Clock, private val input: Input, private val eye
             input.drag(230, 460, 230, 260, 900)
             clock.sleep(1000)
         }
+        repeat(12) { // a fast phone can fling past the row: back up in small steps
+            eyes.clearFrame(clock)?.let(::read)?.let { return it }
+            input.drag(230, 280, 230, 400, 900)
+            clock.sleep(1000)
+        }
         return eyes.clearFrame(clock)?.let(::read)
     }
 

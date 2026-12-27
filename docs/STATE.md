@@ -75,5 +75,9 @@ Display, UHID keyboard and touch work; 80-100 fps, 1.2 GB RAM; warm (battery 38 
 The F4's dashboard shows it as clone 3: `Peers.kt` reads `/data/local/tmp/bss/peers` (address, key, number; private, never in the repo) and passes requests on. After a reboot of the
 X7 its daemon must be started again over adb: `SERIAL=<address:port> scripts/bss.sh start com.roblox.client --no-walk --web tailscale`.
 
+**Open on the X7 Pro (14:35):** no complete round yet. `Camera.find` scrolled past the row there, so the camera stayed on Follow and all six hives were missed; it now searches back up (installed on
+the X7, not on the F4, not yet seen working live). Then once by hand in Roblox's menu, after a key press: Shift Lock Switch on, volume 0, graphics manual 1; leave through the menu and check that
+it was saved, because a force-stop loses such changes.
+
 **Next step:** the glider's landing in `wf-pinetree.ahk`: film a miss from the cannon to the hive (`/frame`), compare with a good flight; low fps is suspected, not proven.
 `FieldReturnType` = Reset avoids the walk altogether. Then compare nectar with the picture in a darker session (GOTCHAS).
