@@ -14,7 +14,8 @@ class BuffReaderTest {
             val px = IntArray(960 * 540)
             for (y in 0 until strip.height) for (x in 0 until strip.width) px[(y + 78) * 960 + x] = strip.getRGB(x, y)
             val expected = Buffs(haste = f.name.substringBefore('-').toInt())
-            BuffReader.read(Frame(960, 540, px, 0)).let { if (it != expected) wrong += "${f.name} read as ${it.haste}" }
+            val ending = "last" in f.name || "gone" in f.name
+            BuffReader.read(Frame(960, 540, px, 0), ending).let { if (it != expected) wrong += "${f.name} read as ${it.haste}" }
             val rows = px.copyOfRange(BuffReader.ROWS.first * 960, (BuffReader.ROWS.last + 1) * 960)
             assertEquals(f.name, false, BuffReader.covered(Frame(960, 540, px, 0)))
             assertEquals(f.name, BuffReader.read(Frame(960, 540, px, 0)), BuffReader.read(Frame(960, 540, rows, 0, BuffReader.ROWS.first)))
@@ -40,5 +41,24 @@ class BuffReaderTest {
         assertEquals(1, see(2, 400))
         assertEquals(1, see(0, 400))
         assertEquals(0, tracker.current.haste)
+    }
+
+    /** An icon that is used up counts for a moment after a clear one; grey rock in the same place does not. */
+    @Test fun followsHasteToItsEnd() {
+        fun frame(name: String): Frame {
+            val strip = ImageIO.read(javaClass.getResource("/buffs/$name.png"))
+            val px = IntArray(960 * 540)
+            for (y in 0 until strip.height) for (x in 0 until strip.width) px[(y + 78) * 960 + x] = strip.getRGB(x, y)
+            return Frame(960, 540, px, 0)
+        }
+        val clock = FakeClock()
+        val tracker = BuffTracker(clock)
+        assertEquals(0, tracker.read(frame("6-last2")).haste)
+        assertEquals(6, tracker.read(frame("6-made")).haste)
+        clock.sleep(2000)
+        assertEquals(6, tracker.read(frame("6-last2")).haste)
+        assertEquals(0, tracker.read(frame("0-gone1")).haste)
+        clock.sleep(1500)
+        assertEquals(0, tracker.read(frame("6-last2")).haste)
     }
 }

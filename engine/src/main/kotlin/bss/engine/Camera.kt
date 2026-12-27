@@ -12,9 +12,9 @@ class Camera(private val clock: Clock, private val input: Input, private val eye
         input.click(MENU_X, MENU_Y)
         if (!shows(3000) { !Hud.visible(it) }) { log("could not open the menu to check the camera"); return false }
         clock.sleep(1000) // it slides in
-        input.click(306, 119) // the settings tab
-        clock.sleep(1000)
-        val done = choose()
+        // While the game still loads, the tap on the tab can get lost.
+        fun tab(): Row? { input.click(306, 119); clock.sleep(1000); return find() }
+        val done = choose(tab() ?: tab())
         repeat(3) {
             if (shows(0, Hud::visible)) return done
             input.click(MENU_X, MENU_Y)
@@ -23,8 +23,8 @@ class Camera(private val clock: Clock, private val input: Input, private val eye
         return done // a respawn closes it too
     }
 
-    private fun choose(): Boolean {
-        val row = find() ?: run { log("did not find the camera mode in the menu; is Roblox in English or Spanish?"); return false }
+    private fun choose(found: Row?): Boolean {
+        val row = found ?: run { log("did not find the camera mode in the menu; is Roblox in English or Spanish?"); return false }
         if (row.mode == Mode.CLASSIC) return true
         log(if (row.mode == Mode.FOLLOW) "the camera was set to Follow; setting it to Classic" else "setting the camera to Classic")
         // Default, Classic, Follow, from left to right.
@@ -67,8 +67,8 @@ class Camera(private val clock: Clock, private val input: Input, private val eye
     }
 
     companion object {
-        private const val MENU_X = 52
-        private const val MENU_Y = 46
+        const val MENU_X = 52
+        const val MENU_Y = 46
         private const val LEFT = 417
         private const val RIGHT = 879
         private val LANGUAGES = listOf("ES", "EN") // the clone's Roblox decides, whatever the phone's language

@@ -17,7 +17,9 @@ class Instance(val id: Int, val pkg: String, opts: Options, sent: SentLog) : Aut
         screen.close()
         throw e
     }
-    val mouse = Mouse(sent, id, screen.displayId)
+    val touch = Touch(sent, id, screen.displayId)
+    val stick = Stick(touch)
+    val mouse = Mouse(sent, id, screen.displayId, touch)
     val macro = MacroRunner(this)
     val gauges = Gauges(screen)
     private val absence = Absence(macro.settings::own) { name, value -> macro.settings[name] = value }

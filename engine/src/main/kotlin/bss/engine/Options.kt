@@ -39,6 +39,7 @@ object Options {
         Option("HiveSlot", "Preferred hive slot", "General", "6", (1..6).map { "$it" }),
         Option("HiveBees", "Bees in the hive", "General", "50", min = 1.0, max = 50.0),
         Option("ServerLink", "Private server link", "General", "", secret = true),
+        Option("TouchWalk", "Walk fields by touch (for a phone in use)", "General", "0", listOf("0", "1")),
         Option("PublicFallback", "Use a public server if the private one fails", "General", "0", listOf("0", "1")),
         Option("ConvertBalloon", "Make honey from the hive balloon", "General", "Gather", listOf("Never", "Every", "Always", "Gather")),
         Option("ConvertMins", "Minutes between balloons (for Every)", "General", "30", min = 1.0, max = 999.0),

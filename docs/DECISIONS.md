@@ -54,3 +54,4 @@
 - 2026-12-27 With `PublicFallback` the private server gets two tries (45 and 75 s) at every join before a public one. The macro never leaves a public server just to go back.
 - 2026-12-27 Kettle is written out by hand: the original uses arrow functions, try/catch and rewrites its own file, which our AHK subset does not need otherwise.
 - 2026-12-27 An account on another phone has its own daemon there; one dashboard passes requests on, so the browser needs one key and a phone that is off affects only its own card.
+- 2026-12-27 `TouchWalk` walks fields with the on-screen stick, only after a join by the macro itself that found the touch camera on Classic, and not with shift lock (needs the keyboard). Keys stay the default: exact, and fine when nobody uses the phone.

@@ -85,6 +85,7 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
     fun unlock() { door = place == Place.MACHINE }
     private var heading = 0 // camera, in steps of 45 degrees; 0 = towards the hives
     private val facingAway get() = heading.mod(8) == 4
+    var deafToEsc = false
     var awayAfterRespawn = false // Roblox picks one of the two on every respawn
     var earlyMachines = 0
     var offBy = 0 // steps between the landing and the machine
@@ -96,10 +97,11 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
     override fun key(key: String, down: Boolean) {
         check(if (down) held.add(key) else held.remove(key)) { "$key twice" }
         if (!down) return
+        if (stick) { check(key in "WASD") { "$key while walking by touch" }; walkedByTouch = true }
         if (key == "SHIFT") shiftLock = !shiftLock
         if (place == Place.FIELD && key == "E" && !near) shopped++
         when {
-            key == "ESC" -> { menu = !menu; question = false }
+            key == "ESC" -> if (deafToEsc) Unit else { menu = !menu; question = false }
             key == "PERIOD" -> heading++
             key == "COMMA" -> heading--
             place == Place.HIVE && heading.mod(8) != 0 && key in "WASD" -> place = Place.LOST
@@ -124,13 +126,19 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
         if (ignoredTaps > 0) { ignoredTaps--; return }
         if (x == Hud.SLOT_X && y == Hud.SLOT_Y) { if (place == Place.FIELD) sprinklers++; slotAt = clock.now; return }
         if (!menu && garden.click(x, y)) return
-        if (menu && !question && y == 205) question = true
+        if (x == Camera.MENU_X && y == Camera.MENU_Y) { menu = !menu; question = false }
+        else if (menu && !question && y == 205) question = true
         else if (question && y == 349) { question = false; menu = false; respawns++; garden.field = ""; hideCannon = maxOf(0, hideCannon - 1); place = if (claimed) Place.HIVE else Place.SPAWN; converting = false; if (looked) { looked = false; earlyMachines-- }; heading = if (awayAfterRespawn) 4 else 0 }
     }
     override fun drag(x1: Int, y1: Int, x2: Int, y2: Int, ms: Long) = garden.drag(x1, y1)
     override fun wheel(x: Int, y: Int, notches: Int) = garden.wheel(notches)
     override fun hold(x: Int, y: Int, down: Boolean) { holding = down }
-    override fun releaseAll() { held.clear(); holding = false }
+    var classic = false // the menu shows the camera setting, on Classic
+    private val cameraRow by lazy { javax.imageio.ImageIO.read(javaClass.getResource("/camera/classic-english.png")) }
+    var stick = false
+    var walkedByTouch = false
+    override fun stick(on: Boolean) { check(!on || holding); stick = on }
+    override fun releaseAll() { held.clear(); holding = false; stick = false }
     override fun ageMs() = garden.ageMs
 
     private val signs = Sign.entries.associateWith { s -> javaClass.getResourceAsStream("/signs/${s.file}.txt")!!.reader().readLines() }
@@ -141,6 +149,7 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
         val button = 0xFF253776.toInt()
         if (question) for (y in 316..382) for (x in 191..465) px[y * 960 + x] = button
         else if (menu) for (y in 186..224) for (x in 785..905) px[y * 960 + x] = button
+        if (menu && classic) cameraRow.let { r -> for (y in 0 until r.height) for (x in 0 until r.width) if (y + 150 < 540) px[(y + 150) * 960 + x + 60] = r.getRGB(x, y) }
         if (place == Place.HOME || menu || clock.now < visibleAt) return Frame(960, 540, px, clock.now)
         if (garden.paint(px)) return Frame(960, 540, px, clock.now)
         for (x in 475..532) for (y in 33..60) px[y * 960 + x] = 0xFFF0F0F0.toInt()

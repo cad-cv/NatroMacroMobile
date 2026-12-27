@@ -35,15 +35,17 @@ class CameraTest {
     }
 
     /** Roblox with its menu: [rows] drags until the camera row shows; [mode] 0 Default, 1 Classic, 2 Follow. */
-    private inner class Roblox(var mode: Int, val rows: Int, val opens: Boolean = true, val flings: Boolean = false) : Input, Eyes {
+    private inner class Roblox(var mode: Int, val rows: Int, val opens: Boolean = true, val flings: Boolean = false, var missTabs: Int = 0) : Input, Eyes {
         var open = false
         var drags = 0
         override fun click(x: Int, y: Int) {
             if (x == 52 && opens) open = !open
+            if (x == 306 && missTabs-- <= 0) tab = true
             if (open && shown && y in 360..368) { if (x == 417 && mode > 0) mode--; if (x == 879 && mode < 2) mode++ }
         }
-        override fun drag(x1: Int, y1: Int, x2: Int, y2: Int, ms: Long) { check(open); if (y2 < y1) drags++ else ups++ }
+        override fun drag(x1: Int, y1: Int, x2: Int, y2: Int, ms: Long) { check(open); if (!tab) return; if (y2 < y1) drags++ else ups++ }
         private var ups = 0
+        private var tab = false
         private val shown get() = if (flings) ups in 2..3 else drags >= rows // flings: went past the row on the way down
         override fun key(key: String, down: Boolean) = error("a key press hides the touch setting")
         override fun wheel(x: Int, y: Int, notches: Int) = error("no mouse")
@@ -66,6 +68,12 @@ class CameraTest {
 
     @Test fun goesBackUpWhenItScrolledPastTheRow() {
         val r = Roblox(2, 4, flings = true)
+        assertTrue(Camera(FakeClock(), r, r) { }.setClassic())
+        assertEquals(1, r.mode)
+    }
+
+    @Test fun tapsTheTabAgain() {
+        val r = Roblox(2, 4, missTabs = 1)
         assertTrue(Camera(FakeClock(), r, r) { }.setClassic())
         assertEquals(1, r.mode)
     }

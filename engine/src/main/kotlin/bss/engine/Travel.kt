@@ -74,9 +74,10 @@ class Travel(private val clock: Clock, private val input: Input, private val eye
     /** Respawns through Roblox's menu; the phone version ignores Natro's "R" key. Ends on our hive pad, or at the spawn without a hive. */
     fun respawn() {
         input.releaseAll()
-        repeat(4) {
+        repeat(4) { i ->
             if (!shows(0, Hud::menu) && !shows(0, Hud::respawnQuestion)) {
-                input.key("ESC", true); clock.sleep(60); input.key("ESC", false)
+                // The logo opens the same menu as ESC. Keys can be late or lost while someone uses the phone.
+                if (i % 2 == 0) input.click(Camera.MENU_X, Camera.MENU_Y) else { input.key("ESC", true); clock.sleep(60); input.key("ESC", false) }
                 if (!shows(3000, Hud::menu)) return@repeat
                 clock.sleep(400) // it slides in
             }

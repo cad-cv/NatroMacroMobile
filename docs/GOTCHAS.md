@@ -90,3 +90,7 @@
 - Roblox loses changes in its settings menu when it is force-stopped soon after (volume, shift lock, graphics on the X7).
 - Opening Roblox from the launcher on a phone in use moves the clone from its virtual display to the main screen; the last picture stays (WARN:app-is-on-display-0).
 - Roblox's menu follows the account's language: the F4's clones are in Spanish, the X7's in English. Anything read from that menu needs words per language (`camera.txt`).
+- The display flag `1 << 16` does not remove the wait for animations: `interceptKeyBeforeQueueing` still calls `syncInputTransactions`, which waits (5 s limit) while the main screen animates. Every key, UHID or injected,
+  waits; repeats of the old key go on, so the character walks on. Touches do not wait. Proof: `dumpsys dropbox --print system_server_pre_watchdog`, and `MiuiInputKeyEventLog` lines 5.0 s apart. No trouble on the F4, whose screen nobody uses.
+- `/proc/uptime` counts sleep, `sent.log` does not; use `mLastWakeTime` in `dumpsys power` to line up a film with the keys.
+- The haste icon loses its last white about 2 s before it ends; reading 0 there made the walk far too long. Its grey figure alone looks like rock, so it only counts right after a clear icon.

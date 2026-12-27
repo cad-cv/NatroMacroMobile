@@ -1,4 +1,4 @@
-// Mouse (or touch) for one display: click, drag, wheel. Positions are absolute display pixels.
+// Mouse (or one finger, see Touch.kt) for one display: click, drag, wheel. Positions are absolute display pixels.
 // The event order for a mouse button follows scrcpy: DOWN, BUTTON_PRESS, ..., BUTTON_RELEASE, UP.
 package bss.daemon
 
@@ -8,7 +8,7 @@ import android.view.MotionEvent
 import android.view.MotionEvent.PointerCoords
 import android.view.MotionEvent.PointerProperties
 
-class Mouse(private val sent: SentLog, private val id: Int, private val displayId: Int) {
+class Mouse(private val sent: SentLog, private val id: Int, private val displayId: Int, private val touches: Touch) {
     private var downTime = 0L
 
     @Synchronized fun move(x: Float, y: Float) = send(MotionEvent.ACTION_HOVER_MOVE, x, y, 0)
@@ -17,17 +17,6 @@ class Mouse(private val sent: SentLog, private val id: Int, private val displayI
         press(x, y, button, touch)
         try { Thread.sleep(holdMs) } finally { release(x, y, button, touch) }
     }
-
-    private var heldAt: Pair<Float, Float>? = null
-
-    /** Holds a finger down until told otherwise, the way Natro holds the mouse button to use the tool. */
-    @Synchronized fun hold(x: Float, y: Float, down: Boolean) {
-        if (down == (heldAt != null)) return
-        heldAt = if (down) x to y else null
-        if (down) press(x, y, 0, true) else release(x, y, 0, true)
-    }
-
-    @Synchronized fun letGo() { heldAt?.let { hold(it.first, it.second, false) } }
 
     @Synchronized fun drag(x1: Float, y1: Float, x2: Float, y2: Float, ms: Long, touch: Boolean) {
         val button = MotionEvent.BUTTON_PRIMARY
@@ -41,7 +30,7 @@ class Mouse(private val sent: SentLog, private val id: Int, private val displayI
                 sleepUntil(start + ms * 1_000_000 * i / steps)
                 x = x1 + (x2 - x1) * i / steps
                 y = y1 + (y2 - y1) * i / steps
-                send(MotionEvent.ACTION_MOVE, x, y, button, touch = touch)
+                if (touch) touches.move(Touch.TAP, x, y) else send(MotionEvent.ACTION_MOVE, x, y, button)
             }
         } finally {
             release(x, y, button, touch)
@@ -58,36 +47,38 @@ class Mouse(private val sent: SentLog, private val id: Int, private val displayI
     }
 
     private fun press(x: Float, y: Float, button: Int, touch: Boolean) {
-        if (!touch) { move(x, y); Thread.sleep(HOVER_MS) }
+        if (touch) return touches.down(Touch.TAP, x, y)
+        move(x, y)
+        Thread.sleep(HOVER_MS)
         downTime = SystemClock.uptimeMillis()
-        send(MotionEvent.ACTION_DOWN, x, y, button, touch = touch)
-        if (!touch) send(MotionEvent.ACTION_BUTTON_PRESS, x, y, button, actionButton = button)
+        send(MotionEvent.ACTION_DOWN, x, y, button)
+        send(MotionEvent.ACTION_BUTTON_PRESS, x, y, button, actionButton = button)
     }
 
     private fun release(x: Float, y: Float, button: Int, touch: Boolean) {
-        if (!touch) send(MotionEvent.ACTION_BUTTON_RELEASE, x, y, 0, actionButton = button)
-        send(MotionEvent.ACTION_UP, x, y, 0, touch = touch)
+        if (touch) return touches.up(Touch.TAP)
+        send(MotionEvent.ACTION_BUTTON_RELEASE, x, y, 0, actionButton = button)
+        send(MotionEvent.ACTION_UP, x, y, 0)
     }
 
     private fun send(
         action: Int, x: Float, y: Float, buttons: Int,
-        actionButton: Int = 0, scroll: Float = 0f, touch: Boolean = false,
+        actionButton: Int = 0, scroll: Float = 0f,
     ) {
         val now = SystemClock.uptimeMillis()
         val pressed = action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE || buttons != 0
         val props = PointerProperties().apply {
             id = 0
-            toolType = if (touch) MotionEvent.TOOL_TYPE_FINGER else MotionEvent.TOOL_TYPE_MOUSE
+            toolType = MotionEvent.TOOL_TYPE_MOUSE
         }
         val coords = PointerCoords().apply {
             this.x = x; this.y = y; size = 1f
             pressure = if (pressed) 1f else 0f
             setAxisValue(MotionEvent.AXIS_VSCROLL, scroll)
         }
-        val source = if (touch) InputDevice.SOURCE_TOUCHSCREEN else InputDevice.SOURCE_MOUSE
         val since = if (action == MotionEvent.ACTION_HOVER_MOVE || action == MotionEvent.ACTION_SCROLL) now else downTime
         val e = MotionEvent.obtain(since, now, action, 1, arrayOf(props), arrayOf(coords), 0,
-            if (touch) 0 else buttons, 1f, 1f, 0, 0, source, 0)
+            buttons, 1f, 1f, 0, 0, InputDevice.SOURCE_MOUSE, 0)
         sent.log(id, "MOTION ${MotionEvent.actionToString(action)} x=$x y=$y")
         try {
             check(Hidden.inject(e, displayId, actionButton)) { "mouse injection was refused" }

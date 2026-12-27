@@ -28,6 +28,8 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
     private var hive = 0
     private var fresh = false // just joined, so we stand at the spawn and own no hive
     private var turnBack = "" // camera turn to undo before any walk home
+    private var joined = false // by this macro, since it was started
+    private var steady = false // the touch camera is on Classic
     private var gathered = false // since the last time the balloon was emptied
     private var fieldIndex = 0
     private var lastBooster: String? = null
@@ -36,10 +38,11 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
     fun run() {
         var failures = 0
         // Whoever opened the game may have left the camera on "Follow". Before any key press, or the menu hides the setting.
-        if (inGame()) camera.setClassic()
+        // Walking by touch needs that setting for sure, and only a new join shows it for sure.
+        if (inGame() && !touchWalk()) camera.setClassic()
         while (true) {
             try {
-                if (failures >= 3 || !stillInGame()) { rejoin(); failures = 0 }
+                if (failures >= 3 || (touchWalk() && !joined) || !stillInGame()) { rejoin(); failures = 0 }
                 if (hive == 0) claim() else if (failures > 0) recover()
                 while (true) if (!gardener.work()) visit(Jobs.due(session.now(), lastBooster, session::setting) ?: break)
                 cycle(field())
@@ -193,7 +196,9 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         val recenter = field.recenter()
         var centred = clock.ms()
         var lastChange = clock.ms()
-        input.hold(TOOL_X, TOOL_Y, true)
+        // Shift lock needs the keyboard. Without the camera on Classic a walk by touch would be a curve.
+        val byTouch = touchWalk() && steady && !field.shiftLock
+        tool(true, byTouch)
         try {
             while (clock.ms() < end) {
                 try {
@@ -202,9 +207,9 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
                 } catch (_: Passing) {
                     host.watch = null
                     host.letGo()
-                    input.hold(TOOL_X, TOOL_Y, false)
+                    tool(false, byTouch)
                     val ours = gardener.passing(field.name)
-                    input.hold(TOOL_X, TOOL_Y, true)
+                    tool(true, byTouch)
                     if (ours) gardener.loot()
                     session.status("gathering in ${field.name}")
                     centred = 0
@@ -217,8 +222,14 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
                 if (kotlin.math.abs(bag - seen) > 0.004) { seen = bag; lastChange = clock.ms() }
                 if (clock.ms() - lastChange > NO_CHANGE_MS) throw Lost("no pollen for ${NO_CHANGE_MS / 60_000} minutes")
             }
-        } finally { input.hold(TOOL_X, TOOL_Y, false) }
+        } finally { tool(false, byTouch) }
         return "gathered ${field.minutes.toInt()} minutes"
+    }
+
+    private fun tool(on: Boolean, byTouch: Boolean) {
+        if (on) input.hold(TOOL_X, TOOL_Y, true)
+        if (byTouch) { if (on) clock.sleep(500); input.stick(on) } // the stick appears after the first touch
+        if (!on) input.hold(TOOL_X, TOOL_Y, false)
     }
 
     /** At the hive (nm_convert): press E until the bag is empty, at most five minutes; then the balloon, if it is its turn. */
@@ -289,7 +300,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
             val end = clock.ms() + patience
             clock.sleep(5000)
             while (clock.ms() < end) {
-                if (inGame()) { clock.sleep(4000); if (inGame()) { fresh = true; camera.setClassic(); return } }
+                if (inGame()) { clock.sleep(4000); if (inGame()) { fresh = true; joined = true; steady = camera.setClassic(); return } }
                 clock.sleep(1000)
             }
             session.status("the game did not open")
@@ -311,6 +322,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
 
     private fun inGame() = eyes.ageMs() < 5000 && eyes.clearFrame(clock)?.let(Hud::visible) == true
     private fun press(key: String) { input.key(key, true); clock.sleep(100); input.key(key, false) }
+    private fun touchWalk() = session.setting("TouchWalk") == "1"
     private fun setting(name: String, default: Double) = session.setting(name)?.toDoubleOrNull() ?: default
     private fun run(source: String, extra: Map<String, Any> = emptyMap()) { if (source.isNotEmpty()) Interpreter(host, vars() + extra).run(Parser.parse(source)) }
 

@@ -100,12 +100,13 @@ class Settings(pkg: String) {
 }
 
 class PhoneInput(private val i: () -> Instance) : Input, Eyes {
-    override fun key(key: String, down: Boolean) = i().keyboard.set(Keys.canonical(key), down)
+    override fun key(key: String, down: Boolean) = Keys.canonical(key).let { if (i().stick.on && it in Stick.KEYS) i().stick.set(it, down) else i().keyboard.set(it, down) }
+    override fun stick(on: Boolean) = i().stick.use(on)
     override fun click(x: Int, y: Int) = i().mouse.click(x.toFloat(), y.toFloat(), MotionEvent.BUTTON_PRIMARY, 60, true) // touch: a mouse switches Roblox to its other camera mode
     override fun drag(x1: Int, y1: Int, x2: Int, y2: Int, ms: Long) = i().mouse.drag(x1.toFloat(), y1.toFloat(), x2.toFloat(), y2.toFloat(), ms, true)
     override fun wheel(x: Int, y: Int, notches: Int) = i().mouse.wheel(x.toFloat(), y.toFloat(), notches)
-    override fun hold(x: Int, y: Int, down: Boolean) = i().mouse.hold(x.toFloat(), y.toFloat(), down)
-    override fun releaseAll() { i().mouse.letGo(); i().keyboard.releaseAll() }
+    override fun hold(x: Int, y: Int, down: Boolean) = if (down) i().touch.down(Touch.TOOL, x.toFloat(), y.toFloat()) else i().touch.up(Touch.TOOL)
+    override fun releaseAll() { i().stick.use(false); i().touch.letGo(); i().keyboard.releaseAll() }
     override fun frame() = i().screen.frame()
     override fun ageMs() = i().screen.frameAgeMs
 }
@@ -210,7 +211,7 @@ class MacroRunner(private val instance: Instance) {
         val n = instance.screen.frameCount
         if (n != seen) instance.screen.strip(BuffReader.ROWS)?.let {
             seen = n
-            if (!BuffReader.covered(it)) last = BuffReader.read(it).also { b -> if (b != last) synchronized(strips) { strips.addLast(it); if (strips.size > 40) strips.removeFirst() } }
+            if (!BuffReader.covered(it)) last = tracker.read(it).also { b -> if (b != last) synchronized(strips) { strips.addLast(it); if (strips.size > 40) strips.removeFirst() } }
         }
         if (tracker.see(last)) say("[${instance.id}] haste ${last.haste}${if (last.coconutHaste) " + coconut" else ""}")
         return tracker.current

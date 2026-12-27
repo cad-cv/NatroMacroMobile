@@ -222,6 +222,24 @@ class MacroTest {
         assertTrue(game.honey >= 1)
     }
 
+    @Test fun walksTheFieldByTouch() {
+        val keys: FakeBeeSwarm
+        game.settings["TouchWalk"] = "1"
+        play(15, FakeBeeSwarm(FakeClock(20_000_000)).also { it.settings["TouchWalk"] = "1"; keys = it })
+        assertTrue("without the camera on Classic it uses keys", !keys.walkedByTouch && keys.honey >= 5)
+        game.classic = true
+        play(15)
+        assertTrue("${game.statuses}", game.walkedByTouch && !game.stick && game.honey >= 5)
+        assertEquals("${game.statuses}", 0, game.statuses.count { "problem" in it })
+    }
+
+    @Test fun respawnsIfEscIsIgnored() {
+        game.hideCannon = 1
+        game.deafToEsc = true
+        play(10)
+        assertEquals("${game.statuses}", 1 to 0, game.respawns to game.statuses.count { "could not respawn" in it })
+    }
+
     @Test fun startsInTheMiddleOfAGame() {
         game.claimed = true
         game.awayAfterRespawn = true

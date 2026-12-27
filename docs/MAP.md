@@ -60,6 +60,7 @@ Tests use strips of real screenshots in `engine/src/test/resources/` (cut so tha
 | `Peers.kt` | `Peers`, `Peer`: accounts on other phones, shown and controlled on this dashboard; tested by `test_peer` in `level2.py` |
 | `Snapshot.kt` | `/status`: `Daemon.snapshot`, `Gauges` (bag and nectar from a few screen rows, at most once a second) |
 | `Mouse.kt` | `move`, `click`, `drag`, `wheel`; touch variants |
+| `daemon/.../Touch.kt` | `Touch` (several fingers), `Stick` (W A S D on the game's on-screen stick; `Input.stick`, setting `TouchWalk`) |
 | `Shell.kt` | `Shell` (am, pm, pidof), `Stats` (RAM, temperature), `SentLog`, `sleepUntil` |
 | `Android.kt` | `prepareProcess`, `FakeContext`, `Hidden` (all reflection) |
 

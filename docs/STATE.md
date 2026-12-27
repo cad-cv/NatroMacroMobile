@@ -75,10 +75,12 @@ Display, UHID keyboard and touch work; 80-100 fps, 1.2 GB RAM; warm (battery 38 
 The F4's dashboard shows it as clone 3: `Peers.kt` reads `/data/local/tmp/bss/peers` (address, key, number; private, never in the repo) and passes requests on. After a reboot of the
 X7 its daemon must be started again over adb: `SERIAL=<address:port> scripts/bss.sh start com.roblox.client --no-walk --web tailscale`.
 
-**X7 Pro farming since 15:00:** the camera check only knew Roblox's menu in Spanish (the F4's clones); it reads English too now (seen live), and hive, cannon, glider, planters and field work.
-Runs ActualPineSkirt with the user's settings (120 minutes, way home Reset). Battery sensor 41-42 C while gathering. All three accounts share the user's new private server.
-Roblox's own settings stay saved if the game is left through its menu (done once: shift lock on, volume 0, graphics manual 1). The F4 still has the build before English and ActualPineSkirt.
-Not seen yet: a whole round of Clone 3 with the way home.
+**X7 Pro, 15:33 build: walks fields by touch (`TouchWalk`=1).** Someone uses that phone, and Android holds keys for a hidden display until the animations on the main screen end
+(2.7 to 5 s measured), so it ran out of Pine Tree. Filmed since: 22 app switches in 35 s without leaving the field. Trips (hive, cannon, planters) still use keys, so they can fail while someone switches apps.
+The same build follows haste to the end of its icon, opens the respawn menu through the logo, and taps the settings tab again if the first tap was lost (happened on two joins).
+Runs ActualPineSkirt with the user's settings (120 minutes, Reset). Battery 42 C. All three accounts share the user's new private server. The F4 still has the build before English and ActualPineSkirt.
+The phone's screen timeout was set to never on the user's request (was 60000 ms: `settings put system screen_off_timeout 60000`).
+Last tests: PC tests and lint green, Level 3 16/16, Level 2 66/70 (only "phone in use" key timing, the same wait as above); one earlier run also failed "mouse 2: drag" by 7 px, not seen again.
 
 **Next step:** the glider's landing in `wf-pinetree.ahk`: film a miss from the cannon to the hive (`/frame`), compare with a good flight; low fps is suspected, not proven.
 `FieldReturnType` = Reset avoids the walk altogether. Then compare nectar with the picture in a darker session (GOTCHAS).

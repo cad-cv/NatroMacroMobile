@@ -7,6 +7,8 @@ object BuffReader {
     val ROWS = 80..106
     private const val MATCH = 0.7
     private const val FIGURE = 0.6 // the real runner scores 0.64 (icon nearly used up) to 1.00, the best wrong place 0.54
+    private const val USED_UP = 0.7 // a used up icon: dark grey runner (real 0.81 or more) on nearly black (0.97 or more); wrong places have at most 0.76 of both
+    private const val DARK = 0.9
     private const val WIDTH = 24 // a little less than one icon
     private const val LAST = 920
     private const val TOP = 94 // first row of the counters
@@ -14,14 +16,14 @@ object BuffReader {
     private val digits: Map<Int, List<String>> = BuffReader::class.java.getResourceAsStream("/digits.txt")!!.reader().readLines().drop(1)
         .chunked(14).associate { it[0].toInt() to it.drop(1) }
 
-    /** Haste and coconut haste have the same icon; the first one is haste with its stacks. */
-    fun read(f: Frame): Buffs {
+    /** Haste and coconut haste have the same icon; the first one is haste with its stacks. [ending]: also take an icon without any white left. */
+    fun read(f: Frame, ending: Boolean = false): Buffs {
         // Every place, not only the usual ones: the icons slide to the left when one before them runs out.
         val found = ArrayList<Int>()
         var x = 0
         while (x <= LAST) {
-            if (runner(f, x) == 0.0) { x++; continue }
-            val best = (x..x + 4).maxBy { runner(f, it) } // it also matches a step or two beside the true place
+            if (runner(f, x, ending) == 0.0) { x++; continue }
+            val best = (x..x + 4).maxBy { runner(f, it, ending) } // it also matches a step or two beside the true place
             found += best
             x = best + WIDTH
         }
@@ -39,10 +41,14 @@ object BuffReader {
         .flatMapIndexed { j, row -> row.indices.filter { row[it] != '.' }.map { Triple(it, ROWS.first + j, row[it] == 'o') } }
     private val figure = icon.filter { it.third }
     private val white = icon.filterNot { it.third }
+    private val empty = white.filter { (k, y) -> k > 2 && y < TOP } // the ground above the counter
 
     /** How well the runner matches at [x0], 0 if it is not there. It keeps its grey even where the icon is used up. The lowest rows stay white until the end; their left edge may
      *  be covered by a neighbor, because icons grow for a moment when their number changes. */
-    private fun runner(f: Frame, x0: Int): Double {
+    private fun runner(f: Frame, x0: Int, ending: Boolean): Double {
+        // The last two seconds have no white left, but the speed is still there.
+        val dark = if (ending) figure.count { (k, y) -> grey(f[x0 + k, y], 85) }.toDouble() / figure.size else 0.0
+        if (dark >= USED_UP && empty.count { (k, y) -> black(f[x0 + k, y]) } >= empty.size * DARK) return dark
         fun litRow(y: Int) = (4..7).count { k -> lit(f[x0 + k, y]) } >= 3
         if (!litRow(BOTTOM) || !litRow(BOTTOM - 1)) return 0.0
         val score = figure.count { (k, y) -> grey(f[x0 + k, y]) }.toDouble() / figure.size
@@ -53,7 +59,9 @@ object BuffReader {
 
     /** Pure light grey; the "Tap" boxes nearby are slightly blue. */
     private fun lit(p: Int) = minOf(p.r, p.g, p.b) >= 236 && maxOf(p.r, p.g, p.b) <= 244 && maxOf(p.r, p.g, p.b) - minOf(p.r, p.g, p.b) <= 2
-    private fun grey(p: Int) = minOf(p.r, p.g, p.b).let { it >= 110 && maxOf(p.r, p.g, p.b) - it <= 28 } && maxOf(p.r, p.g, p.b) <= 175
+    private fun grey(p: Int, from: Int = 110) = minOf(p.r, p.g, p.b).let { it >= from && maxOf(p.r, p.g, p.b) - it <= 28 } && maxOf(p.r, p.g, p.b) <= 175
+
+    private fun black(p: Int) = maxOf(p.r, p.g, p.b).let { it in 30..95 && it - minOf(p.r, p.g, p.b) <= 28 }
 
     private fun stacks(f: Frame, x0: Int): Int {
         val best = digits.mapValues { (_, rows) -> (-2..2).maxOf { dx -> (0..1).maxOf { dy -> match(f, x0 + 8 + dx, TOP + dy, rows) } } }.maxBy { it.value }
@@ -79,6 +87,14 @@ class BuffTracker(private val clock: Clock) {
         private set
     private var next = current
     private var since = 0L
+    private var bright = Long.MIN_VALUE / 2
+
+    /** The last two seconds of an icon look like grey rock, so they only count right after a clear one. */
+    fun read(f: Frame): Buffs {
+        val clear = BuffReader.read(f)
+        if (clear.haste > 0) { bright = clock.ms(); return clear }
+        return if (clock.ms() - bright < ENDING_MS) BuffReader.read(f, true) else clear
+    }
 
     /** Returns true if [current] changed. */
     fun see(b: Buffs): Boolean {
@@ -88,5 +104,5 @@ class BuffTracker(private val clock: Clock) {
         return true
     }
 
-    private companion object { const val HOLD_MS = 300 }
+    private companion object { const val HOLD_MS = 300; const val ENDING_MS = 3000 }
 }

@@ -35,4 +35,13 @@ class HidTest {
         for (bad in listOf("a.one a.two a.three", "a.one a.one", "a.one a.two --nope", "a.one a.two --out /sdcard", "a.one a.two --dpi x"))
             assertThrows(bad, IllegalArgumentException::class.java) { Options(bad.split(" ")) }
     }
+
+    @Test fun stickPointsWhereTheKeysDo() {
+        assertEquals(0f to -70f, Stick.offset(setOf("W")))
+        assertEquals(70f to 0f, Stick.offset(setOf("D")))
+        assertEquals(0f to 0f, Stick.offset(setOf("A", "D")))
+        val (x, y) = Stick.offset(setOf("A", "S"))
+        assertEquals(70.0, Math.hypot(x.toDouble(), y.toDouble()), 0.1)
+        assertEquals(-x, y, 0f)
+    }
 }
