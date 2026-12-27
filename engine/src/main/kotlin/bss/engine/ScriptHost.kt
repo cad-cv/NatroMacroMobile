@@ -13,7 +13,8 @@ class ScriptHost(private val clock: Clock, private val input: Input, private val
     override fun nanos() = clock.nanos()
     override fun sleepUntil(at: Long) = clock.sleepUntil(at)
     override fun gotoCannon() = cannon()
-    override fun warn(message: String) = log("script: $message")
+    private val warned = HashSet<String>()
+    override fun warn(message: String) { if (warned.add(message)) log("script: $message") }
 
     override fun key(key: String, down: Boolean) {
         if (if (down) held.add(key) else held.remove(key)) input.key(key, down)

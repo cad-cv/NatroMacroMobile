@@ -9,6 +9,7 @@ import android.media.Image
 import android.media.ImageReader
 import android.os.Handler
 import android.os.HandlerThread
+import java.nio.ByteOrder
 import bss.engine.Frame
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -41,6 +42,20 @@ class Screen(id: Int, private val width: Int, private val height: Int, dpi: Int)
     val rotation get() = display.display.rotation
     val frameCount get() = frames.get()
     val frameAgeMs get() = (System.nanoTime() - lastFrameNs) / 1_000_000
+
+    /** Only some rows of the latest picture; cheap enough to read many times a second. */
+    fun strip(rows: IntRange): Frame? = synchronized(lock) {
+        val plane = (latest ?: return null).planes[0]
+        val ints = plane.buffer.duplicate().order(ByteOrder.LITTLE_ENDIAN).asIntBuffer()
+        val stride = plane.rowStride / 4
+        val px = IntArray(width * rows.count())
+        for ((i, y) in rows.withIndex()) {
+            ints.position(y * stride)
+            ints.get(px, i * width, width)
+        }
+        for (i in px.indices) px[i] = px[i].let { (it and 0xFF00FF00.toInt()) or (it and 0xFF shl 16) or (it shr 16 and 0xFF) } // ABGR to ARGB
+        Frame(width, height, px, lastFrameNs, rows.first)
+    }
 
     /** A copy of the latest picture for the vision code, or null if nothing was drawn yet. */
     fun frame(): Frame? {

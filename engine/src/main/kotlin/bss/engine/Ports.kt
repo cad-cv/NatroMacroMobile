@@ -17,9 +17,9 @@ interface Input {
     fun releaseAll()
 }
 
-/** One picture, 960x540, colors as 0xAARRGGBB. */
-class Frame(val width: Int, val height: Int, val pixels: IntArray, val nanos: Long) {
-    operator fun get(x: Int, y: Int) = pixels[y * width + x]
+/** One picture, 960x540, colors as 0xAARRGGBB. [top] is the first row in [pixels] if only a strip was read. */
+class Frame(val width: Int, val height: Int, val pixels: IntArray, val nanos: Long, private val top: Int = 0) {
+    operator fun get(x: Int, y: Int) = pixels[(y - top) * width + x]
 }
 
 interface Eyes {

@@ -5,6 +5,8 @@ import android.view.MotionEvent
 import bss.ahk.Interpreter
 import bss.ahk.NatroVars
 import bss.ahk.Parser
+import bss.engine.BuffReader
+import bss.engine.Buffs
 import bss.engine.Clock
 import bss.engine.Eyes
 import bss.engine.Hud
@@ -140,8 +142,22 @@ class MacroRunner(private val instance: Instance) {
 
     private fun host(log: (String) -> Unit): ScriptHost {
         lateinit var host: ScriptHost
-        host = ScriptHost(SystemClock, phone, phone, Speed(settings.number("MoveSpeedNum", 28.0)), { Travel(SystemClock, phone, phone, log).gotoCannon(host) }, log) { null }
+        host = ScriptHost(SystemClock, phone, phone, Speed(settings.number("MoveSpeedNum", 28.0)), { Travel(SystemClock, phone, phone, log).gotoCannon(host) }, log, ::buffs)
         return host
+    }
+
+    /** The walk loop asks every 25 ms; a picture is read at most once. */
+    private var seen = -1L
+    private var lastBuffs = Buffs()
+    private fun buffs(): Buffs {
+        val n = instance.screen.frameCount
+        if (n != seen) instance.screen.strip(BuffReader.ROWS)?.let {
+            seen = n
+            val b = BuffReader.read(it)
+            if (b != lastBuffs) say("[${instance.id}] haste ${b.haste}${if (b.coconutHaste) " + coconut" else ""}")
+            lastBuffs = b
+        }
+        return lastBuffs
     }
 
     private fun variables() = NatroVars.path(settings.number("HiveSlot", 6.0).toInt(), settings.number("HiveBees", 50.0).toInt(),
