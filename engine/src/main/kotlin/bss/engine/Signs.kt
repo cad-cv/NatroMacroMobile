@@ -2,7 +2,7 @@
 // Templates are text files made from screenshots: '#' white letter, '+' blue sign, '-' red sign, '.' unknown.
 package bss.engine
 
-enum class Sign(val file: String) { CLAIM_HIVE("claimhive"), RED_CANNON("redcannon"), COLLECT_POLLEN("collectpollen"), MAKE_HONEY("makehoney"), STOP_MAKING("stopmaking") }
+enum class Sign(val file: String) { CLAIM_HIVE("claimhive"), RED_CANNON("redcannon"), BLUE_CANNON("bluecannon"), COLLECT_POLLEN("collectpollen"), MAKE_HONEY("makehoney"), STOP_MAKING("stopmaking") }
 
 object Signs {
     private class Template(val x: Int, val y: Int, val white: List<Pair<Int, Int>>, val back: List<Pair<Int, Int>>, val red: Boolean)

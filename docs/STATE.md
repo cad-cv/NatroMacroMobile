@@ -49,5 +49,9 @@ This check failed all day on the emulator, for the older d3f4ad8 too (GOTCHAS). 
 **Haste reading fixed** (`BuffReader`): a nearly used up icon flipped between seen and missed, sliding icons and icons under a sign were not read. Walks came out
 too long or short; clone 1 missed the blue cannon on 2 of 13 ways home (05:20 and 06:03) and once stood in the Royal Jelly shop with the buy window open (nothing bought).
 
-**Next step:** count "our hive did not show up" with this build. The walk home presses E blindly at the blue cannon: check for its sign first
-(`wf-*.ahk` through `Travel`), so that a miss can never open a shop. Then compare nectar with the picture in a darker session (GOTCHAS).
+**Haste was not the whole cause:** with that fix clone 1 missed its hive 1 time in 10 (06:55): the cannon worked, but the glider landed below the hives (16 fps then).
+It respawns with its pollen and loses about 45 s. The other kind of miss, E at the shop, is blocked now: `Macro.walkHome` looks for the blue cannon's sign
+before E, searches a few steps, else respawns.
+
+**Next step:** see the blue cannon check work on the F4 (no "could not find the blue cannon" on every trip: its template comes from one picture taken while the sign slid
+in, moved down 4 px). Then the glider's landing. Then compare nectar with the picture in a darker session (GOTCHAS).

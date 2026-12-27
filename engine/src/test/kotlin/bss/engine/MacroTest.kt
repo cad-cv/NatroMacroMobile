@@ -92,6 +92,13 @@ class MacroTest {
         assertTrue("${game.statuses}", game.honey >= 2 && game.statuses.none { "problem" in it })
     }
 
+    @Test fun neverPressesEBesideTheBlueCannon() {
+        game.missBlue = true
+        play(15)
+        assertEquals("${game.statuses}", 0, game.shopped)
+        assertTrue("${game.statuses}", "could not find the blue cannon" in game.statuses && game.honey >= 2 && game.statuses.none { "problem" in it })
+    }
+
     @Test fun takesAnotherHive() {
         game.takenHives = setOf(3)
         play(10)

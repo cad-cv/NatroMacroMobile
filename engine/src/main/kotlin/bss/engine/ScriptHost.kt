@@ -16,7 +16,11 @@ class ScriptHost(private val clock: Clock, private val input: Input, private val
     private val warned = HashSet<String>()
     override fun warn(message: String) { if (warned.add(message)) log("script: $message") }
 
+    /** Asked before a script presses E, which could open a shop in the wrong place; it may throw to end the script. */
+    var beforeE: (() -> Unit)? = null
+
     override fun key(key: String, down: Boolean) {
+        if (down && key == "E") beforeE?.invoke()
         if (if (down) held.add(key) else held.remove(key)) input.key(key, down)
     }
 

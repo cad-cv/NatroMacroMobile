@@ -15,6 +15,8 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
     var joins = 0
     var respawns = 0
     var sprinklers = 0
+    var missBlue = false // the way home ends beside the blue cannon, at a shop
+    var shopped = 0
     var publicJoins = 0
     var privateClosed = false // kicked from the private server, error 524
     var ignoreJoins = 0 // Roblox sometimes stays on its home screen
@@ -70,6 +72,7 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
         folder == "patterns" -> File(System.getProperty("natro"), "patterns/$name.ahk").readText()
         name.startsWith("gtc") || name.startsWith("gtb") -> { machine = name; "nm_Walk(1, LeftKey)" }
         name.startsWith("gtf") -> "nm_Walk(1, FwdKey)\nnm_gotoCannon()\nSend \"{e down}\"\nSleep 100\nSend \"{e up}\"\nSleep 5000"
+        missBlue -> "Send \"{e down}\"\nSleep 10\nSend \"{e up}\"\nnm_Walk(1, BackKey)"
         else -> "nm_Walk(1, BackKey)"
     }
 
@@ -92,6 +95,7 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
         check(if (down) held.add(key) else held.remove(key)) { "$key twice" }
         if (!down) return
         if (place == Place.FIELD && key == "1") sprinklers++
+        if (place == Place.FIELD && key == "E" && !near) shopped++
         when {
             key == "ESC" -> { menu = !menu; question = false }
             key == "PERIOD" -> heading++

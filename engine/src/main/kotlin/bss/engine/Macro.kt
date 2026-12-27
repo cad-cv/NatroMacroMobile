@@ -66,11 +66,33 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         run(turnBack)
         turnBack = ""
         session.status("$reason; going home")
-        if (field.walkBack) {
-            run(session.script("paths", "wf-${field.file}"))
+        if (field.walkBack && walkHome(field)) {
             travel.findHive(host)
             convert()
         } else recover()
+    }
+
+    /** Natro's way to the hives. Some of them press E blindly at the blue cannon; a few steps beside it is the Royal Jelly shop. */
+    private fun walkHome(field: Field): Boolean {
+        class NoCannon : Exception()
+        host.beforeE = { if (!findBlueCannon()) throw NoCannon() }
+        try { run(session.script("paths", "wf-${field.file}")) } catch (_: NoCannon) {
+            host.letGo()
+            run("Send \"{\" SC_LShift \"}\"") // the path has just turned shift lock on
+            session.status("could not find the blue cannon")
+            return false
+        } finally { host.beforeE = null }
+        return true
+    }
+
+    private fun findBlueCannon(): Boolean {
+        fun look() = travel.sees(Sign.BLUE_CANNON)
+        if (Hud.waitFor(eyes, clock, 600) { look() }) return true
+        for ((key, tiles) in listOf("BackKey" to 2, "FwdKey" to 4, "BackKey" to 2, "LeftKey" to 2, "RightKey" to 4)) {
+            run("nm_Walk($tiles, $key)\nSleep 400")
+            if (look()) return true
+        }
+        return false
     }
 
     /** nm_setSprinkler. Sprinklers that come in numbers are placed in a jump, as in Natro. */
