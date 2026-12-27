@@ -49,3 +49,6 @@
 - 2026-12-27 Time out of the game is measured by the daemon (`LastInGame`, once a minute while the pollen bar is visible), so it also covers a dead phone and works with
   the macro off. A covered screen without an app restart does not count as leaving.
 - 2026-12-27 The macro sets the camera mode through Roblox's menu at every join instead of editing its settings file: the file already said Classic and was ignored.
+- 2026-12-27 Drift is undone by walking into the field's solid corner and back by a fixed distance (every 90 s), not by Natro's search for the sprinkler: the user has
+  Diamond sprinklers, whose teal posts are mostly hidden, and many tokens have the same colour. Only Pine Tree, Spider and Pineapple have such a corner.
+- 2026-12-27 With `PublicFallback` the private server gets two tries (45 and 75 s) at every join before a public one. The macro never leaves a public server just to go back.

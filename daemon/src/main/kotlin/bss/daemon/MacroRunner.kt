@@ -102,6 +102,8 @@ class PhoneInput(private val i: () -> Instance) : Input, Eyes {
     override fun ageMs() = i().screen.frameAgeMs
 }
 
+private const val PUBLIC = "roblox://placeId=1537690962"
+
 class MacroRunner(private val instance: Instance) {
     val settings = Settings(instance.pkg)
     val phone = PhoneInput { instance }
@@ -135,7 +137,7 @@ class MacroRunner(private val instance: Instance) {
             override fun save(name: String, value: String) { settings[name] = value }
             override fun script(folder: String, name: String) = NatroFiles.read(name, listOf(folder))
             override fun now() = System.currentTimeMillis() / 1000
-            override fun join() = instance.join(settings["ServerLink", "roblox://placeId=1537690962"])
+            override fun join(public: Boolean) = PUBLIC.let { instance.join(if (public) it else settings["ServerLink", it]) }
             override fun status(text: String) { status = text; say("[${instance.id}] macro: $text") }
         }
         thread = thread(name = "macro-${instance.id}", priority = Thread.MAX_PRIORITY) {

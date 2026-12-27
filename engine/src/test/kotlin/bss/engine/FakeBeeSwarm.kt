@@ -14,6 +14,9 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
     var honey = 0
     var joins = 0
     var respawns = 0
+    var sprinklers = 0
+    var publicJoins = 0
+    var privateClosed = false // kicked from the private server, error 524
     var ignoreJoins = 0 // Roblox sometimes stays on its home screen
     var takenHives = emptySet<Int>()
     var hideCannon = 0
@@ -23,6 +26,8 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
     var balloonFill = 0.0 // what each gathering round adds
     var balloonTime = 0.0
     var holding = false
+    var stray = "" // a planter in this field stands off the planter path, but the pattern comes by it for one second in five
+    private var near = false
     private var visibleAt = Long.MAX_VALUE
     private var signAt = Long.MAX_VALUE
     private var menu = false
@@ -38,6 +43,7 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
     init {
         clock.ticks += { ns ->
             garden.pass(ns / 1e9)
+            if (place != Place.FIELD) near = false else if (held.any { it in "WASD" }) near = clock.now / 1_000_000_000 % 5 == 0L
             if (clock.now > claimedAt) { claimedAt = Long.MAX_VALUE; claimed = true }
             if (place == Place.FIELD && holding) bag = minOf(1.0, bag + ns / 1e9 * 0.012)
             if (place != Place.HIVE) converting = false
@@ -51,8 +57,10 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
     override fun save(name: String, value: String) { settings[name] = value }
     override fun now() = 1_800_000_000 + clock.now / 1_000_000_000
     override fun status(text: String) { statuses += text }
-    override fun join() {
+    override fun join(public: Boolean) {
+        if (public) publicJoins++
         joins++; garden.leave(); claimed = false; heading = 0; place = Place.HOME; converting = false
+        if (!public && privateClosed) return
         if (ignoreJoins > 0) ignoreJoins-- else { place = Place.SPAWN; visibleAt = clock.now + 20_000_000_000 }
     }
 
@@ -83,13 +91,15 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
     override fun key(key: String, down: Boolean) {
         check(if (down) held.add(key) else held.remove(key)) { "$key twice" }
         if (!down) return
+        if (place == Place.FIELD && key == "1") sprinklers++
         when {
             key == "ESC" -> { menu = !menu; question = false }
             key == "PERIOD" -> heading++
             key == "COMMA" -> heading--
             place == Place.HIVE && heading.mod(8) != 0 && key in "WASD" -> place = Place.LOST
             key == "A" && place == Place.HIVE && garden.field != "" -> place = Place.PATCH
-            key == "E" && place == Place.PATCH -> garden.pressE()
+            key == "E" && place == Place.PATCH && garden.field != stray -> garden.pressE()
+            key == "E" && place == Place.FIELD && near -> { garden.field = stray; garden.pressE() }
             key == "A" && place == Place.HIVE && machine != "" -> { place = Place.MACHINE; stepsOff = offBy; usedAt = -1; locked = machine == "gtc-gluedis"; door = false; if (missMachines > 0) { missMachines--; machine = "" } }
             locked && place == Place.MACHINE -> if (door && key == "W") locked = false
             key == "E" && place == Place.MACHINE && machine != "" && earlyMachines > 0 -> error("pressed E during a cooldown")
@@ -101,7 +111,7 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
             key == "W" && place == Place.SPAWN -> { visitedSlot = 3; place = Place.HIVE }
             key == "D" && place == Place.SPAWN -> { visitedSlot = 1; place = Place.HIVE }
             key == "W" && place == Place.HIVE && claimed -> { place = Place.RAMP; signAt = clock.now + 1_000_000_000 }
-            key == "S" && place == Place.FIELD && !holding && bag > 0 -> { place = Place.HIVE; balloon += balloonFill }
+            key == "S" && place == Place.FIELD && !holding && bag > 0 -> { place = Place.HIVE; balloon += balloonFill; garden.field = "" }
         }
     }
     override fun click(x: Int, y: Int) {
@@ -142,7 +152,7 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
                 px[(y0 + j) * 960 + x0 + i] = when (c) { '#' -> -1; '-' -> 0xFFC03020.toInt(); else -> 0xFF4B87C9.toInt() }
             } }
         }
-        if (sign != null && sign != Sign.COLLECT_POLLEN || place == Place.MACHINE && !locked && machine != "" && earlyMachines == 0 && stepsOff == 0 && usedAt < 0 || place == Place.PATCH && garden.sign) tapBox(px)
+        if (sign != null && sign != Sign.COLLECT_POLLEN || place == Place.MACHINE && !locked && machine != "" && earlyMachines == 0 && stepsOff == 0 && usedAt < 0 || place == Place.PATCH && garden.sign && garden.field != stray || place == Place.FIELD && near && stray in garden.growing) tapBox(px)
         if (place == Place.MACHINE && !locked && machine != "" && (earlyMachines > 0 || usedAt >= 0)) { if (earlyMachines > 0 && usedAt < 0) looked = true; for (y in 86..134) for (x in 331..631) px[y * 960 + x] = 0xFFC03020.toInt() }
         if (place == Place.HIVE && facingAway) for (y in 280..400) for (x in 0..959) px[y * 960 + x] = 0xFFC88214.toInt()
         return Frame(960, 540, px, clock.now)

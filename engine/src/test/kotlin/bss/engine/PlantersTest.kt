@@ -64,6 +64,16 @@ class PlantersTest {
         game.settings["MSlot${n}MaxCycle"] = "${cycles.size}"
         cycles.forEachIndexed { i, (planter, field) -> game.settings += mapOf("MSlot${n}Cycle${i + 1}Planter" to planter, "MSlot${n}Cycle${i + 1}Field" to field, "MSlot${n}Cycle${i + 1}AutoFull" to harvest) }
     }
+    @Test fun harvestsAPlanterItPassesWhileGathering() {
+        slot(1, "Plastic" to "Pine Tree")
+        game.stray = "pinetree"
+        game.garden.growing["pinetree"] = FakeGarden.Growing("Plastic Planter", game.now() - 90_000, game.now() - 1000)
+        game.settings += mapOf("PlanterName1" to "Plastic", "PlanterField1" to "Pine Tree", "PlanterHarvestTime1" to "${game.now() - 1000}", "PlanterHarvestFull1" to "Full")
+        game.play(25)
+        assertEquals("$told", listOf("Plastic Planter in pinetree"), game.garden.harvests)
+        assertTrue("$told\n${game.statuses}", "harvested the Plastic Planter in Pine Tree" in game.statuses && game.honey >= 1 && game.statuses.none { "problem" in it })
+    }
+
     private val told get() = game.statuses.filter { "lanter" in it }.joinToString("\n")
 
     @Test fun placesWaitsAndHarvestsAllDay() {

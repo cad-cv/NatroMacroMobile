@@ -39,10 +39,11 @@ object Options {
         Option("HiveSlot", "Preferred hive slot", "General", "6", (1..6).map { "$it" }),
         Option("HiveBees", "Bees in the hive", "General", "50", min = 1.0, max = 50.0),
         Option("ServerLink", "Private server link", "General", "", secret = true),
+        Option("PublicFallback", "Use a public server if the private one fails", "General", "0", listOf("0", "1")),
         Option("ConvertBalloon", "Make honey from the hive balloon", "General", "Gather", listOf("Never", "Every", "Always", "Gather")),
         Option("ConvertMins", "Minutes between balloons (for Every)", "General", "30", min = 1.0, max = 999.0),
         Option("MoveMethod", "Travel", "General", "Cannon", listOf("Cannon", "Walk"), works = false),
-        Option("SprinklerType", "Sprinkler", "General", "Supreme", listOf("Supreme", "Diamond", "Golden", "Silver", "Basic"), works = false),
+        Option("SprinklerType", "Sprinkler", "General", "Supreme", listOf("None", "Basic", "Silver", "Golden", "Diamond", "Supreme")),
         Option("KeyDelay", "Key delay (ms)", "General", "20", min = 10.0, max = 200.0)) +
         Jobs.COLLECT.map { (check, job) -> Option(check, job.title, "Collect", "0", listOf("0", "1")) } +
         (1..3).map { Option("FieldBooster$it", "Field booster $it", "Boost", "None", listOf("None") + Jobs.BOOST.keys) } +
@@ -85,13 +86,13 @@ object Options {
         val chosen = own("FieldName$n") ?: if (n == 1) "Sunflower" else "None"
         val field = if (chosen == "None") null else Field.named(chosen)
         listOf(Option("FieldName$n", "Field", "Field $n", if (n == 1) "Sunflower" else "None", (if (n == 1) emptyList() else listOf("None")) + Field.all.keys)) +
-            if (field == null) emptyList() else FIELD.map { (key, name) -> forField(key, "$name$n", "Field $n", field.default(key)) }
+            if (field == null) emptyList() else FIELD.map { (key, name) -> forField(key, "$name$n", "Field $n", field.default(key), field.name in Field.CORNERS) }
     }
 
     fun find(name: String, own: (String) -> String?) = requireNotNull(all(own).firstOrNull { it.name.equals(name, true) }) { "unknown setting '$name'" }
 
     /** These belong to the account, so they stay when settings are copied to another clone. */
-    private val PERSONAL = setOf("MoveSpeedNum", "HiveSlot", "HiveBees", "ServerLink")
+    private val PERSONAL = setOf("MoveSpeedNum", "HiveSlot", "HiveBees", "SprinklerType", "ServerLink")
 
     /** What copying one clone's settings changes in another: a value to store, or null to go back to the default. */
     fun copy(from: (String) -> String?): Map<String, String?> = all(from).filter { it.works && !it.secret && it.name !in PERSONAL }.associate { it.name to from(it.name) }
@@ -99,7 +100,7 @@ object Options {
     /** Settings to forget when [name] changes: a new field or nectar preset brings its own defaults, as in Natro. */
     fun reset(name: String): List<String> = if (name == "nPreset") ofPreset else if (name.startsWith("FieldName")) FIELD.values.map { it + name.last() } else emptyList()
 
-    private fun forField(key: String, name: String, group: String, default: String): Option {
+    private fun forField(key: String, name: String, group: String, default: String, corner: Boolean): Option {
         val onOff = listOf("0", "1")
         return when (key) {
             "pattern" -> Option(name, "Pattern", group, default, PATTERNS)
@@ -114,7 +115,7 @@ object Options {
             "convert" -> Option(name, "Way home", group, default, listOf("Walk", "Reset"))
             "invertFB" -> Option(name, "Swap forward and back", group, default, onOff)
             "invertLR" -> Option(name, "Swap left and right", group, default, onOff)
-            "drift" -> Option(name, "Field drift compensation", group, default, onOff, works = false)
+            "drift" -> Option(name, if (corner) "Field drift compensation (sprinkler spot Upper Left)" else "Field drift compensation (needs a field with a solid corner)", group, default, onOff, works = corner)
             else -> Option(name, "Shift lock", group, default, onOff, works = false)
         }
     }

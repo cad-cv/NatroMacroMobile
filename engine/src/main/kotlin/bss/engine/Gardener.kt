@@ -34,11 +34,25 @@ class Gardener(private val clock: Clock, private val input: Input, private val e
         return false
     }
 
+    private var passedAt = 0L
+    /** The slot whose planter is due in [field]. A planter placed after some drift can stand where only the gathering pattern comes by. */
+    private fun dueIn(field: String) = (1..Planters.SLOTS).firstOrNull { planter(it) != null && field(it) == field && session.now() >= time(it) }
+
+    fun looksFor(field: String) = session.now() - passedAt > PASS_AGAIN && dueIn(field) != null
+
+    /** Harvests the planter whose sign was just seen while gathering in [field]; true if it is ours now. */
+    fun passing(field: String): Boolean {
+        passedAt = session.now()
+        val n = dueIn(field) ?: return false
+        try { return findSign()?.let(Signs::prompt) == true && reap(n, planter(n)!!, field) } catch (e: Lost) { session.status("${e.message}") }
+        return false
+    }
+
     private fun trip(n: Int, act: () -> Unit): Boolean {
         later[n] = session.now() + RETRY
         try { act() } catch (e: Lost) {
             input.releaseAll()
-            session.status("${e.message}; trying this planter again in ${RETRY / 60} minutes")
+            session.status("${e.message}; trying this planter again in ${(later.getValue(n) - session.now() + 30) / 60} minutes")
         }
         inventory.close()
         home()
@@ -154,11 +168,22 @@ class Gardener(private val clock: Clock, private val input: Input, private val e
         run(path(field))
         clock.sleep(500)
         if (findSign()?.let(Signs::prompt) != true) {
-            if (inventory.find(title) == null) throw Lost("no sign of the $title in $field")
+            if (inventory.find(title) == null) {
+                if (field == here) later[n] = session.now() + BLOCKED // we may come by it while gathering there
+                throw Lost("no sign of the $title in $field")
+            }
             clear(n)
             later.remove(n)
             return session.status("the $title is in the inventory, not in $field")
         }
+        if (reap(n, planter, field)) loot()
+    }
+
+    fun loot() { if (session.setting("MGatherPlanterLoot") != "0") run(LOOT) }
+
+    /** At the sign: harvests, or answers No if a full planter is wanted and it still grows. */
+    private fun reap(n: Int, planter: String, field: String): Boolean {
+        val title = Planters.title(planter)
         repeat(3) {
             input.key("E", true); clock.sleep(100); input.key("E", false)
             when (afterE()) {
@@ -168,7 +193,8 @@ class Gardener(private val clock: Clock, private val input: Input, private val e
                     val wait = maxOf(600, (Planters.grow(field, planter).hours * 360).toLong()) // a tenth of its time
                     session.save("PlanterHarvestTime$n", "${session.now() + wait}")
                     later.remove(n)
-                    return session.status("the $title is still growing; coming back in ${wait / 60} minutes")
+                    session.status("the $title is still growing; coming back in ${wait / 60} minutes")
+                    return false
                 } else if (!answer(yes = true)) throw Lost("the question about the $title stayed open")
                 After.GONE -> Unit
             }
@@ -177,8 +203,7 @@ class Gardener(private val clock: Clock, private val input: Input, private val e
             missing.remove(planter)
             session.save("PlanterManualCycle$n", "${(session.setting("PlanterManualCycle$n")?.toIntOrNull() ?: 1) % cycles(n) + 1}")
             session.status("harvested the $title in $field")
-            if (session.setting("MGatherPlanterLoot") != "0") run(LOOT)
-            return
+            return true
         }
         throw Lost("the $title did not react")
     }
@@ -220,6 +245,7 @@ class Gardener(private val clock: Clock, private val input: Input, private val e
 
     private companion object {
         const val RETRY = 600L
+        const val PASS_AGAIN = 120L
         const val BLOCKED = 1800L
         const val MISSING = 3600L
         /** nm_Move(1500 ms at speed 18, back and right), then nm_loot(9, 5, "left"). */

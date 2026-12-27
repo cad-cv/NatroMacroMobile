@@ -35,8 +35,23 @@ class ScriptHost(private val clock: Clock, private val input: Input, private val
             done += (v + next) / 2 * (now - t) / 1e9
             v = next
             t = now
+            if (done < target) look()
         }
     }
+
+    /** Asked while walking, at most five times a second; it may throw to end the walk. Call [letGo] after that. */
+    var watch: (() -> Unit)? = null
+    private var watched = 0L
+
+    private fun look() {
+        val w = watch ?: return
+        if (clock.nanos() - watched < WATCH_NS) return
+        watched = clock.nanos()
+        w()
+    }
+
+    /** Releases every key that a script left down. */
+    fun letGo() { held.toList().forEach { key(it, false) } }
 
     private fun speedNow(hasteCap: Int) = speed.now(buffs() ?: Buffs(), hasteCap)
 
@@ -54,6 +69,7 @@ class ScriptHost(private val clock: Clock, private val input: Input, private val
     }
 
     private companion object {
+        const val WATCH_NS = 200_000_000L
         const val STEP_NS = 25_000_000L
         const val STALL_MS = 300L
         const val GIVE_UP_MS = 10_000L // the other instance loading a game can take seconds

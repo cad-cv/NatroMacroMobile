@@ -76,3 +76,7 @@
   after a key press, which is the keyboard mode and tells nothing. The saved file can say 1 (Classic) while the game uses Follow.
 - Close Roblox's menu before `macro <id> on`: with the menu open the macro does not see the game and joins again.
 - `config/*.ini` escapes `:` and `=` with a backslash; remove them before using the server link in `join`.
+- "Kicked by the owner of this private server" shows a box that hides the game: "could not respawn" three times, then "the game did not open" (error 524, no permission).
+- Only one of the four Diamond sprinklers was placed: `SprinklerType` was greyed out and the macro pressed 1 once. Silver, Golden and Diamond need 2, 3 and 4 jumps.
+- `:engine` has no `lint` task (plain Kotlin); a wrong task name fails the whole Gradle call, and level2/3 then test the old APK. Stop when Gradle fails.
+- A full private server shows "Tu posición en la fila: 1" (a queue) instead of an error; the macro only sees that the game did not open.

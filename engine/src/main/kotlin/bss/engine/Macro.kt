@@ -9,12 +9,15 @@ interface Session {
     fun setting(name: String): String?
     fun save(name: String, value: String)
     fun script(folder: String, name: String): String
-    /** Restarts the game straight into the private server or the public game. */
-    fun join()
+    /** Restarts the game straight into the private server; [public] or without a link into any public one. */
+    fun join(public: Boolean = false)
     /** Unix time in seconds. */
     fun now(): Long
     fun status(text: String)
 }
+
+/** Ends a pattern because a planter's sign came by. */
+private class Passing : Exception()
 
 class Macro(private val clock: Clock, private val input: Input, private val eyes: Eyes, private val session: Session, private val host: ScriptHost,
             private val vars: () -> Map<String, Any>) {
@@ -56,7 +59,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         session.status("gathering in ${field.name}")
         gathered = true
         gardener.here = field.name
-        run(field.sprinkler(setting("MoveSpeedNum", 28.0)))
+        placeSprinklers(field)
         run(field.turn)
         turnBack = field.turnBack
         val reason = gather(field)
@@ -68,6 +71,28 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
             travel.findHive(host)
             convert()
         } else recover()
+    }
+
+    /** nm_setSprinkler. Sprinklers that come in numbers are placed in a jump, as in Natro. */
+    private fun placeSprinklers(field: Field) {
+        val type = session.setting("SprinklerType") ?: "Supreme"
+        if (type == "None") return
+        run(field.toSprinkler(setting("MoveSpeedNum", 28.0)))
+        val steps = field.sprinklerSteps(type)
+        if (steps.isEmpty()) { run("Send \"{\" SC_1 \"}\"\nSleep 300"); return }
+        jumpAndPlace()
+        for (step in steps.dropLast(1)) { run(step); jumpAndPlace() }
+        run(steps.last())
+    }
+
+    /** nm_JumpSprinkler. The game refuses with a red message if the jump was too low or too high; then another height is tried. */
+    private fun jumpAndPlace() {
+        for (delay in listOf(200, 150, 250)) {
+            run("Send \"{\" SC_Space \" down}\"\nSleep $delay\nSend \"{\" SC_1 \"}{\" SC_Space \" up}\"\nSleep ${1100 - delay}")
+            if (eyes.clearFrame(clock)?.let(Hud::refused) != true) return
+            clock.sleep(3000) // until the message is gone, or it would count for the next try too
+        }
+        session.status("could not place a sprinkler")
     }
 
     /** One dispenser or booster: two tries, then it waits for its next turn. Starts and ends at the hive. */
@@ -127,11 +152,26 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         val pattern = session.script("patterns", field.pattern)
         val end = clock.ms() + (field.minutes * 60_000).toLong()
         var seen = -1.0
+        val recenter = field.recenter()
+        var centred = clock.ms()
         var lastChange = clock.ms()
         input.hold(TOOL_X, TOOL_Y, true)
         try {
             while (clock.ms() < end) {
-                run(pattern, field.patternVars())
+                try {
+                    if (gardener.looksFor(field.name)) host.watch = { if (eyes.frame()?.let(Signs::prompt) == true) throw Passing() }
+                    run(pattern, field.patternVars())
+                } catch (_: Passing) {
+                    host.watch = null
+                    host.letGo()
+                    input.hold(TOOL_X, TOOL_Y, false)
+                    val ours = gardener.passing(field.name)
+                    input.hold(TOOL_X, TOOL_Y, true)
+                    if (ours) gardener.loot()
+                    session.status("gathering in ${field.name}")
+                    centred = 0
+                } finally { host.watch = null }
+                if (recenter != null && clock.ms() - centred > CENTRE_MS) { run(recenter); centred = clock.ms() }
                 val f = eyes.clearFrame(clock)?.takeIf(Hud::visible) ?: throw Lost("the game is not on screen")
                 val bag = Hud.bag(f)
                 if (bag * 100 >= field.percent - 2) return "the bag is ${(bag * 100).toInt()}% full"
@@ -202,9 +242,12 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
 
     private fun rejoin() {
         hive = 0
-        for (patience in JOIN_MS) {
-            session.status("joining the game")
-            session.join()
+        // The private server comes first every time, so the next join after a stay on a public one goes back to it.
+        val fallback = session.setting("PublicFallback") == "1" && !session.setting("ServerLink").isNullOrBlank()
+        val tries = if (fallback) JOIN_MS.take(2).map { it to false } + JOIN_MS.take(2).map { it to true } else JOIN_MS.map { it to false }
+        for ((patience, public) in tries) {
+            session.status(if (public) "the private server did not open; joining a public server" else "joining the game")
+            session.join(public)
             val end = clock.ms() + patience
             clock.sleep(5000)
             while (clock.ms() < end) {
@@ -243,6 +286,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
     private companion object {
         const val TOOL_X = 700
         const val TOOL_Y = 400
+        const val CENTRE_MS = 90_000L // drift grows slowly; the way to the corner and back takes about five seconds
         const val NO_CHANGE_MS = 300_000L
         /** A join takes about 20 s. Roblox sometimes ignores the link and stays on its home screen. */
         val JOIN_MS = listOf(45_000L, 75_000L, 120_000L)

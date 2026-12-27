@@ -25,7 +25,7 @@
 |---|---|
 | `Ports.kt` | `Clock`, `Input`, `Eyes`, `Frame`: what the phone provides |
 | `Speed.kt` | `Speed`, `Buffs`: Natro's movement speed formula |
-| `ScriptHost.kt` | walking by distance, waits out game freezes (`GameStalled`) |
+| `ScriptHost.kt` | walking by distance, waits out game freezes (`GameStalled`); `watch` looks around during a walk, `letGo` |
 | `Signs.kt` | `Signs.read`: blue/red action signs; templates in `resources/signs/` |
 | `Hud.kt` | `Hud.visible` (is the game on screen), `Hud.bag` (fill of the pollen bar), menus, `question` (Yes/No box), `refused` (red message) |
 | `Options.kt` | `Options`: every setting with Natro's name, range and default; the dashboard draws itself from it |
@@ -36,10 +36,10 @@
 | `Titles.kt` | `Titles.read`, `match`: item names in the inventory; shapes in `resources/letters.txt` |
 | `Inventory.kt` | `Inventory.find`, `take`: open, scroll, drag an item into the game |
 | `Planters.kt` | `Planters`: names, bonuses and grow times per field |
-| `Gardener.kt` | `Gardener.work`: one planter trip (place, harvest, or answer "No"), manual cycles or automatic |
+| `Gardener.kt` | `Gardener.work`: one planter trip (place, harvest, or answer "No"), manual cycles or automatic; `passing`: harvest while gathering |
 | `Nectar.kt` | `Nectar.read`: levels from the icons; `NectarPlan.next`: what to plant next (Natro's Planters+); presets in `resources/nectar.txt` |
 | `BuffReader.kt` | `BuffReader.read`: haste stacks and coconut haste; shapes in `resources/haste.txt`, `digits.txt` |
-| `Fields.kt` | `Field`: defaults, sprinkler walk, camera turns, pattern variables |
+| `Fields.kt` | `Field`: defaults, walk to the sprinkler spot, `sprinklerSteps` by type, `recenter` (drift), camera turns, pattern variables |
 | `Travel.kt` | `gotoCannon`, `findHive`, `respawn`, `claimHive` |
 | `Macro.kt` | `Macro.run`: the whole loop and its recovery; `Session` |
 

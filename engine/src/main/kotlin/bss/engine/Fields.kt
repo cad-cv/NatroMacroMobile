@@ -19,16 +19,42 @@ class Field(val name: String, private val length: Int, private val width: Int, p
     val turn get() = if (camera == "None") "" else "Send \"{\" Rot$camera \" $turns}\""
     val turnBack get() = if (camera == "None") "" else "Send \"{\" Rot${if (camera == "Left") "Right" else "Left"} \" $turns}\""
 
-    /** nm_setSprinkler for the Supreme and Basic sprinklers: walk to the chosen spot, then press 1. */
-    fun sprinkler(moveSpeed: Double): String {
+    /** The first part of nm_setSprinkler: AHK that walks to the chosen spot. */
+    fun toSprinkler(moveSpeed: Double): String {
         val factor = Math.round(18 / moveSpeed * 100) / 100.0
         val scale = values.getValue("distance").toDouble() / 10 * factor
         fun walk(key: String, ms: Double) = "Send \"{\" $key \" down}\"\nSleep ${Math.round(ms)}\nSend \"{\" $key \" up}\"\n"
         return buildString {
             if ("Upper" in spot) append(walk("FwdKey", length * scale)) else if ("Lower" in spot) append(walk("BackKey", length * scale))
             if ("Left" in spot) append(walk("LeftKey", width * scale)) else if ("Right" in spot) append(walk("RightKey", width * scale))
-            append("Sleep 500\nSend \"{\" SC_1 \"}\"\nSleep 300")
+            append("Sleep 500")
         }
+    }
+
+    /** The rest of it for sprinklers that come in twos, threes or fours: the walk before each one after the first, then the walk back to
+        the spot. Natro walks 1000 ms at speed 18, which is 4.5 tiles. */
+    fun sprinklerSteps(type: String): List<String> {
+        val (inward, outward) = if ("Upper" in spot) "BackKey" to "FwdKey" else "FwdKey" to "BackKey"
+        val (side, back) = if ("Left" in spot) "RightKey" to "LeftKey" else "LeftKey" to "RightKey"
+        fun walk(keys: String, tiles: Double = 4.5) = "nm_Walk($tiles, $keys)\nSleep 500"
+        return when (type) {
+            "Silver" -> listOf(walk(inward), walk(outward))
+            "Golden" -> listOf(walk(inward), walk(side), walk("$outward, $back", 6.3))
+            "Diamond" -> listOf(walk(inward), walk(side), walk(outward), walk(back))
+            else -> emptyList()
+        }
+    }
+
+    /**
+     * AHK that undoes drift: walk into the field's solid corner, then back to the sprinkler spot by a fixed distance. Natro steers by the
+     * Supreme sprinkler's blue instead; other sprinklers are too often hidden for that. Null where it is off, impossible or needless.
+     */
+    fun recenter(): String? {
+        if (values["drift"] != "1" || name !in CORNERS || spot != "Upper Left" || corner()) return null
+        val left = 1 - values.getValue("distance").toDouble() / 10
+        fun walk(tiles: Double, key: String) = "nm_Walk(${"%.2f".format(java.util.Locale.ROOT, tiles)}, $key)\n"
+        val (down, right) = length * TILES * left to width * TILES * left
+        return "$turnBack\n" + walk(down + SLACK, "FwdKey") + walk(right + SLACK, "LeftKey") + walk(down, "BackKey") + walk(right, "RightKey") + turn
     }
 
     fun patternVars(facingCorner: Boolean = corner()) = NatroVars.pattern(NatroVars.size(values.getValue("size")), values.getValue("width").toInt(),
@@ -45,6 +71,10 @@ class Field(val name: String, private val length: Int, private val width: Int, p
     fun with(own: (String) -> String?) = Field(name, length, width, values.mapValues { (k, v) -> own(k) ?: v })
 
     companion object {
+        /** Fields with a solid upper left corner (Natro line 16613). */
+        val CORNERS = setOf("Pine Tree", "Spider", "Pineapple")
+        private const val TILES = 0.0045 // per millisecond at speed 18
+        private const val SLACK = 8.0 // the most drift it can undo, in tiles
         val all: Map<String, Field> = Field::class.java.getResourceAsStream("/fields.txt")!!.reader().readLines()
             .filterNot { it.startsWith("#") }.map { it.split("|") }
             .associate { p -> p[0] to Field(p[0], p[1].toInt(), p[2].toInt(), p.drop(3).associate { it.substringBefore("=") to it.substringAfter("=") }) }

@@ -25,6 +25,73 @@ class MacroTest {
         assertTrue(game.honey >= 1)
     }
 
+    @Test fun farmsOnAPublicServerWhileThePrivateOneIsClosed() {
+        game.settings += mapOf("ServerLink" to "roblox://x", "PublicFallback" to "1")
+        game.privateClosed = true
+        play(12)
+        assertEquals("${game.statuses}", 3 to 1, game.joins to game.publicJoins)
+        assertTrue("${game.statuses}", game.honey >= 1)
+    }
+
+    @Test fun staysOffPublicServersUnlessAsked() {
+        game.settings["ServerLink"] = "roblox://x"
+        game.privateClosed = true
+        play(12)
+        game.settings += mapOf("PublicFallback" to "1", "ServerLink" to "")
+        play(12)
+        assertEquals("off, then on but without a private link", 0, game.publicJoins)
+    }
+
+    @Test fun triesThePrivateServerFirstEveryTime() {
+        game.settings += mapOf("ServerLink" to "roblox://x", "PublicFallback" to "1")
+        play(12)
+        assertEquals("${game.statuses}", 1 to 0, game.joins to game.publicJoins)
+    }
+
+    @Test fun placesAsManySprinklersAsTheTypeAllows() {
+        for ((type, each) in listOf("None" to 0, "Basic" to 1, "Silver" to 2, "Golden" to 3, "Diamond" to 4, "Supreme" to 1)) FakeBeeSwarm(FakeClock()).let { g ->
+            g.settings["SprinklerType"] = type
+            play(12, g)
+            val rounds = g.statuses.count { it.startsWith("gathering") }
+            assertTrue("$type: ${g.statuses}", rounds >= 2 && g.sprinklers in (rounds - 1) * each..rounds * each && g.honey >= 1)
+        }
+    }
+
+    /** Whatever the spot, the walk between the sprinklers ends where it began. */
+    @Test fun sprinklerWalkEndsAtTheSpot() {
+        val way = mapOf("FwdKey" to (0 to 1), "BackKey" to (0 to -1), "LeftKey" to (-1 to 0), "RightKey" to (1 to 0))
+        for (spot in listOf("Center", "Upper Left", "Upper", "Lower Right", "Right")) for (type in listOf("Silver", "Golden", "Diamond")) {
+            var x = 0.0; var y = 0.0
+            val steps = Field.named("Pine Tree").with { if (it == "sprinkler") spot else null }.sprinklerSteps(type)
+            for (s in steps) {
+                val args = s.substringAfter("(").substringBefore(")").split(", ")
+                val tiles = args[0].toDouble() / kotlin.math.sqrt(args.size - 1.0)
+                for (k in args.drop(1)) { x += way.getValue(k).first * tiles; y += way.getValue(k).second * tiles }
+            }
+            assertEquals("$spot $type", 0.0, kotlin.math.abs(x) + kotlin.math.abs(y), 0.15)
+        }
+    }
+
+    /** Wherever the pattern drifted to, the walk over the corner ends at the sprinkler spot: 3.375 tiles down, 2.36 right of it. */
+    @Test fun driftIsUndoneAtTheCorner() {
+        fun pine(vararg own: Pair<String, String>) = Field.named("Pine Tree").with((mapOf("drift" to "1") + own)::get)
+        val script = pine().recenter()!!
+        assertTrue(script, script.startsWith("Send \"{\" RotRight \" 2}\"") && script.trim().endsWith("Send \"{\" RotLeft \" 2}\""))
+        for ((x0, y0) in listOf(0.0 to 0.0, 9.0 to 10.0, 2.4 to 11.0, 10.0 to 0.5)) {
+            var x = x0; var y = y0
+            for (m in Regex("nm_Walk\\(([\\d.]+), (\\w+)\\)").findAll(script)) m.groupValues[1].toDouble().let { d -> when (m.groupValues[2]) {
+                "FwdKey" -> y = maxOf(0.0, y - d); "BackKey" -> y += d; "LeftKey" -> x = maxOf(0.0, x - d); else -> x += d } }
+            assertEquals("from $x0,$y0", 2.36, x, 0.01); assertEquals("from $x0,$y0", 3.375, y, 0.01)
+        }
+        assertEquals(listOf(null, null, null), listOf(pine("drift" to "0"), pine("sprinkler" to "Center"), Field.named("Rose").with(mapOf("drift" to "1")::get)).map { it.recenter() })
+    }
+
+    @Test fun keepsGatheringWithDriftCompensation() {
+        game.settings += mapOf("FieldDriftCheck1" to "1", "FieldUntilMins1" to "5", "FieldUntilPack1" to "100")
+        play(20)
+        assertTrue("${game.statuses}", game.honey >= 2 && game.statuses.none { "problem" in it })
+    }
+
     @Test fun takesAnotherHive() {
         game.takenHives = setOf(3)
         play(10)
