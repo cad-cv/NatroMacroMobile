@@ -56,5 +56,9 @@ before E, searches a few steps, else respawns.
 **Blue cannon check works on the F4** (07:46 to 08:26): 12 ways home, never "could not find the blue cannon". 2 of 12 still missed the hive after the flight
 ("our hive did not show up" 07:59 clone 2, "the hive sign went away" 07:59 clone 1); each respawned with its pollen.
 
+**Camera at every start (13:10):** clone 1's account was opened on another device at 12:21 (error 276), someone tapped "Reconnect" at 12:59 and started the macro. Only the macro's
+own join set the camera, so it stayed on Follow and all hives looked "taken" for three rounds. Now `Macro.run` sets it at its start too, and `NoHive` joins again after one round.
+Clone 1 had no permission for the private server (error 524) at 13:04 again and plays on a public one: ask the user about the server's permissions.
+
 **Next step:** the glider's landing in `wf-pinetree.ahk`: film a miss from the cannon to the hive (`/frame`), compare with a good flight; low fps is suspected, not proven.
 `FieldReturnType` = Reset avoids the walk altogether. Then compare nectar with the picture in a darker session (GOTCHAS).

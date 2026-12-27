@@ -99,6 +99,14 @@ class MacroTest {
         assertTrue("${game.statuses}", "could not find the blue cannon" in game.statuses && game.honey >= 2 && game.statuses.none { "problem" in it })
     }
 
+    /** With the camera on Follow no hive is ever reached; a new join sets it. */
+    @Test fun joinsAgainAfterOneRoundWithoutAHive() {
+        game.takenHives = setOf(1, 2, 3, 4, 5, 6)
+        play(5) { if (game.joins == 2) game.takenHives = emptySet() }
+        assertEquals("${game.statuses}", 1, game.statuses.count { "no free hive found" in it })
+        assertTrue("${game.statuses}", game.joins == 2 && "making honey" in game.statuses)
+    }
+
     @Test fun takesAnotherHive() {
         game.takenHives = setOf(3)
         play(10)

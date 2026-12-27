@@ -83,3 +83,4 @@
 - Haste read 0 in every other picture: a nearly used up icon scored 0.70 at a limit of 0.70. `bss.sh strips <id>` saves the last 40 icon rows; look at them first.
 - Action signs lie over the buff icons from x=324, so near any sign haste cannot be read (`BuffReader.covered`); the last value counts.
 - Action signs slide in from above for a moment. A template cut from such a picture sits too high; align it with a resting sign that shares words.
+- A game joined by hand (or with Roblox's "Reconnect" button) comes up with the camera on Follow; the macro must check it at its start, not only after its own join.

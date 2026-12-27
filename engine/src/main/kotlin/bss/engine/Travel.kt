@@ -5,7 +5,9 @@ import bss.ahk.Interpreter
 import bss.ahk.NatroVars
 import bss.ahk.Parser
 
-class Lost(message: String) : Exception(message)
+open class Lost(message: String) : Exception(message)
+/** Every hive looked taken. With the camera on "Follow" the walks miss them all, and only a new join lets us set it for sure. */
+class NoHive : Lost("no free hive found")
 
 class Travel(private val clock: Clock, private val input: Input, private val eyes: Eyes, private val log: (String) -> Unit) {
     fun sees(sign: Sign) = eyes.frame()?.let { sign in Signs.read(it) } == true
@@ -111,7 +113,7 @@ class Travel(private val clock: Clock, private val input: Input, private val eye
             if (backAtHive(host)) { log("hive $pressed is ours after all"); return pressed } // the game was slow to say so
             log("hive $slot is taken")
         }
-        throw Lost("no free hive found")
+        throw NoHive()
     }
 
     fun atHive() = eyes.clearFrame(clock)?.let { f -> Signs.read(f).any { it in OUR_SIGNS } } == true

@@ -35,6 +35,8 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
     /** Runs until interrupted. After a failure it respawns; after three in a row, or without a hive, it joins again. */
     fun run() {
         var failures = 0
+        // Whoever opened the game may have left the camera on "Follow". Before any key press, or the menu hides the setting.
+        if (inGame()) camera.setClassic()
         while (true) {
             try {
                 if (failures >= 3 || !stillInGame()) { rejoin(); failures = 0 }
@@ -46,7 +48,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
             } catch (e: Exception) {
                 if (e is InterruptedException) throw e
                 input.releaseAll()
-                failures++
+                if (e is NoHive) failures = 3 else failures++
                 session.status("problem $failures: ${e.message ?: e}")
                 turnBack = ""
             }
