@@ -1,0 +1,44 @@
+// The settings list: every default is allowed, bad values are refused, and the pattern list matches Natro's folder.
+package bss.engine
+
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class OptionsTest {
+    @Test fun everyDefaultOfEveryFieldIsAllowed() {
+        for (field in Field.all.keys) for (o in Options.all { if (it.startsWith("FieldName")) field else null })
+            if (o.works && !o.secret) assertEquals("$field ${o.name}", o.default, o.check(o.default))
+    }
+
+    @Test fun patternsMatchNatro() =
+        assertEquals(File(System.getProperty("natro"), "patterns").list()!!.map { it.removeSuffix(".ahk") }.sorted(), Options.PATTERNS.sorted())
+
+    @Test fun refusesBadValues() {
+        fun find(n: String) = Options.find(n) { null }
+        assertEquals("Pine Tree", find("FieldName1").check("pine tree"))
+        assertEquals("28.5", find("MoveSpeedNum").check("28.5"))
+        for ((name, value) in listOf("FieldName1" to "None", "FieldName1" to "Moon", "MoveSpeedNum" to "NaN", "MoveSpeedNum" to "500", "FieldUntilMins1" to "0",
+            "FieldUntilMins1" to "1.5", "FieldUntilPack1" to "7", "MoveMethod" to "Walk", "FieldPattern1" to "../x"))
+            assertThrows("$name=$value", IllegalArgumentException::class.java) { find(name).check(value) }
+        assertThrows(IllegalArgumentException::class.java) { find("Nope") }
+    }
+
+    @Test fun links() {
+        val o = Options.find("ServerLink") { null }
+        for (ok in listOf("roblox://placeId=1537690962&linkCode=1", "https://www.roblox.com/share?code=ab12&type=Server", "https://www.roblox.com/games/1537690962/Bee?privateServerLinkCode=1")) o.check(ok)
+        for (bad in listOf("", "http://www.roblox.com/x", "https://roblox.com.evil.example/x", "https://evil.example/roblox.com/", "roblox://a b", "-n x/y"))
+            assertFalse(bad, runCatching { o.check(bad) }.isSuccess)
+        assertTrue("an error must not repeat the link", "secretcode" !in runCatching { o.check("http://secretcode") }.exceptionOrNull()!!.message!!)
+    }
+
+    @Test fun aNewFieldForgetsTheOldFieldsValues() {
+        assertTrue("FieldUntilMins2" in Options.reset("FieldName2") && Options.reset("HiveSlot").isEmpty())
+        assertEquals("None", Options.find("FieldName3") { null }.default)
+        assertTrue(Options.find("HoneyDisCheck") { null }.default == "0" && Options.find("FieldBooster1") { null }.default == "None")
+        assertTrue(Options.all { null }.none { it.name == "FieldPattern3" })
+    }
+}

@@ -9,6 +9,7 @@ import android.media.Image
 import android.media.ImageReader
 import android.os.Handler
 import android.os.HandlerThread
+import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import bss.engine.Frame
 import java.io.ByteArrayOutputStream
@@ -46,15 +47,7 @@ class Screen(id: Int, private val width: Int, private val height: Int, dpi: Int)
     /** Only some rows of the latest picture; cheap enough to read many times a second. */
     fun strip(rows: IntRange): Frame? = synchronized(lock) {
         val plane = (latest ?: return null).planes[0]
-        val ints = plane.buffer.duplicate().order(ByteOrder.LITTLE_ENDIAN).asIntBuffer()
-        val stride = plane.rowStride / 4
-        val px = IntArray(width * rows.count())
-        for ((i, y) in rows.withIndex()) {
-            ints.position(y * stride)
-            ints.get(px, i * width, width)
-        }
-        for (i in px.indices) px[i] = px[i].let { (it and 0xFF00FF00.toInt()) or (it and 0xFF shl 16) or (it shr 16 and 0xFF) } // ABGR to ARGB
-        Frame(width, height, px, lastFrameNs, rows.first)
+        Frame(width, height, readRows(plane.buffer, plane.rowStride, width, rows), lastFrameNs, rows.first)
     }
 
     /** A copy of the latest picture for the vision code, or null if nothing was drawn yet. */
@@ -117,4 +110,16 @@ class Screen(id: Int, private val width: Int, private val height: Int, dpi: Int)
             // rotation requests, so it stays landscape. See docs/GOTCHAS.md.
             (1 shl 16) // STEAL_TOP_FOCUS_DISABLED
     }
+}
+
+/** Rows of an RGBA picture as 0xAARRGGBB. Ignores the buffer's position, which bitmap copies leave at the end. */
+internal fun readRows(buffer: ByteBuffer, rowStride: Int, width: Int, rows: IntRange): IntArray {
+    val ints = (buffer.duplicate().clear() as ByteBuffer).order(ByteOrder.LITTLE_ENDIAN).asIntBuffer()
+    val px = IntArray(width * rows.count())
+    for ((i, y) in rows.withIndex()) {
+        ints.position(y * (rowStride / 4))
+        ints.get(px, i * width, width)
+    }
+    for (i in px.indices) px[i] = px[i].let { (it and 0xFF00FF00.toInt()) or (it and 0xFF shl 16) or (it shr 16 and 0xFF) }
+    return px
 }

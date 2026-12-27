@@ -11,6 +11,8 @@ interface Session {
     fun script(folder: String, name: String): String
     /** Restarts the game straight into the private server or the public game. */
     fun join()
+    /** Unix time in seconds. */
+    fun now(): Long
     fun status(text: String)
 }
 
@@ -20,6 +22,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
     private var hive = 0
     private var turnBack = "" // camera turn to undo before any walk home
     private var fieldIndex = 0
+    private var lastBooster: String? = null
 
     /** Runs until interrupted. Every failure ends in a respawn; three in a row in a fresh join. */
     fun run() {
@@ -28,6 +31,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
             try {
                 if (!inGame()) rejoin()
                 if (hive == 0) claim()
+                while (true) visit(Jobs.due(session.now(), lastBooster, session::setting) ?: break)
                 cycle(field())
                 fieldIndex++
                 failures = 0
@@ -58,6 +62,28 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
             travel.findHive(host)
             convert()
         } else recover()
+    }
+
+    /** One dispenser or booster: two tries, then it waits for its next turn. Starts and ends at the hive. */
+    private fun visit(job: Job) {
+        if (job in Jobs.BOOST.values) lastBooster = job.title
+        for (attempt in 1..2) {
+            session.status("traveling to the ${job.title}${if (attempt == 2) " (attempt 2)" else ""}")
+            val there = try {
+                run(session.script("paths", job.path))
+                clock.sleep(300)
+                eyes.frame()?.let(Signs::prompt) == true
+            } catch (e: Lost) { input.releaseAll(); session.status(e.message!!); false }
+            if (there) {
+                press("E")
+                run(job.after)
+                session.status("used the ${job.title}")
+            }
+            if (there || attempt == 2) session.save(job.done, "${session.now() - if (there) 0 else job.seconds - job.retry}")
+            recover()
+            if (there) return
+        }
+        session.status("could not use the ${job.title}")
     }
 
     private fun gather(field: Field): String {
@@ -134,9 +160,9 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
 
     /** FieldName1 to FieldName3 in turn, like Natro's rotation. */
     private fun field(): Field {
-        val slots = (1..3).filter { n -> session.setting("FieldName$n").let { !it.isNullOrBlank() && it != "None" } }.ifEmpty { listOf(1) }
+        val slots = (1..Options.SLOTS).filter { n -> session.setting("FieldName$n").let { !it.isNullOrBlank() && it != "None" } }.ifEmpty { listOf(1) }
         val n = slots[fieldIndex % slots.size]
-        return Field.named(session.setting("FieldName$n") ?: "Sunflower").with { key -> OWN[key]?.let { session.setting(it + n) } }
+        return Field.named(session.setting("FieldName$n") ?: "Sunflower").with { key -> Options.FIELD[key]?.let { session.setting(it + n) } }
     }
 
     private companion object {
@@ -145,9 +171,5 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         const val NO_GAIN_MS = 180_000L
         const val JOIN_MS = 75_000L
         const val JOIN_TRIES = 3
-        /** Natro's config names for the values in its field defaults. */
-        val OWN = mapOf("pattern" to "FieldPattern", "size" to "FieldPatternSize", "width" to "FieldPatternReps", "camera" to "FieldRotateDirection",
-            "turns" to "FieldRotateTimes", "sprinkler" to "FieldSprinklerLoc", "distance" to "FieldSprinklerDist", "percent" to "FieldUntilPack",
-            "gathertime" to "FieldUntilMins", "convert" to "FieldReturnType", "invertFB" to "FieldPatternInvertFB", "invertLR" to "FieldPatternInvertLR")
     }
 }

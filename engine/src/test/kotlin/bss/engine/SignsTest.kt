@@ -27,7 +27,15 @@ class SignsTest {
         }
     }
 
+    @Test fun theTapBoxMeansThereIsSomethingToPress() {
+        for (f in files) for (background in listOf(0, -1)) {
+            val action = listOf("CLAIM_HIVE", "RED_CANNON", "MAKE_HONEY", "STOP_MAKING").any(f.name::startsWith)
+            assertEquals(f.name, action, Signs.prompt(frame(f, background)))
+        }
+    }
+
     @Test fun plainScreensHaveNoSigns() {
         for (c in listOf(0, -1, 0xFF4B87C9.toInt())) assertEquals(emptySet<Sign>(), Signs.read(Frame(960, 540, IntArray(960 * 540) { c }, 0)))
+        for (c in listOf(0, -1, 0xFF909095.toInt())) assertEquals(false, Signs.prompt(Frame(960, 540, IntArray(960 * 540) { c }, 0)))
     }
 }

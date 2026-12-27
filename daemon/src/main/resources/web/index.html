@@ -35,6 +35,12 @@
   .help { display:none; padding:0 12px 12px; color:var(--dim); font-size:13px; } .control .help { display:block; }
   .pad { display:none; gap:6px; padding:0 12px 12px; flex-wrap:wrap; } .control .pad { display:flex; }
   .pad button { min-width:46px; touch-action:none; user-select:none; -webkit-user-select:none; }
+  .settings { padding:0 12px 12px; display:grid; gap:10px; } .settings[hidden] { display:none; }
+  fieldset { border:1px solid var(--line); border-radius:8px; margin:0; padding:8px 12px 12px; display:grid; gap:8px 14px; grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr)); min-width:0; }
+  legend { padding:0 6px; font-weight:600; } .settings label { display:grid; gap:3px; font-size:13px; color:var(--dim); align-content:end; min-width:0; }
+  .settings select, .settings input { font:inherit; font-size:15px; width:100%; min-height:38px; padding:6px 8px; color:var(--text); background:#2c2920; border:1px solid var(--line); border-radius:7px; }
+  .settings :disabled { opacity:.5; } .settings .own { color:var(--honey); } select:focus-visible { outline:2px solid var(--honey); outline-offset:2px; }
+  .settings p { margin:0; font-size:13px; color:var(--dim); }
   #message { position:fixed; left:16px; right:16px; bottom:16px; margin:auto; max-width:560px; padding:10px 14px; border-radius:8px; background:#4a1f18; border:1px solid var(--bad); }
   #message:empty { display:none; }
   #login { max-width:420px; margin:12vh auto; padding:0 16px; } #login input { font:inherit; width:100%; padding:10px; margin:10px 0; background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:7px; }
@@ -82,6 +88,8 @@ function makeCard(id) {
     const link = prompt('Restart this instance and join this server:', 'roblox://placeId=1537690962');
     if (link) cmd(`join ${id} ${link.trim()}`);
   } });
+  c.settings = el('div', { className: 'settings', hidden: true });
+  const settings = el('button', { textContent: 'Settings', onclick: () => { c.settings.hidden = !c.settings.hidden; settings.setAttribute('aria-pressed', !c.settings.hidden); if (!c.settings.hidden) showSettings(c); } });
   const restart = el('button', { textContent: 'Restart', onclick: () => { if (confirm(`Close and restart instance ${id}? It leaves the game.`)) cmd(`restart ${id}`); } });
   const pad = el('div', { className: 'pad' }, ...[['W','W'],['A','A'],['S','S'],['D','D'],['Space','SPACE'],['E','E'],['Camera ‹','COMMA'],['Camera ›','PERIOD'],['Zoom +','I'],['Zoom −','O']].map(([label, k]) => {
     const b = el('button', { textContent: label });
@@ -90,12 +98,39 @@ function makeCard(id) {
     return b;
   }));
   c.root = el('section', { className: 'card' }, el('div', { className: 'top' }, c.name, c.state), c.view,
-    el('dl', {}, fpsBox, ramBox, resBox, keysBox), el('div', { className: 'buttons' }, c.macro, c.walk, c.control, c.enlarge, join, restart), pad,
+    el('dl', {}, fpsBox, ramBox, resBox, keysBox), el('div', { className: 'buttons' }, c.macro, c.walk, c.control, c.enlarge, settings, join, restart), c.settings, pad,
     el('div', { className: 'help', textContent: 'Click or drag on the picture, scroll to zoom, and type to press keys. Controlling an instance stops its walking.' }));
   pointer(c);
   $('cards').append(c.root);
   cards.set(id, c);
   stream(c);
+}
+
+// --- settings: the phone sends the list, so names, limits and defaults live in one place (Options.kt) ---
+async function showSettings(c) {
+  let s;
+  try { s = await (await api(`/settings?id=${c.id}`)).json(); } catch (e) { return say(e.message); }
+  const save = async (o, value) => {
+    try { await api('/cmd', { method: 'POST', body: value === '' ? `unset ${c.id} ${o.name}` : `set ${c.id} ${o.name} ${value}` }); }
+    catch (e) { say(e.message); }
+    showSettings(c); // a new field brings new defaults, and a refused value goes back
+  };
+  const groups = new Map();
+  for (const o of s.options) {
+    if (!groups.has(o.group)) groups.set(o.group, el('fieldset', {}, el('legend', { textContent: o.group })));
+    const names = { 0: 'No', 1: 'Yes' }, yesNo = o.choices.length === 2 && o.choices[0] === '0';
+    const input = o.choices.length
+      ? el('select', {}, ...o.choices.map(v => el('option', { value: v, textContent: yesNo ? names[v] : v })))
+      : el('input', o.secret ? { type: 'password', autocomplete: 'off', placeholder: o.saved ? 'Saved (hidden)' : 'Not set: joins a public server' } : { type: 'number', min: o.min, max: o.max, step: 'any' });
+    input.value = o.value; input.disabled = !o.works;
+    if (o.saved && o.value !== o.default) input.classList.add('own');
+    input.onchange = () => { const v = input.value.trim(); if (v || !o.secret) save(o, v); };
+    const label = el('label', { textContent: o.label + (o.works ? '' : ' (not working yet)') }, input);
+    groups.get(o.group).append(label);
+    if (o.secret && o.saved) label.append(el('button', { type: 'button', textContent: 'Forget link', onclick: () => save(o, '') }));
+  }
+  const later = el('fieldset', {}, el('legend', { textContent: 'Not working yet' }), ...s.later.map(t => el('label', { textContent: t }, el('select', { disabled: true }, el('option', { textContent: 'Off' })))));
+  c.settings.replaceChildren(el('p', { textContent: 'Saved right away. A running macro uses changes from the next field on. Yellow: changed by you; empty a number to get the default back.' }), ...groups.values(), later);
 }
 
 // --- mouse on the picture ---

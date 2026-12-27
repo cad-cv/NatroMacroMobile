@@ -23,3 +23,6 @@
   1.00, the closest wrong one 0.39, limit 0.85).
 - 2026-12-27 Any macro failure ends in a respawn at the own hive; three in a row, or a missing HUD, in a fresh join.
 - 2026-12-27 Settings keep Natro's names; private server links are never printed.
+- Settings live in one list (`Options.kt`), checked on the phone; the page only draws it. A new field forgets the old field's values, as in Natro.
+- The "Tap" box in front of an action replaces Natro's `e_button.png`; it has the same place and pixels for every action.
+- Trips start and end at the hive (respawn after each), like `nm_Reset` before each trip in Natro.

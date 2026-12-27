@@ -12,6 +12,19 @@ object Signs {
     /** Which signs are on screen. The letters must be white and the sign around them blue. */
     fun read(f: Frame): Set<Sign> = templates.filterValues { score(f, it) >= MATCH }.keys
 
+    /** The "Tap" box in front of an action, whatever the action is; Natro's e_button. Always at the same place. */
+    fun prompt(f: Frame) = (-SHIFT..SHIFT).any { dy -> (-SHIFT..SHIFT).any { dx ->
+        val right = tapBox.count { (x, y, light) -> f[x + dx, y + dy].let { p ->
+            maxOf(p.r, p.g, p.b) - minOf(p.r, p.g, p.b) <= 24 && if (light) minOf(p.r, p.g, p.b) > 215 else maxOf(p.r, p.g, p.b) < 165 } }
+        right >= tapBox.size * 0.95
+    } }
+
+    private val tapBox = Signs::class.java.getResourceAsStream("/signs/tapbox.txt")!!.reader().readLines().let { lines ->
+        val (x0, y0) = lines[0].split(" ").map(String::toInt)
+        lines.drop(1).flatMapIndexed { j, row -> row.indices.filter { row[it] != '.' }.map { Triple(x0 + it, y0 + j, row[it] == '#') } }
+            .filterIndexed { i, _ -> i % 5 == 0 }
+    }
+
     /** 0..1, the worse of the letter match and the sign match, best over small shifts. */
     fun score(f: Frame, sign: Sign) = templates[sign]?.let { score(f, it) } ?: 0.0
 

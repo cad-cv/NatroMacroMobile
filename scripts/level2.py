@@ -331,6 +331,16 @@ def test_web(c):
     check("dashboard: each live picture shows its own copy", all(im.size == (480, 270) and near(im.getpixel((450, 250)), COLOR[i]) for i, im in ims.items()),
           f"{len(pics[1][2]) // 1024} KB each")
     t = now()
+    names = lambda i: {o["name"]: o for o in json.loads(http(f"/settings?id={i}", None, key)[2])["options"]}
+    link = "roblox://placeId=1&linkCode=hush"
+    ok = [http("/cmd", b, key)[0] for b in ("set 1 FieldName1 rose", "set 1 FieldUntilMins1 7", f"set 1 ServerLink {link}")]
+    o, other = names(1), names(2)
+    check("dashboard settings: saved for one instance", ok == [200] * 3 and (o["FieldName1"]["value"], o["FieldUntilMins1"]["value"]) == ("Rose", "7") and other["FieldName1"]["value"] != "Rose", str(ok))
+    check("dashboard settings: the server link never comes back", o["ServerLink"]["saved"] and "hush" not in f'{o} {c("set 1")} {c("set 1 ServerLink")}')
+    bad = [http("/cmd", b, key)[0] for b in ("set 1 FieldName1 Moon", "set 1 FieldUntilMins1 0", "set 1 Nope 1", "set 1 ServerLink https://evil.example/")]
+    check("dashboard settings: bad values refused", bad == [400] * 4, str(bad))
+    for n in ("FieldName1", "ServerLink"): http("/cmd", f"unset 1 {n}", key)
+    check("dashboard settings: back to defaults", names(1)["FieldUntilMins1"]["value"] == "10" and not names(1)["ServerLink"]["saved"])
     codes = [http("/cmd", b, key)[0] for b in ("click 1 200 100", "stop", "key 1 W down", "click 9 1 1", "shot 1")]
     http("/cmd", "hold 2 D", key)
     time.sleep(2)

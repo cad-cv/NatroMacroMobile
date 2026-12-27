@@ -1,0 +1,35 @@
+// Trips between fields: dispensers, the wealth clock and field boosters. Paths, waiting times and order are Natro's
+// (nm_Collect, nm_Boost and nm_toAnyBooster in natro_macro.ahk).
+package bss.engine
+
+/** [done] is the setting with the time of the last visit. After a miss, the next try is [retry] seconds later. */
+class Job(val title: String, val path: String, val done: String, val seconds: Long, val retry: Long = seconds, val after: String = "Sleep 500")
+
+object Jobs {
+    /** The setting that switches it on, and the trip. */
+    val COLLECT = listOf(
+        "ClockCheck" to Job("Wealth Clock", "gtc-clock", "LastClock", 3600),
+        "HoneyDisCheck" to Job("Honey Dispenser", "gtc-honeydis", "LastHoneyDis", 3600),
+        "TreatDisCheck" to Job("Treat Dispenser", "gtc-treatdis", "LastTreatDis", 3600),
+        "BlueberryDisCheck" to Job("Blueberry Dispenser", "gtc-blueberrydis", "LastBlueberryDis", 14_400),
+        "StrawberryDisCheck" to Job("Strawberry Dispenser", "gtc-strawberrydis", "LastStrawberryDis", 14_400),
+        "CoconutDisCheck" to Job("Coconut Dispenser", "gtc-coconutdis", "LastCoconutDis", 14_400),
+        "RoyalJellyDisCheck" to Job("Royal Jelly Dispenser", "gtc-royaljellydis", "LastRoyalJellyDis", 79_200, after = "Sleep 10500"))
+
+    /** The walk off the booster is Natro's too; it moves out of the way of the leaderboards. */
+    val BOOST = mapOf(
+        "Red" to Job("Red Field Booster", "gtb-red", "LastRedBoost", 2700, 1200, "Sleep 1000\nnm_Walk(8, BackKey)"),
+        "Blue" to Job("Blue Field Booster", "gtb-blue", "LastBlueBoost", 2700, 1200, "Sleep 1000\nnm_Walk(8, RightKey)"),
+        "Mountain" to Job("Mountain Top Booster", "gtb-mountain", "LastMountainBoost", 2700, 1200, "Sleep 1000\nnm_Walk(8, LeftKey)"))
+
+    /** The next trip that is due at [now] (Unix seconds), or null. [lastBooster] keeps the boosters taking turns. */
+    fun due(now: Long, lastBooster: String?, setting: (String) -> String?): Job? {
+        fun last(job: Job) = setting(job.done)?.toLongOrNull() ?: 0
+        COLLECT.firstOrNull { (check, job) -> setting(check) == "1" && now - last(job) > job.seconds }?.let { return it.second }
+        val chosen = (1..3).map { setting("FieldBooster$it") ?: "None" }.takeWhile { it != "None" }.distinct().mapNotNull(BOOST::get)
+        val apart = (setting("FieldBoosterMins")?.toLongOrNull() ?: 15) * 60
+        if (now - BOOST.values.maxOf(::last) <= apart) return null
+        val from = chosen.indexOfFirst { it.title == lastBooster } + 1
+        return (chosen.drop(from) + chosen.take(from)).firstOrNull { now - last(it) > it.seconds }
+    }
+}

@@ -9,7 +9,7 @@ import org.junit.Test
 
 /** Shows real sign templates on a painted screen. Places are steps of the story, not coordinates. */
 private class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
-    enum class Place { HOME, SPAWN, HIVE, RAMP, CANNON, FIELD }
+    enum class Place { HOME, SPAWN, HIVE, RAMP, CANNON, FIELD, MACHINE }
     val held = LinkedHashSet<String>()
     val statuses = ArrayList<String>()
     val settings = HashMap<String, String>(mapOf("FieldName1" to "Pine Tree", "FieldUntilMins1" to "2", "HiveSlot" to "3"))
@@ -38,6 +38,7 @@ private class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
 
     override fun setting(name: String) = settings[name]
     override fun save(name: String, value: String) { settings[name] = value }
+    override fun now() = 1_800_000_000 + clock.now / 1_000_000_000
     override fun status(text: String) { statuses += text }
     override fun join() {
         joins++; claimed = false; place = Place.HOME; converting = false
@@ -47,16 +48,22 @@ private class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
     /** Travel scripts are replaced by one marker walk each; the real files are covered by NatroFilesTest. */
     override fun script(folder: String, name: String) = when {
         folder == "patterns" -> File(System.getProperty("natro"), "patterns/$name.ahk").readText()
+        name.startsWith("gtc") || name.startsWith("gtb") -> { machine = name; "nm_Walk(1, LeftKey)" }
         name.startsWith("gtf") -> "nm_Walk(1, FwdKey)\nnm_gotoCannon()\nSend \"{e down}\"\nSleep 100\nSend \"{e up}\"\nSleep 5000"
         else -> "nm_Walk(1, BackKey)"
     }
 
     var visitedSlot = 0
+    private var machine = ""
+    var missMachines = 0
+    val used = ArrayList<Pair<String, Long>>()
     override fun key(key: String, down: Boolean) {
         check(if (down) held.add(key) else held.remove(key)) { "$key twice" }
         if (!down) return
         when {
             key == "ESC" -> menu = true
+            key == "A" && place == Place.HIVE && machine != "" -> { place = Place.MACHINE; if (missMachines > 0) { missMachines--; machine = "" } }
+            key == "E" && place == Place.MACHINE && machine != "" -> { used += machine to now(); machine = "" }
             key == "E" && place == Place.CANNON -> place = Place.FIELD
             key == "E" && place == Place.HIVE && !claimed && visitedSlot !in takenHives -> claimed = true
             key == "E" && place == Place.HIVE && claimed && bag > 0 -> converting = true
@@ -95,8 +102,14 @@ private class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
                 px[(y0 + j) * 960 + x0 + i] = when (c) { '#' -> -1; '-' -> 0xFFC03020.toInt(); else -> 0xFF4B87C9.toInt() }
             } }
         }
+        if (sign != null && sign != Sign.COLLECT_POLLEN || place == Place.MACHINE && machine != "") tapBox(px)
         return Frame(960, 540, px, clock.now)
     }
+
+    private val box = javaClass.getResourceAsStream("/signs/tapbox.txt")!!.reader().readLines()
+    private fun tapBox(px: IntArray) = box.drop(1).forEachIndexed { j, row -> row.forEachIndexed { i, c ->
+        px[(80 + j) * 960 + 324 + i] = if (c == 'o') 0xFF909095.toInt() else 0xFFEEEEF2.toInt()
+    } }
 }
 
 class MacroTest {
@@ -140,6 +153,27 @@ class MacroTest {
         play(10)
         assertEquals(1, game.respawns)
         assertTrue("${game.statuses}", game.honey >= 1)
+    }
+
+    @Test fun visitsDispensersAndBoostersOnTime() {
+        game.settings += mapOf("HoneyDisCheck" to "1", "BlueberryDisCheck" to "1", "FieldBooster1" to "Red", "FieldBooster2" to "Mountain")
+        play(150)
+        val times = game.used.groupBy({ it.first }, { it.second })
+        assertEquals("${game.used}", setOf("gtc-honeydis", "gtc-blueberrydis", "gtb-red", "gtb-mountain"), times.keys)
+        assertEquals(1, times["gtc-blueberrydis"]!!.size)
+        assertTrue("$times", times["gtc-honeydis"]!!.size in 2..3 && times["gtc-honeydis"]!!.zipWithNext().all { (a, b) -> b - a in 3601..4300 })
+        assertTrue("$times", times["gtb-red"]!!.size >= 2 && times["gtb-red"]!!.zipWithNext().all { (a, b) -> b - a > 2700 })
+        assertTrue("$times", (times["gtb-red"]!! + times["gtb-mountain"]!!).sorted().zipWithNext().all { (a, b) -> b - a > 900 })
+        assertTrue("still farms", game.honey >= 20)
+    }
+
+    @Test fun triesTwiceThenWaits() {
+        game.settings["TreatDisCheck"] = "1"
+        game.missMachines = 2
+        play(50)
+        assertEquals(emptyList<Any>(), game.used)
+        assertEquals("${game.statuses}", 2, game.respawns)
+        assertTrue("${game.statuses}", game.honey >= 5)
     }
 
     @Test fun rejoinsAfterADisconnectAtAnyMoment() {

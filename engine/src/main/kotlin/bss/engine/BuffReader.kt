@@ -5,6 +5,7 @@ package bss.engine
 object BuffReader {
     /** The only rows of the screen that are looked at. */
     val ROWS = 80..106
+    private const val MATCH = 0.8 // the real icon scores 1.00, the best of 7000 wrong places 0.53
     private const val PITCH = 27.5 // width of one icon
     private const val CELLS = 34
     private const val TOP = 94 // first row of the counters
@@ -18,18 +19,21 @@ object BuffReader {
         return Buffs(haste = found.firstOrNull()?.let { stacks(f, it) } ?: 0, coconutHaste = found.size > 1)
     }
 
-    /** White icon with a grey figure. Melody has the same white, but a nearly black note. */
+    private val icon = BuffReader::class.java.getResourceAsStream("/haste.txt")!!.reader().readLines().drop(1)
+        .flatMapIndexed { j, row -> row.indices.filter { row[it] != '.' }.map { Triple(it, ROWS.first + j, row[it] == 'o') } }
+    private val figure = icon.filter { it.third }
+    private val white = icon.filterNot { it.third }
+
+    /** The runner keeps its grey even where the icon is used up; the white must be there wherever its row is still lit. */
     private fun runner(f: Frame, x0: Int): Boolean {
-        if ((2..24).any { k -> f[x0 + k, BOTTOM].let { minOf(it.r, it.g, it.b) < 232 || maxOf(it.r, it.g, it.b) > 247 } }) return false
-        var figure = 0
-        for (y in 85..102) for (k in 4..(if (y < TOP) 11 else 7)) { // the counter x10 starts at column 8
-            val light = f[x0 + 2, y].g.coerceAtLeast(1) // the used up part of a buff is dimmed
-            val ratio = f[x0 + k, y].g.toDouble() / light
-            if (ratio < 0.3) return false
-            if (ratio < 0.75) figure++
-        }
-        return figure >= 5
+        if (!lit(f[x0 + 2, BOTTOM])) return false
+        if (figure.count { (k, y) -> grey(f[x0 + k, y]) } < figure.size * MATCH) return false
+        val rows = white.filter { (_, y) -> lit(f[x0 + 2, y]) }
+        return rows.count { (k, y) -> lit(f[x0 + k, y]) } >= rows.size * MATCH
     }
+
+    private fun lit(p: Int) = minOf(p.r, p.g, p.b) >= 232 && maxOf(p.r, p.g, p.b) <= 247
+    private fun grey(p: Int) = minOf(p.r, p.g, p.b).let { it >= 110 && maxOf(p.r, p.g, p.b) - it <= 28 } && maxOf(p.r, p.g, p.b) <= 175
 
     private fun stacks(f: Frame, x0: Int): Int {
         val best = digits.mapValues { (_, rows) -> match(f, x0 + 8, rows) }.maxBy { it.value }

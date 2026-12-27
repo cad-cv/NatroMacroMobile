@@ -42,3 +42,6 @@
 - Own name tags are not drawn in Roblox: a name over "your" character belongs to another player on the same spot.
 - Bag bar: the first 2-3 pixels are under the label, and its colors go through a dull olive around 70 %.
 - The F4 can drop off Tailscale for a while; a script that then runs on compares old pictures. Check that a picture is new.
+- `copyPixelsFromBuffer` leaves the shared screen buffer at its end. Read it through `duplicate().clear()`, or the next reader finds nothing.
+- "White cell with something grey in it" is not haste: a white logo above the hive wall matched at some camera angles and made the walk speed
+  flip. The runner's silhouette is matched now; the real icon scores 1.00 and the best of 212 pictures without haste 0.53.

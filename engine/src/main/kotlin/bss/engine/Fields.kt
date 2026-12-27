@@ -8,6 +8,8 @@ class Field(val name: String, private val length: Int, private val width: Int, p
     val pattern get() = values.getValue("pattern")
     val minutes get() = values.getValue("gathertime").toDouble()
     val percent get() = values.getValue("percent").toInt()
+    /** One of Natro's defaults by its own name, such as "gathertime". */
+    fun default(key: String) = values.getValue(key)
     val walkBack get() = values["convert"] != "Reset"
     private val camera get() = values.getValue("camera")
     private val turns get() = values.getValue("turns").toInt()

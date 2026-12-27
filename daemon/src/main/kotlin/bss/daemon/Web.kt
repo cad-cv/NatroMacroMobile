@@ -109,6 +109,7 @@ class WebServer(private val daemon: Daemon, address: InetAddress) : AutoCloseabl
         try {
             when (r.method + r.path) {
                 "GET/status" -> send(200, "application/json", daemon.snapshot().toString().toByteArray())
+                "GET/settings" -> send(200, "application/json", daemon.instance(r.query["id"]).macro.settings.json().toString().toByteArray())
                 "GET/frame" -> {
                     val screen = daemon.instance(r.query["id"]).screen
                     val after = r.query["after"]?.toLongOrNull() ?: -1
@@ -157,7 +158,7 @@ class WebServer(private val daemon: Daemon, address: InetAddress) : AutoCloseabl
     private companion object {
         const val MAX_CONNECTIONS = 24
         const val LEASE_NS = 1_000_000_000L
-        val ALLOWED = setOf("walk", "tap", "key", "hold", "click", "drag", "wheel", "release", "restart", "join", "macro")
+        val ALLOWED = setOf("walk", "tap", "key", "hold", "click", "drag", "wheel", "release", "restart", "join", "macro", "set", "unset")
 
         /** Kept across restarts, so a bookmark keeps working. Delete the file to get a new key. */
         fun loadToken(): String {

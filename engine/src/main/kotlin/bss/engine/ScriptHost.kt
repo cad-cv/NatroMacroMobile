@@ -6,7 +6,7 @@ import bss.ahk.Host
 /**
  * @param buffs current buffs, or null while they cannot be read (then the plain speed is used, Natro's legacy mode)
  */
-class ScriptHost(private val clock: Clock, private val input: Input, private val eyes: Eyes, private val speed: Speed,
+class ScriptHost(private val clock: Clock, private val input: Input, private val eyes: Eyes, var speed: Speed,
                  private val cannon: () -> Unit, private val log: (String) -> Unit, private val buffs: () -> Buffs?) : Host {
     private val held = LinkedHashSet<String>()
 

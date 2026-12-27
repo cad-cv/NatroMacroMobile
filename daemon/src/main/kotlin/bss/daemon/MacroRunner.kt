@@ -12,6 +12,7 @@ import bss.engine.Eyes
 import bss.engine.Hud
 import bss.engine.Input
 import bss.engine.Macro
+import bss.engine.Options
 import bss.engine.ScriptHost
 import bss.engine.Session
 import bss.engine.Speed
@@ -19,6 +20,8 @@ import bss.engine.Travel
 import java.io.File
 import java.util.Properties
 import kotlin.concurrent.thread
+import org.json.JSONArray
+import org.json.JSONObject
 
 object SystemClock : Clock {
     override fun nanos() = System.nanoTime()
@@ -41,19 +44,43 @@ class Settings(pkg: String) {
     operator fun get(name: String, default: String): String = values.getProperty(name) ?: default
     fun number(name: String, default: Double) = this[name, ""].toDoubleOrNull() ?: default
 
-    @Synchronized operator fun set(name: String, value: String) {
-        require(Regex("\\w+").matches(name)) { "bad setting name" }
-        values.setProperty(name, value)
+    @Synchronized operator fun set(name: String, value: String) = change { values.setProperty(name, value) }
+
+    /** Checks and saves what the user typed; an empty value goes back to the default. */
+    @Synchronized fun choose(name: String, value: String) {
+        val option = Options.find(name, ::own)
+        val checked = if (value.isEmpty()) null else option.check(value)
+        if (checked != null && checked == own(option.name)) return
+        change {
+            Options.reset(option.name).forEach(values::remove)
+            if (checked == null) values.remove(option.name) else values.setProperty(option.name, checked)
+        }
+    }
+
+    fun own(name: String): String? = values.getProperty(name)
+
+    private fun change(edit: () -> Unit) {
+        edit()
         file.parentFile!!.mkdirs()
         val tmp = File(file.path + ".tmp")
         tmp.writer().use { values.store(it, null) }
         check(tmp.renameTo(file)) { "cannot save the settings" }
     }
 
+    /** For the dashboard. Secret values never leave the phone; "saved" only says that there is one. */
+    fun json(): JSONObject {
+        val options = Options.all(::own).map { o ->
+            JSONObject().put("name", o.name).put("label", o.label).put("group", o.group).put("works", o.works).put("secret", o.secret)
+                .put("choices", JSONArray(o.choices)).put("min", o.min).put("max", o.max).put("saved", own(o.name) != null)
+                .put("default", o.default).put("value", if (o.secret) "" else own(o.name) ?: o.default)
+        }
+        return JSONObject().put("options", JSONArray(options)).put("later", JSONArray(Options.LATER))
+    }
+
     fun command(a: List<String>): String = when (a.size) {
         0 -> values.keys.map { "$it" }.sorted().joinToString("\n") { "$it=${if ("Server" in it) "<hidden>" else values["$it"]}" }
         1 -> if ("Server" in a[0]) "<hidden>" else this[a[0], "(not set)"]
-        else -> { this[a[0]] = a.drop(1).joinToString(" "); "" }
+        else -> { choose(a[0], a.drop(1).joinToString(" ")); "" }
     }
 }
 
@@ -98,12 +125,14 @@ class MacroRunner(private val instance: Instance) {
             override fun setting(name: String) = settings[name, ""].ifEmpty { null }
             override fun save(name: String, value: String) { settings[name] = value }
             override fun script(folder: String, name: String) = NatroFiles.read(name, listOf(folder))
+            override fun now() = System.currentTimeMillis() / 1000
             override fun join() = instance.join(settings["ServerLink", "roblox://placeId=1537690962"])
             override fun status(text: String) { status = text; say("[${instance.id}] macro: $text") }
         }
         thread = thread(name = "macro-${instance.id}", priority = Thread.MAX_PRIORITY) {
             try {
-                Macro(SystemClock, phone, phone, session, host { say("[${instance.id}] macro: $it") }, ::variables).run()
+                val host = host { say("[${instance.id}] macro: $it") }
+                Macro(SystemClock, phone, phone, session, host) { host.speed = speed(); variables() }.run() // so a changed speed counts from the next script
             } catch (_: InterruptedException) {
             } catch (e: Throwable) {
                 say("[${instance.id}] ERROR macro stopped: $e")
@@ -142,7 +171,7 @@ class MacroRunner(private val instance: Instance) {
 
     private fun host(log: (String) -> Unit): ScriptHost {
         lateinit var host: ScriptHost
-        host = ScriptHost(SystemClock, phone, phone, Speed(settings.number("MoveSpeedNum", 28.0)), { Travel(SystemClock, phone, phone, log).gotoCannon(host) }, log, ::buffs)
+        host = ScriptHost(SystemClock, phone, phone, speed(), { Travel(SystemClock, phone, phone, log).gotoCannon(host) }, log, ::buffs)
         return host
     }
 
@@ -159,6 +188,8 @@ class MacroRunner(private val instance: Instance) {
         }
         return lastBuffs
     }
+
+    private fun speed() = Speed(settings.number("MoveSpeedNum", 28.0))
 
     private fun variables() = NatroVars.path(settings.number("HiveSlot", 6.0).toInt(), settings.number("HiveBees", 50.0).toInt(),
         settings["MoveMethod", "Cannon"], settings.number("KeyDelay", 20.0).toInt()) + mapOf(

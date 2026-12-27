@@ -25,7 +25,9 @@
 | `ScriptHost.kt` | walking by distance, waits out game freezes (`GameStalled`) |
 | `Signs.kt` | `Signs.read`: blue/red action signs; templates in `resources/signs/` |
 | `Hud.kt` | `Hud.visible` (is the game on screen), `Hud.bag` (fill of the pollen bar) |
-| `BuffReader.kt` | `BuffReader.read`: haste stacks and coconut haste; digit shapes in `resources/digits.txt` |
+| `Options.kt` | `Options`: every setting with Natro's name, range and default; the dashboard draws itself from it |
+| `Jobs.kt` | `Jobs.due`: which dispenser or booster trip is next; `Macro.visit` makes it |
+| `BuffReader.kt` | `BuffReader.read`: haste stacks and coconut haste; shapes in `resources/haste.txt`, `digits.txt` |
 | `Fields.kt` | `Field`: defaults, sprinkler walk, camera turns, pattern variables |
 | `Travel.kt` | `gotoCannon`, `findHive`, `respawn`, `claimHive` |
 | `Macro.kt` | `Macro.run`: the whole loop and its recovery; `Session` |
