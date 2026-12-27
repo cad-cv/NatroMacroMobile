@@ -54,6 +54,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         run(session.script("paths", "gtf-${field.file}"))
         session.status("gathering in ${field.name}")
         gathered = true
+        gardener.here = field.name
         run(field.sprinkler(setting("MoveSpeedNum", 28.0)))
         run(field.turn)
         turnBack = field.turnBack

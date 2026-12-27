@@ -37,6 +37,7 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
 
     init {
         clock.ticks += { ns ->
+            garden.pass(ns / 1e9)
             if (clock.now > claimedAt) { claimedAt = Long.MAX_VALUE; claimed = true }
             if (place == Place.FIELD && holding) bag = minOf(1.0, bag + ns / 1e9 * 0.012)
             if (place != Place.HIVE) converting = false

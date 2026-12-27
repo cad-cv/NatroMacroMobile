@@ -1,0 +1,10 @@
+# From Natro Macro (GPL-3.0) by scripts/natro_planters.py. nectar|fields; preset|priority=lowest percent...|fields; planters used by default
+nectar|Comforting|Dandelion,Bamboo,Pine Tree
+nectar|Refreshing|Coconut,Strawberry,Blue Flower
+nectar|Satisfying|Pineapple,Sunflower,Pumpkin
+nectar|Motivating|Stump,Spider,Mushroom,Rose
+nectar|Invigorating|Pepper,Mountain Top,Clover,Cactus
+preset|Blue|Comforting=70,Motivating=80,Satisfying=80,Refreshing=80,Invigorating=40|Dandelion,PineTree,Spider,Rose,Sunflower,Pineapple,BlueFlower,Strawberry,Clover,Cactus,Pepper
+preset|Red|Invigorating=70,Refreshing=80,Motivating=80,Satisfying=80,Comforting=40|Cactus,Pepper,BlueFlower,Strawberry,Spider,Rose,Sunflower,Pineapple,Pumpkin,Dandelion,Bamboo,PineTree
+preset|White|Satisfying=70,Motivating=80,Refreshing=80,Comforting=80,Invigorating=40|Sunflower,Pineapple,Spider,Rose,BlueFlower,Strawberry,Dandelion,Bamboo,PineTree,Clover,Cactus,Pepper
+planters|Plastic,Candy,BlueClay,RedClay,Tacky,Pesticide

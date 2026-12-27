@@ -54,8 +54,8 @@ class PlantersTest {
     }
 
     @Test fun growTimesCoverEveryFieldAndPlanter() {
-        for (field in Field.all.keys) for (planter in Planters.CHOICES) assertTrue("$planter in $field", Planters.hours(field, planter) in 0.5..24.0)
-        assertEquals(5.34, Planters.hours("Blue Flower", "Tacky"), 0.0)
+        for (field in Field.all.keys) for (planter in Planters.CHOICES) assertTrue("$planter in $field", Planters.grow(field, planter).hours in 0.5..24.0)
+        assertEquals(5.34, Planters.grow("Blue Flower", "Tacky").hours, 0.0)
         for (field in Field.all.keys) File(System.getProperty("natro"), "paths/gtp-${field.replace(" ", "").lowercase()}.ahk").let { assertTrue("$it", it.exists()) }
     }
 

@@ -2,6 +2,10 @@
 package bss.engine
 
 class Inventory(private val clock: Clock, private val input: Input, private val eyes: Eyes) {
+    /** The planters found by the last search that went through the whole list. */
+    var seen = emptySet<String>()
+        private set
+
     private fun titles() = eyes.clearFrame(clock)?.let(Titles::read) ?: emptyList()
 
     fun close() { if (titles().isNotEmpty()) { input.click(ICON_X, ICON_Y); clock.sleep(500) } }
@@ -25,11 +29,12 @@ class Inventory(private val clock: Clock, private val input: Input, private val 
         repeat(10) { input.wheel(WHEEL_X, WHEEL_Y, if (step > 0) -10 else 10); clock.sleep(60) }
         settle()
         val names = Planters.TITLES + name
+        val found = HashSet<String>()
         var before: List<Title>? = null
         repeat(MAX_STEPS) {
             val now = titles()
-            now.firstOrNull { it.y <= LOWEST && Titles.match(it, names) == name }?.let { return it.y }
-            if (before?.let { same(it, now) } == true) return null
+            if (before?.let { same(it, now) } == true) { seen = found; return null }
+            for (title in now) Titles.match(title, names)?.let { if (it == name && title.y <= LOWEST) return title.y; found += it }
             before = now
             input.wheel(WHEEL_X, WHEEL_Y, step)
             settle()

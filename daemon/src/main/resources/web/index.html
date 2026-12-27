@@ -120,7 +120,7 @@ async function showSettings(c) {
     if (!groups.has(o.group)) groups.set(o.group, el('fieldset', {}, el('legend', { textContent: o.group })));
     const names = { 0: 'No', 1: 'Yes' }, yesNo = o.choices.length === 2 && o.choices[0] === '0';
     const input = o.choices.length
-      ? el('select', {}, ...o.choices.map(v => el('option', { value: v, textContent: yesNo ? names[v] : v })))
+      ? el('select', {}, ...o.choices.map(v => el('option', { value: v, textContent: yesNo ? names[v] : o.shown[o.choices.indexOf(v)] ?? v })))
       : el('input', o.secret ? { type: 'password', autocomplete: 'off', placeholder: o.saved ? 'Saved (hidden)' : 'Not set: joins a public server' } : { type: 'number', min: o.min, max: o.max, step: 'any' });
     input.value = o.value; input.disabled = !o.works;
     if (o.saved && o.value !== o.default) input.classList.add('own');

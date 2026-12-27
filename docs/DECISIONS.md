@@ -35,3 +35,7 @@
 - The Glue Dispenser is a normal trip whose `Job.key` (a Gumdrop, dragged from the inventory) opens the door at the end of the path.
 - The hive balloon follows Natro's `ConvertBalloon` ("Gather": after every field, or if the last time was over 45 minutes ago), at most 10 minutes.
   Running out of time there is not a failure; a bag that does not empty in 5 minutes is.
+- Automatic planters (`PlanterMode` 2) are Natro's Planters+ with its Blue, Red and White presets. A preset sets the defaults, so changed values show yellow.
+  Levels are read at the hive before a planter is chosen. Left out: placing in the gather field ("sipping") and gathering in planter fields.
+- Differences from Natro there: nectars are sorted by number (Natro sorts them as text, so 9 comes after 80), and harvest times are only joined if
+  they are within 10 minutes (Natro gives a new planter the earliest time of all, which can be minutes away).

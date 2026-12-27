@@ -42,6 +42,17 @@ class OptionsTest {
         assertTrue(Options.all { null }.none { it.name == "FieldPattern3" })
     }
 
+    @Test fun nectarPresetsBringTheirOwnValues() {
+        fun all(vararg own: Pair<String, String>) = Options.all((mapOf("PlanterMode" to "2") + own)::get).associateBy { it.name }
+        val blue = all(); val red = all("nPreset" to "Red")
+        assertEquals("Comforting" to "Invigorating", blue["n1priority"]!!.default to red["n1priority"]!!.default)
+        assertEquals("1" to "0", blue["PineappleFieldCheck"]!!.default to blue["PumpkinFieldCheck"]!!.default)
+        assertEquals("1", red["PumpkinFieldCheck"]!!.default)
+        assertTrue(Options.reset("nPreset").all(blue::containsKey) && Options.reset("nPreset").size == 27)
+        assertTrue(blue.values.filter { it.works && !it.secret }.all { it.default == it.check(it.default) } && blue.keys.none { it.startsWith("MSlot") })
+        assertEquals(3, blue["PlanterMode"]!!.shown.size)
+    }
+
     @Test fun planterSlotsShowOnlyWhenTheyAreUsed() {
         assertTrue(Options.all { null }.none { it.name.startsWith("MSlot") })
         val own = mapOf("PlanterMode" to "1", "MSlot2MaxCycle" to "3")

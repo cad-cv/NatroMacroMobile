@@ -60,3 +60,4 @@
   after each scroll and goes through the list a second time.
 - "Stop Making Honey" stays on the sign after the bag is empty, while the hive balloon is converted. Waiting for it to go counted as a failure after
   5 minutes; three such failures would have left the game.
+- Nectar icons are 27 px high, filled from the bottom (y 106) in Natro's exact colors; the picture on them hides the middle, so only the edges are read.

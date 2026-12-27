@@ -73,7 +73,7 @@ class Settings(pkg: String) {
     fun json(): JSONObject {
         val options = Options.all(::own).map { o ->
             JSONObject().put("name", o.name).put("label", o.label).put("group", o.group).put("works", o.works).put("secret", o.secret)
-                .put("choices", JSONArray(o.choices)).put("min", o.min).put("max", o.max).put("saved", own(o.name) != null)
+                .put("choices", JSONArray(o.choices)).put("shown", JSONArray(o.shown)).put("min", o.min).put("max", o.max).put("saved", own(o.name) != null)
                 .put("default", o.default).put("value", if (o.secret) "" else own(o.name) ?: o.default)
         }
         return JSONObject().put("options", JSONArray(options)).put("later", JSONArray(Options.LATER))
