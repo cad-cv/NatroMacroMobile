@@ -24,7 +24,7 @@ class Camera(private val clock: Clock, private val input: Input, private val eye
     }
 
     private fun choose(): Boolean {
-        val row = find() ?: run { log("did not find the camera mode in the menu; is Roblox in Spanish?"); return false }
+        val row = find() ?: run { log("did not find the camera mode in the menu; is Roblox in English or Spanish?"); return false }
         if (row.mode == Mode.CLASSIC) return true
         log(if (row.mode == Mode.FOLLOW) "the camera was set to Follow; setting it to Classic" else "setting the camera to Classic")
         // Default, Classic, Follow, from left to right.
@@ -71,6 +71,7 @@ class Camera(private val clock: Clock, private val input: Input, private val eye
         private const val MENU_Y = 46
         private const val LEFT = 417
         private const val RIGHT = 879
+        private val LANGUAGES = listOf("ES", "EN") // the clone's Roblox decides, whatever the phone's language
         private val words = Camera::class.java.getResourceAsStream("/camera.txt")!!.reader().readLines().drop(1).chunked(17).associate { rows ->
             val (name, left) = rows[0].split(" ")
             name to Word(left.toInt(), rows.drop(1).map { row -> DoubleArray(row.length) { row[it].digitToInt(16) / 15.0 } })
@@ -78,10 +79,9 @@ class Camera(private val clock: Clock, private val input: Input, private val eye
 
         /** The camera row of the open settings menu, or null if it is not on screen. */
         fun read(f: Frame): Row? {
-            val label = words.getValue("LABEL")
-            val (y, score) = (160..505).map { it to label.score(f, it) }.minByOrNull { it.second }!!
+            val (lang, y, score) = LANGUAGES.flatMap { l -> words.getValue("LABEL_$l").let { w -> (160..505).map { Triple(l, it, w.score(f, it)) } } }.minByOrNull { it.third }!!
             if (score > 0.5) return null
-            fun value(name: String) = (-1..1).minOf { words.getValue(name).score(f, y + it) }
+            fun value(name: String) = (-1..1).minOf { words.getValue("${name}_$lang").score(f, y + it) }
             return Row(y + 7, if (value("CLASSIC") < 0.7) Mode.CLASSIC else if (value("FOLLOW") < 0.7) Mode.FOLLOW else Mode.OTHER)
         }
     }

@@ -25,7 +25,12 @@ class CameraTest {
             assertEquals(Camera.Mode.CLASSIC, Camera.read(menu("classic", down))!!.mode)
             assertEquals(364.0 + down, Camera.read(menu("follow", down))!!.y.toDouble(), 1.0)
         }
-        for (name in listOf("other-rows", "keyboard-rows")) assertNull(name, Camera.read(menu(name)))
+        for (down in listOf(0, 40, -30)) {
+            assertEquals(Camera.Mode.FOLLOW, Camera.read(menu("follow-english", down))!!.mode)
+            assertEquals(Camera.Mode.CLASSIC, Camera.read(menu("classic-english", down))!!.mode)
+            assertEquals(325.0 + down, Camera.read(menu("follow-english", down))!!.y.toDouble(), 1.0)
+        }
+        for (name in listOf("other-rows", "keyboard-rows", "other-rows-english")) assertNull(name, Camera.read(menu(name)))
         assertNull(Camera.read(game))
     }
 
