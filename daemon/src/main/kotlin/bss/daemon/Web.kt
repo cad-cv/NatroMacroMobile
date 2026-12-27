@@ -129,6 +129,7 @@ class WebServer(private val daemon: Daemon, address: InetAddress) : AutoCloseabl
                     val words = r.body.trim().split(Regex("\\s+"))
                     require(words[0] in ALLOWED) { "'${words[0]}' is not available from the dashboard" }
                     require(words[0] != "key" || words.last() == "up") { "use hold: it lets go by itself if the connection drops" }
+                    if (words[0] in LOGGED) say("dashboard: ${words.take(2).joinToString(" ")}${if (words[0] == "macro") " ${words.last()}" else ""}") // never the join link
                     text(200, if (words[0] == "hold") hold(words) else daemon.command(words))
                 }
                 else -> text(404, "not found")
@@ -165,6 +166,9 @@ class WebServer(private val daemon: Daemon, address: InetAddress) : AutoCloseabl
         const val MAX_CONNECTIONS = 24
         const val LEASE_NS = 1_000_000_000L
         val ALLOWED = setOf("walk", "tap", "key", "hold", "click", "drag", "wheel", "release", "restart", "join", "macro", "set", "unset", "copy")
+
+        /** Commands that explain later why a clone stopped or left the game. */
+        val LOGGED = setOf("macro", "walk", "release", "restart", "join", "copy")
 
         /** Kept across restarts, so a bookmark keeps working. Delete the file to get a new key. */
         fun loadToken(): String {

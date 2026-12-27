@@ -19,6 +19,7 @@ interface Session {
 class Macro(private val clock: Clock, private val input: Input, private val eyes: Eyes, private val session: Session, private val host: ScriptHost,
             private val vars: () -> Map<String, Any>) {
     private val travel = Travel(clock, input, eyes, session::status)
+    private val camera = Camera(clock, input, eyes, session::status)
     private val inventory = Inventory(clock, input, eyes)
     private val gardener = Gardener(clock, input, eyes, session, inventory, { run(it) }, ::findSign, ::recover)
     private var hive = 0
@@ -207,7 +208,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
             val end = clock.ms() + patience
             clock.sleep(5000)
             while (clock.ms() < end) {
-                if (inGame()) { clock.sleep(4000); if (inGame()) { fresh = true; return } }
+                if (inGame()) { clock.sleep(4000); if (inGame()) { fresh = true; camera.setClassic(); return } }
                 clock.sleep(1000)
             }
             session.status("the game did not open")

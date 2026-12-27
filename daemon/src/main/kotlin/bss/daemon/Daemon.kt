@@ -93,6 +93,7 @@ class Daemon(private val opts: Options) {
     private fun tick() {
         val stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("HHmmss"))
         for (i in instances) if (i.shot(shots, stamp) == null) say("[${i.id}] WARN no frame to save yet")
+        for (i in instances) i.notePresence()
         for (l in report()) { say(l); stats.write("$stamp $l\n") }
         stats.flush()
     }

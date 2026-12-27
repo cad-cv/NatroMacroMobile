@@ -7,6 +7,7 @@
 | `test.sh` | Level 1 + Level 2 |
 | `scripts/level2.py` | drives both test targets through the daemon, compares `sent.log` with `events.log` |
 | `scripts/bss.sh` | push / start / stop / pull / any daemon command, from the PC |
+| `ksu/bss_autostart/` | KernelSU module: at boot connects Tailscale, starts the daemon and both macros; `scripts/module.sh` packs it to `out/bss_autostart.zip` |
 | `scripts/level3.py` | installs the dashboard app on the emulator and uses it |
 | `viewer/` | dashboard app for the host device: `ViewerActivity` (WebView + setup), `DashboardLink.parse` |
 | `third_party/natro/` | Natro's patterns, paths and license, unmodified (`COMMIT` says which version); packed into the daemon APK |
@@ -29,6 +30,8 @@
 | `Hud.kt` | `Hud.visible` (is the game on screen), `Hud.bag` (fill of the pollen bar), menus, `question` (Yes/No box), `refused` (red message) |
 | `Options.kt` | `Options`: every setting with Natro's name, range and default; the dashboard draws itself from it |
 | `Jobs.kt` | `Jobs.due`: which dispenser or booster trip is next; `Macro.visit` makes it; `upcoming`: the list for the dashboard |
+| `Camera.kt` | `Camera.setClassic` after joining, `Camera.read`: the camera row of Roblox's menu; words in `resources/camera.txt` (`scripts/camera_words.py`) |
+| `Absence.kt` | `Absence.seen`, `restarted`: moves planter times and restarts the Wealth Clock's hour after time out of the game |
 | `Overview.kt` | `Overview`: step of the round from the status text, planters in the ground, when the bag is full enough (all for the dashboard) |
 | `Titles.kt` | `Titles.read`, `match`: item names in the inventory; shapes in `resources/letters.txt` |
 | `Inventory.kt` | `Inventory.find`, `take`: open, scroll, drag an item into the game |

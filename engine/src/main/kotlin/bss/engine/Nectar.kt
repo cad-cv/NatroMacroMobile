@@ -16,15 +16,20 @@ object Nectar {
 
     private val COLORS = mapOf("Comforting" to 0x7E9EB3, "Motivating" to 0x937DB3, "Satisfying" to 0xB398A7, "Refreshing" to 0x78B375, "Invigorating" to 0xB35951)
     private const val BOTTOM = 106
+    /** Some game sessions draw the icons in this one other shade. Strict, because an empty icon before the sky looks much like a darker one. */
+    private const val DARKER = 0.927
     private const val ROWS = 27
 
     /** Percent of each nectar. The icon is filled from the bottom; without nectar there is no icon. */
     fun read(f: Frame): Map<String, Double> = COLORS.mapValues { (_, color) ->
-        fun match(x: Int, y: Int) = f[x, y].let { maxOf(kotlin.math.abs(it.r - color.r), kotlin.math.abs(it.g - color.g), kotlin.math.abs(it.b - color.b)) <= 8 }
-        // Only the edges of the icon: the picture on it covers the middle.
-        fun row(x: Int, y: Int) = (x..x + 2).all { match(it, y) } && (x + 23..x + 25).all { match(it, y) }
-        val x = (0..700).firstOrNull { row(it, BOTTOM) && !row(it, BOTTOM + 1) }
-        if (x == null) 0.0 else (0 until ROWS).takeWhile { row(x, BOTTOM - it) }.size * 100.0 / ROWS
+        fun level(light: Double, tolerance: Int): Double? {
+            fun match(x: Int, y: Int) = f[x, y].let { maxOf(kotlin.math.abs(it.r - color.r * light), kotlin.math.abs(it.g - color.g * light), kotlin.math.abs(it.b - color.b * light)) <= tolerance }
+            // Only the edges of the icon: the picture on it covers the middle.
+            fun row(x: Int, y: Int) = (x..x + 2).all { match(it, y) } && (x + 23..x + 25).all { match(it, y) }
+            val x = (0..700).firstOrNull { row(it, BOTTOM) && !row(it, BOTTOM + 1) } ?: return null
+            return (0 until ROWS).takeWhile { row(x, BOTTOM - it) }.size * 100.0 / ROWS
+        }
+        level(1.0, 8) ?: level(DARKER, 4) ?: 0.0
     }
 }
 

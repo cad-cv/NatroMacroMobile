@@ -1,6 +1,7 @@
 // One clone: its display, keyboard, mouse and walk loop. Instances share nothing but the log.
 package bss.daemon
 
+import bss.engine.Absence
 import java.io.File
 
 /** Values that are slow to fetch, refreshed every 10 s by report(). */
@@ -19,6 +20,7 @@ class Instance(val id: Int, val pkg: String, opts: Options, sent: SentLog) : Aut
     val mouse = Mouse(sent, id, screen.displayId)
     val macro = MacroRunner(this)
     val gauges = Gauges(screen)
+    private val absence = Absence(macro.settings::own) { name, value -> macro.settings[name] = value }
     @Volatile private var walker: Thread? = null
     val walking get() = walker?.isAlive == true
     @Volatile var health: Health? = null
@@ -41,8 +43,15 @@ class Instance(val id: Int, val pkg: String, opts: Options, sent: SentLog) : Aut
         Shell.forceStop(pkg)
         launchedAt = System.nanoTime()
         gauges.forget()
+        absence.restarted()
         open()
         launched = true
+    }
+
+    /** Called every 10 seconds. The first seconds after a start may still show the old picture. */
+    fun notePresence() {
+        if (System.nanoTime() - launchedAt < 8_000_000_000 || !gauges.inGame()) return
+        absence.seen(System.currentTimeMillis() / 1000)?.let { say("[$id] in the game again; was away for ${it / 60} minutes, planter times moved by that") }
     }
 
     @Synchronized fun startWalk(keys: List<String>, holdMs: Long, startNs: Long) {

@@ -33,6 +33,9 @@ class Gauges(private val screen: Screen) {
         nectar = looks[0].keys.associateWith { name -> looks.map { it.getValue(name) }.sorted()[looks.size / 2] }
     }
 
+    /** Is the game's bar on screen right now? */
+    fun inGame() = screen.frameAgeMs < 5000 && screen.strip(ROWS)?.let(Hud::visible) == true
+
     /** The screen now belongs to a game that starts again. */
     @Synchronized fun forget() { bag = null; nectar = null; looks.clear() }
 

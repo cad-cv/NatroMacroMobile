@@ -1,0 +1,6 @@
+id=bss_autostart
+name=BSS Autostart
+version=1.0
+versionCode=1
+author=NatroMacroMobile
+description=After boot: connects Tailscale, then starts the macro in both Roblox clones. Turn this module off to boot without the macro. Log: /data/local/tmp/bss/boot.log

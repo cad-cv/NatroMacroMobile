@@ -1,0 +1,68 @@
+// The camera row of Roblox's menu in real screenshots, and the steps that set it to Classic.
+package bss.engine
+
+import javax.imageio.ImageIO
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class CameraTest {
+    private fun menu(name: String, down: Int = 0): Frame {
+        val strip = ImageIO.read(javaClass.getResource("/camera/$name.png"))
+        val px = IntArray(960 * 540) { 0xFF141618.toInt() }
+        for (y in 0 until strip.height) for (x in 0 until strip.width) if (y + 150 + down in 150..539) px[(y + 150 + down) * 960 + x + 60] = strip.getRGB(x, y)
+        return Frame(960, 540, px, 0)
+    }
+    private val game = Frame(960, 540, IntArray(960 * 540) { i ->
+        val x = i % 960; val y = i / 960
+        if (y in 33..60 && x in 475..532) 0xFFF0F0F0.toInt() else if (y in 33..57 && x in 533..717) 0xFF6E6E6E.toInt() else 0xFF101010.toInt() }, 0)
+
+    @Test fun readsRealMenus() {
+        for (down in listOf(0, 40, -30)) {
+            assertEquals(Camera.Mode.FOLLOW, Camera.read(menu("follow", down))!!.mode)
+            assertEquals(Camera.Mode.CLASSIC, Camera.read(menu("classic", down))!!.mode)
+            assertEquals(364.0 + down, Camera.read(menu("follow", down))!!.y.toDouble(), 1.0)
+        }
+        for (name in listOf("other-rows", "keyboard-rows")) assertNull(name, Camera.read(menu(name)))
+        assertNull(Camera.read(game))
+    }
+
+    /** Roblox with its menu: [rows] drags until the camera row shows; [mode] 0 Default, 1 Classic, 2 Follow. */
+    private inner class Roblox(var mode: Int, val rows: Int, val opens: Boolean = true) : Input, Eyes {
+        var open = false
+        var drags = 0
+        override fun click(x: Int, y: Int) {
+            if (x == 52 && opens) open = !open
+            if (open && drags >= rows && y in 360..368) { if (x == 417 && mode > 0) mode--; if (x == 879 && mode < 2) mode++ }
+        }
+        override fun drag(x1: Int, y1: Int, x2: Int, y2: Int, ms: Long) { check(open); drags++ }
+        override fun key(key: String, down: Boolean) = error("a key press hides the touch setting")
+        override fun wheel(x: Int, y: Int, notches: Int) = error("no mouse")
+        override fun hold(x: Int, y: Int, down: Boolean) = Unit
+        override fun releaseAll() = Unit
+        override fun ageMs() = 0L
+        override fun frame() = if (!open) game else if (drags < rows) menu("other-rows") else menu(if (mode == 1) "classic" else "follow").also { f ->
+            if (mode == 0) for (y in 350..380) for (x in 560..740) f.pixels[y * 960 + x] = 0xFF141618.toInt() }
+    }
+
+    @Test fun setsClassicAndClosesTheMenu() {
+        for (mode in 0..2) Roblox(mode, 4).let { r ->
+            val said = ArrayList<String>()
+            assertTrue("from $mode", Camera(FakeClock(), r, r) { said += it }.setClassic())
+            assertEquals(1, r.mode)
+            assertFalse(r.open)
+            assertEquals("quiet if nothing is wrong", mode == 1, said.isEmpty())
+        }
+    }
+
+    @Test fun givesUpWithoutHarm() {
+        val lost = Roblox(2, 100)
+        assertFalse(Camera(FakeClock(), lost, lost) { }.setClassic())
+        assertFalse("the menu is closed again", lost.open)
+        val shut = Roblox(2, 4, opens = false)
+        assertFalse(Camera(FakeClock(), shut, shut) { }.setClassic())
+        assertEquals(0, shut.drags)
+    }
+}

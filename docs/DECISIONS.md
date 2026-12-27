@@ -44,3 +44,8 @@
 - Taps from the dashboard are sent as touches, like the macro's: a mouse click can switch Roblox to its other camera mode, and the macro may start again
   right after. Right click and wheel are still the mouse.
 - `copy <from> <to>` takes over all choices except what belongs to the account (`Options.PERSONAL`: move speed, hive slot, bees, server link).
+- 2026-12-27 Autostart is a KernelSU module, not an app: the daemon needs uid 2000 with the uhid group. It sends Tailscale's own `CONNECT_VPN` broadcast, and after
+  10 minutes without Tailscale it starts the macro without the dashboard. It does not restart a crashed daemon; it only acts at boot.
+- 2026-12-27 Time out of the game is measured by the daemon (`LastInGame`, once a minute while the pollen bar is visible), so it also covers a dead phone and works with
+  the macro off. A covered screen without an app restart does not count as leaving.
+- 2026-12-27 The macro sets the camera mode through Roblox's menu at every join instead of editing its settings file: the file already said Classic and was ignored.

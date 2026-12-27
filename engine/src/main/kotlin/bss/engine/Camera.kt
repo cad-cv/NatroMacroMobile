@@ -1,0 +1,83 @@
+// Sets Roblox's touch camera mode to Classic. In "Follow" the camera turns while walking, so every path misses its goal.
+// Entry points: Camera.setClassic() right after joining, before any key press (then the menu shows another setting); Camera.read.
+package bss.engine
+
+class Camera(private val clock: Clock, private val input: Input, private val eyes: Eyes, private val log: (String) -> Unit) {
+    enum class Mode { FOLLOW, CLASSIC, OTHER }
+    /** [y] is where to tap the arrows beside the value. */
+    class Row(val y: Int, val mode: Mode)
+
+    /** True if the mode is Classic now. Never fails: without this the macro may still work. */
+    fun setClassic(): Boolean {
+        input.click(MENU_X, MENU_Y)
+        if (!shows(3000) { !Hud.visible(it) }) { log("could not open the menu to check the camera"); return false }
+        clock.sleep(1000) // it slides in
+        input.click(306, 119) // the settings tab
+        clock.sleep(1000)
+        val done = choose()
+        repeat(3) {
+            if (shows(0, Hud::visible)) return done
+            input.click(MENU_X, MENU_Y)
+            if (shows(3000, Hud::visible)) return done
+        }
+        return done // a respawn closes it too
+    }
+
+    private fun choose(): Boolean {
+        val row = find() ?: run { log("did not find the camera mode in the menu; is Roblox in Spanish?"); return false }
+        if (row.mode == Mode.CLASSIC) return true
+        log(if (row.mode == Mode.FOLLOW) "the camera was set to Follow; setting it to Classic" else "setting the camera to Classic")
+        // Default, Classic, Follow, from left to right.
+        repeat(3) {
+            input.click(if (row.mode == Mode.FOLLOW) LEFT else RIGHT, row.y)
+            clock.sleep(700)
+            if (eyes.clearFrame(clock)?.let(::read)?.mode == Mode.CLASSIC) { log("the camera is on Classic"); return true }
+        }
+        log("could not set the camera to Classic")
+        return false
+    }
+
+    private fun find(): Row? {
+        repeat(12) {
+            eyes.clearFrame(clock)?.let(::read)?.let { return it }
+            input.drag(230, 460, 230, 260, 900)
+            clock.sleep(1000)
+        }
+        return eyes.clearFrame(clock)?.let(::read)
+    }
+
+    private fun shows(ms: Long, what: (Frame) -> Boolean) = Hud.waitFor(eyes, clock, ms, what)
+
+    private class Word(val left: Int, val ink: List<DoubleArray>) {
+        private val total = ink.sumOf { it.sum() }
+        /** How much of the ink differs: 0 = same, about 1 = nothing there or another word. */
+        fun score(f: Frame, y: Int): Double {
+            var sum = 0.0
+            for (j in ink.indices) for (i in ink[j].indices) {
+                val p = f[left + i, y + j]
+                sum += kotlin.math.abs((((p.r + p.g + p.b) / 3.0 - 45) / 210).coerceIn(0.0, 1.0) - ink[j][i])
+            }
+            return sum / total
+        }
+    }
+
+    companion object {
+        private const val MENU_X = 52
+        private const val MENU_Y = 46
+        private const val LEFT = 417
+        private const val RIGHT = 879
+        private val words = Camera::class.java.getResourceAsStream("/camera.txt")!!.reader().readLines().drop(1).chunked(17).associate { rows ->
+            val (name, left) = rows[0].split(" ")
+            name to Word(left.toInt(), rows.drop(1).map { row -> DoubleArray(row.length) { row[it].digitToInt(16) / 15.0 } })
+        }
+
+        /** The camera row of the open settings menu, or null if it is not on screen. */
+        fun read(f: Frame): Row? {
+            val label = words.getValue("LABEL")
+            val (y, score) = (160..505).map { it to label.score(f, it) }.minByOrNull { it.second }!!
+            if (score > 0.5) return null
+            fun value(name: String) = (-1..1).minOf { words.getValue(name).score(f, y + it) }
+            return Row(y + 7, if (value("CLASSIC") < 0.7) Mode.CLASSIC else if (value("FOLLOW") < 0.7) Mode.FOLLOW else Mode.OTHER)
+        }
+    }
+}

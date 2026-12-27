@@ -64,3 +64,15 @@
 - On touch screens `:hover` stays on the button that was tapped last, which looks like "selected". Hover styles sit in `@media (hover:hover)`.
 - Level 2 on an emulator that has just booted: once both copies got one key 84 ms late, 4 s into the first walk. The repeat was 64/64.
 - With the F4 connected, always name the device: `SERIAL=emulator-5554 ./test.sh`, or `level2.py -s ...`. Without it a test could reach the F4.
+- Nectar icons come in two shades: 100 % and 92.7 % (`78B375` or `6FA66C`), the same for a whole game session, maybe day and night. Only the first was known, so
+  in darker sessions all nectar read 0 and the automatic planters chose wrongly. `BuffReader.lit` wants white from 236 up; darker would be 222, so haste is
+  probably missed there too. Not fixed: no picture of haste in a darker session yet.
+- `adb` hangs without an error when the F4 goes offline; `adb devices` still lists it. Put `timeout` before every adb command.
+- Level 2, 2026-12-27 evening: "phone in use" timing failed in every run (20 to 51 ms), old and new version alike, also after restarting the emulator, with no
+  CPU taken by the host. d3f4ad8 had passed 64/64 earlier. Cause unknown. Compare with an older version in a `git worktree` before blaming a change.
+- Mouse drag with W held: about 1 in 60 runs past the end (712, then back to 700), old and new version alike. Not seen in 96 drags without W. Cause unknown.
+- "hive 1 is taken" to "hive 6 is taken" in a row on our own server means that the camera turns while walking (touch camera mode "Follow"), not that hives are full.
+  The menu shows the touch camera mode only before the first key press: macro off, `join`, then menu and tab with `click ... touch`. The row says "Classic (Default)"
+  after a key press, which is the keyboard mode and tells nothing. The saved file can say 1 (Classic) while the game uses Follow.
+- Close Roblox's menu before `macro <id> on`: with the menu open the macro does not see the game and joins again.
+- `config/*.ini` escapes `:` and `=` with a backslash; remove them before using the server link in `join`.
