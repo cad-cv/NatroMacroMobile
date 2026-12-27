@@ -1,24 +1,25 @@
 # State (rewrite at the end of every session)
 
-**Milestone:** unattended loop with both accounts on the F4: join, claim hive, travel, gather, make honey, dispensers, boosters, and now
-manual planters (`bss.sh macro <id> on`, or "Start macro" on the dashboard).
+**Milestone:** unattended loop with both accounts on the F4: join, claim hive, travel, gather, make honey, dispensers, boosters, planters
+(`bss.sh macro <id> on`, or "Start macro" on the dashboard). All big features planned for version 1 exist; the long tests are still running.
 
-**Works on the F4:** the loop on both clones. Planters: placed by the macro in Strawberry, Blue Flower and Rose on 2026-12-27; the
-early-harvest question and the answer "No" were tried by hand. Settings (planter slots too) on the dashboard.
+**Seen working on the F4 (2026-12-27):** the loop on both clones; planters placed by the macro (manual and automatic); Glue Dispenser; Honey Dispenser;
+blue booster; settings on the dashboard. The early-harvest question and its answer "No" were only tried by hand.
 
-**In progress:** the first harvest by the macro (Plastic Planter in Pine Tree on clone 2, due about 02:24 phone time on 2026-12-27). PLAN.md asks for
-10 full place, wait, harvest cycles.
+**Set on the phone now:** both clones gather in Pine Tree, `PlanterMode` 2 (automatic nectar), preset Blue, harvest every 2 hours (the user wants
+this; they tune the rest themselves). Glue Dispenser is on for clone 1 only. Four planters from the manual mode wait until they are fully grown.
 
-**Also seen working:** Glue Dispenser (clone 1, 01:26). **New, not seen on the phone yet:** automatic nectar planters (`PlanterMode` 2, Blue preset on
-both clones), balloon rule for balloons over 10 minutes.
+**Not proven yet:** the first harvest by the macro (clone 2, Plastic Planter in Pine Tree, due 02:24 phone time on 2026-12-27; then clone 1 at 02:51).
+PLAN.md asks for 10 full place, wait, harvest cycles, and a run of several hours. A balloon that needs over 10 minutes was only simulated.
 
-**Not done yet:** glitter on planters; haste+, bear, smoothie and oil icons; field drift
-compensation; sprinkler types other than Supreme/Basic; a long run of several hours without me watching.
+**Not done yet:** field drift compensation; glitter on planters; haste+, bear, smoothie and oil icons; sprinkler types other than Supreme/Basic.
 
 **Watch out:** Roblox sometimes ignores the join link and stays on its home screen; the macro tries again after 45 s. Ticket and Paper planters are
-used up when placed.
+used up when placed. An account that logs in on another device is thrown out here. Installing a new version makes both clones join again.
 
-**Last tests:** Level 1 green (`PlantersTest` plays whole days of planting), Level 2 63/63 and Level 3 11/11 on the emulator. The backup input
-mode (`inject`) once missed its 20 ms limit (22.9 ms) while the PC was busy; the mode in use (UHID) stayed under 4 ms.
+**Last tests:** Level 1 green, Level 2 63/63 and Level 3 11/11 on the emulator (commit f78ba59, which is what runs on the F4). The backup input mode
+(`inject`) once missed its 20 ms limit (22.9 ms) while the PC was busy; the mode in use (UHID) stayed under 4 ms.
 
-**Next step:** watch the first harvests and automatic plantings, then field drift (needs the camera zoomed out to see the sprinkler).
+**Next step:** check the first harvests in `/data/local/tmp/bss/daemon.log` (`grep macro`). Then field drift: Natro looks for the neon blue tube of the
+Supreme sprinkler, on the F4 exactly (0,215,255). It was visible in 5 of 9 pictures only, because the camera is close; try zooming out in the field and
+back in before going home (`Hud.facesAway` and the hive search were tuned at the present zoom).
