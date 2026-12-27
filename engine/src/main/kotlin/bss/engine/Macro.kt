@@ -20,17 +20,18 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
             private val vars: () -> Map<String, Any>) {
     private val travel = Travel(clock, input, eyes, session::status)
     private var hive = 0
+    private var fresh = false // just joined, so we stand at the spawn and own no hive
     private var turnBack = "" // camera turn to undo before any walk home
     private var fieldIndex = 0
     private var lastBooster: String? = null
 
-    /** Runs until interrupted. Every failure ends in a respawn; three in a row in a fresh join. */
+    /** Runs until interrupted. After a failure it respawns; after three in a row, or without a hive, it joins again. */
     fun run() {
         var failures = 0
         while (true) {
             try {
-                if (!inGame()) rejoin()
-                if (hive == 0) claim()
+                if (failures >= 3 || !stillInGame()) { rejoin(); failures = 0 }
+                if (hive == 0) claim() else if (failures > 0) recover()
                 while (true) visit(Jobs.due(session.now(), lastBooster, session::setting) ?: break)
                 cycle(field())
                 fieldIndex++
@@ -41,7 +42,6 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
                 failures++
                 session.status("problem $failures: ${e.message ?: e}")
                 turnBack = ""
-                if (failures >= 3 || !inGame()) { rejoin(); failures = 0 } else recover()
             }
         }
     }
@@ -69,21 +69,48 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         if (job in Jobs.BOOST.values) lastBooster = job.title
         for (attempt in 1..2) {
             session.status("traveling to the ${job.title}${if (attempt == 2) " (attempt 2)" else ""}")
+            var early = false
             val there = try {
                 run(session.script("paths", job.path))
                 clock.sleep(300)
-                eyes.frame()?.let(Signs::prompt) == true
+                val f = findSign()
+                early = f?.let(Signs::cooldown) == true
+                f?.let(Signs::prompt) == true
             } catch (e: Lost) { input.releaseAll(); session.status(e.message!!); false }
             if (there) {
-                press("E")
+                val sure = use()
+                session.status(if (sure) "used the ${job.title}" else "pressed E at the ${job.title}, but it shows no waiting time")
                 run(job.after)
-                session.status("used the ${job.title}")
-            }
-            if (there || attempt == 2) session.save(job.done, "${session.now() - if (there) 0 else job.seconds - job.retry}")
+            } else session.status(if (early) "the ${job.title} is not ready yet" else "no sign of the ${job.title}")
+            val wait = if (there) job.seconds else if (early) job.seconds / 3 else job.retry
+            if (there || early || attempt == 2) session.save(job.done, "${session.now() - job.seconds + wait}")
             recover()
-            if (there) return
+            if (there || early) return
         }
         session.status("could not use the ${job.title}")
+    }
+
+    /** The picture with a sign on it. A landing can be a step off, even on top of the machine, so it looks around a little. */
+    private fun findSign(): Frame? {
+        fun look() = eyes.clearFrame(clock)?.takeIf { Signs.prompt(it) || Signs.cooldown(it) }
+        look()?.let { return it }
+        for ((key, tiles) in listOf("BackKey" to 2, "FwdKey" to 4, "BackKey" to 2, "LeftKey" to 2, "RightKey" to 4)) {
+            run("nm_Walk($tiles, $key)\nSleep 400")
+            look()?.let { return it }
+        }
+        return null
+    }
+
+    /** Presses E; true once the sign turns into a waiting time. */
+    private fun use(): Boolean {
+        repeat(3) {
+            press("E")
+            clock.sleep(700)
+            val f = eyes.clearFrame(clock) ?: return false
+            if (Signs.cooldown(f)) return true
+            if (!Signs.prompt(f)) return false
+        }
+        return false
     }
 
     private fun gather(field: Field): String {
@@ -95,7 +122,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         try {
             while (clock.ms() < end) {
                 run(pattern, field.patternVars())
-                val f = eyes.frame()?.takeIf(Hud::visible) ?: throw Lost("the game is not on screen")
+                val f = eyes.clearFrame(clock)?.takeIf(Hud::visible) ?: throw Lost("the game is not on screen")
                 val bag = Hud.bag(f)
                 if (bag * 100 >= field.percent - 2) return "the bag is ${(bag * 100).toInt()}% full"
                 if (bag > fullest + 0.004) { fullest = bag; lastGain = clock.ms() }
@@ -112,7 +139,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         val end = clock.ms() + 5 * 60_000
         var empty = 0
         while (clock.ms() < end) {
-            val f = eyes.frame()?.takeIf(Hud::visible) ?: throw Lost("the game is not on screen")
+            val f = eyes.clearFrame(clock)?.takeIf(Hud::visible) ?: throw Lost("the game is not on screen")
             val signs = Signs.read(f)
             if (Sign.MAKE_HONEY in signs) press("E")
             empty = if (Hud.bag(f) == 0.0 && Sign.MAKE_HONEY !in signs) empty + 1 else 0
@@ -124,12 +151,16 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
 
     private fun recover() {
         session.status("respawning")
-        travel.respawn()
-        if (!travel.spawnToHive(host, hive)) throw Lost("did not reach hive $hive after respawning")
+        if (!travel.backToHive(host)) throw Lost("not at hive $hive after respawning")
         convert()
     }
 
     private fun claim() {
+        if (!fresh) { // started in the middle of a game: a respawn ends on our hive if we have one
+            session.status("looking for our hive")
+            if (travel.backToHive(host)) { hive = setting("HiveSlot", 6.0).toInt(); return convert() }
+        }
+        fresh = false
         session.status("claiming a hive")
         hive = travel.claimHive(host, setting("HiveSlot", 6.0).toInt().coerceIn(1, 6))
         session.save("HiveSlot", "$hive")
@@ -144,7 +175,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
             val end = clock.ms() + JOIN_MS
             clock.sleep(5000)
             while (clock.ms() < end) {
-                if (inGame()) { clock.sleep(4000); if (inGame()) return }
+                if (inGame()) { clock.sleep(4000); if (inGame()) { fresh = true; return } }
                 clock.sleep(1000)
             }
             session.status("the game did not open")
@@ -153,7 +184,17 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         clock.sleep(5 * 60_000)
     }
 
-    private fun inGame() = eyes.ageMs() < 5000 && eyes.frame()?.let(Hud::visible) == true
+    /** Something can cover the pollen bar for a moment; leaving the game for that would cost a minute and the hive. */
+    private fun stillInGame(): Boolean {
+        val end = clock.ms() + PATIENCE_MS
+        while (!inGame()) {
+            if (eyes.ageMs() < 5000 && eyes.frame()?.let { Hud.menu(it) || Hud.respawnQuestion(it) } == true) return true // stopped during a respawn; the next one goes on from here
+            if (clock.ms() > end) return false; clock.sleep(250)
+        }
+        return true
+    }
+
+    private fun inGame() = eyes.ageMs() < 5000 && eyes.clearFrame(clock)?.let(Hud::visible) == true
     private fun press(key: String) { input.key(key, true); clock.sleep(100); input.key(key, false) }
     private fun setting(name: String, default: Double) = session.setting(name)?.toDoubleOrNull() ?: default
     private fun run(source: String, extra: Map<String, Any> = emptyMap()) { if (source.isNotEmpty()) Interpreter(host, vars() + extra).run(Parser.parse(source)) }
@@ -171,5 +212,6 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         const val NO_GAIN_MS = 180_000L
         const val JOIN_MS = 75_000L
         const val JOIN_TRIES = 3
+        const val PATIENCE_MS = 8000L
     }
 }

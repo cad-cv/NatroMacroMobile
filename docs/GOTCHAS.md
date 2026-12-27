@@ -45,3 +45,9 @@
 - `copyPixelsFromBuffer` leaves the shared screen buffer at its end. Read it through `duplicate().clear()`, or the next reader finds nothing.
 - "White cell with something grey in it" is not haste: a white logo above the hive wall matched at some camera angles and made the walk speed
   flip. The runner's silhouette is matched now; the real icon scores 1.00 and the best of 212 pictures without haste 0.53.
+- With a hive, a respawn ends on the hive pad, not at the spawn, and the camera faces the hive or exactly away. `Hud.facesAway` decides.
+- Stop + start used to forget the hive and try every slot. A start in mid-game now respawns first and checks for our hive.
+- Claiming can take longer than 1.5 s to show. Our own hive was then called taken; after each respawn we now check if we are home.
+- Roblox messages ("You joined ...", when both accounts share a server) cover the signs and the pollen bar for some seconds. Use `clearFrame`.
+- Buff icons grow, shrink and slide when a number changes. Single frames misread; `BuffTracker` wants 0.3 s of agreement.
+- A failed recovery inside `catch` ended the macro thread. Recovery now runs inside the `try`.

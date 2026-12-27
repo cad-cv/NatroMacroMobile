@@ -43,4 +43,24 @@ class HudTest {
             assertEquals(percent / 100.0, Hud.bag(f), 0.015)
         }
     }
+
+    @Test fun knowsWhenTheCameraLooksAwayFromTheHive() {
+        for (f in java.io.File(javaClass.getResource("/hive")!!.toURI()).listFiles()!!) for (night in listOf(1, 3)) {
+            val strip = javax.imageio.ImageIO.read(f)
+            val px = IntArray(960 * 540)
+            for (y in 0 until strip.height) for (x in 0 until strip.width) strip.getRGB(x, y).let {
+                px[(y + 290) * 960 + x + 180] = (it.r / night shl 16) or (it.g / night shl 8) or it.b / night }
+            assertEquals("${f.name} night $night", f.name.startsWith("away"), Hud.facesAway(Frame(960, 540, px, 0)))
+        }
+    }
+
+    @Test fun knowsRobloxsMenuAndTheRespawnQuestion() {
+        for (f in java.io.File(javaClass.getResource("/menu")!!.toURI()).listFiles()!!) {
+            val strip = javax.imageio.ImageIO.read(f)
+            val px = IntArray(960 * 540)
+            for (y in 0 until strip.height) for (x in 0 until strip.width) px[(y + 180) * 960 + x] = strip.getRGB(x, y)
+            val frame = Frame(960, 540, px, 0)
+            assertEquals(f.name, f.name.startsWith("menu") to f.name.startsWith("dialog"), Hud.menu(frame) to Hud.respawnQuestion(frame))
+        }
+    }
 }

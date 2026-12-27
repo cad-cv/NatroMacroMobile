@@ -6,9 +6,11 @@ import bss.ahk.Interpreter
 import bss.ahk.NatroVars
 import bss.ahk.Parser
 import bss.engine.BuffReader
+import bss.engine.BuffTracker
 import bss.engine.Buffs
 import bss.engine.Clock
 import bss.engine.Eyes
+import bss.engine.Frame
 import bss.engine.Hud
 import bss.engine.Input
 import bss.engine.Macro
@@ -177,16 +179,24 @@ class MacroRunner(private val instance: Instance) {
 
     /** The walk loop asks every 25 ms; a picture is read at most once. */
     private var seen = -1L
-    private var lastBuffs = Buffs()
+    private var last = Buffs()
+    private val tracker = BuffTracker(SystemClock)
+    private val strips = ArrayDeque<Frame>()
+
+    /** For debugging: the buff rows at the last changes of the reading, as 32-bit pixels one after the other. */
+    fun saveStrips(file: File): String = synchronized(strips) {
+        file.outputStream().use { out -> strips.forEach { s ->
+            out.write(java.nio.ByteBuffer.allocate(s.pixels.size * 4).apply { asIntBuffer().put(s.pixels) }.array()) } }
+        "${file.path} ${strips.size}"
+    }
     private fun buffs(): Buffs {
         val n = instance.screen.frameCount
         if (n != seen) instance.screen.strip(BuffReader.ROWS)?.let {
             seen = n
-            val b = BuffReader.read(it)
-            if (b != lastBuffs) say("[${instance.id}] haste ${b.haste}${if (b.coconutHaste) " + coconut" else ""}")
-            lastBuffs = b
+            last = BuffReader.read(it).also { b -> if (b != last) synchronized(strips) { strips.addLast(it); if (strips.size > 40) strips.removeFirst() } }
         }
-        return lastBuffs
+        if (tracker.see(last)) say("[${instance.id}] haste ${last.haste}${if (last.coconutHaste) " + coconut" else ""}")
+        return tracker.current
     }
 
     private fun speed() = Speed(settings.number("MoveSpeedNum", 28.0))

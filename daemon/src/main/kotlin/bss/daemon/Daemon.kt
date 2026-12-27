@@ -148,6 +148,7 @@ class Daemon(private val opts: Options) {
             "play" -> return inst().macro.runNow(arg(2, "pattern or path name"), NatroFiles.read(a[2]))
             "set" -> return inst().macro.settings.command(a.drop(2))
             "unset" -> inst().macro.settings.choose(arg(2, "setting"), "")
+            "strips" -> return inst().macro.saveStrips(java.io.File(shots.parentFile, "strips-${a[1]}.raw"))
             "respawn" -> return inst().macro.respawn()
             "claim" -> return inst().macro.claim()
             "macro" -> when (arg(2, "on|off")) { "on" -> inst().macro.start(); "off" -> inst().macro.halt(); else -> error("macro <id> on|off") }

@@ -15,4 +15,5 @@ stays on its home screen (seen on clone 1); the macro retries.
 
 **Last tests:** Level 1 green (`MacroTest` plays the whole loop in a fake game with disconnects). Level 2 63/63 and Level 3 11/11 on the emulator.
 
-**Next step:** watch dispenser and booster trips on the phone, then planters.
+**Seen on the phone:** Honey Dispenser, blue booster and Wealth Clock (on cooldown) work; Treat Dispenser reached. Other trips untested.
+**Next step:** a long run with both clones, then planters.

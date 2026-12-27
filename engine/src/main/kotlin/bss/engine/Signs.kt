@@ -19,6 +19,12 @@ object Signs {
         right >= tapBox.size * 0.95
     } }
 
+    /** A red sign without a Tap box, such as "Use the Wealth Clock (58:59)": the right place, but too early. */
+    fun cooldown(f: Frame): Boolean {
+        val edge = listOf(87, 88, 89, 90, 130, 131, 132, 133).flatMap { y -> (336..626 step 5).map { x -> f[x, y] } }
+        return !prompt(f) && edge.count { it.r > 90 && it.r - it.g > 50 && it.r - it.b > 50 } >= edge.size * 0.9
+    }
+
     private val tapBox = Signs::class.java.getResourceAsStream("/signs/tapbox.txt")!!.reader().readLines().let { lines ->
         val (x0, y0) = lines[0].split(" ").map(String::toInt)
         lines.drop(1).flatMapIndexed { j, row -> row.indices.filter { row[it] != '.' }.map { Triple(x0 + it, y0 + j, row[it] == '#') } }

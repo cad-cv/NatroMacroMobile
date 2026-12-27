@@ -34,6 +34,17 @@ class SignsTest {
         }
     }
 
+    @Test fun redSignWithoutTapBoxIsACooldown() {
+        for (f in files) for (background in listOf(0, -1)) assertEquals(f.name, f.name == "none-cooldown.png", Signs.cooldown(frame(f, background)))
+    }
+
+    @Test fun popupIsRecognized() {
+        for (f in files) for (background in listOf(0, -1, 0xFF272930.toInt())) { // the strips start below the top of the pop-up
+            val above = frame(f, background)
+            assertEquals(f.name, f.name == "none-popup.png" && background == 0xFF272930.toInt(), Hud.popup(above))
+        }
+    }
+
     @Test fun plainScreensHaveNoSigns() {
         for (c in listOf(0, -1, 0xFF4B87C9.toInt())) assertEquals(emptySet<Sign>(), Signs.read(Frame(960, 540, IntArray(960 * 540) { c }, 0)))
         for (c in listOf(0, -1, 0xFF909095.toInt())) assertEquals(false, Signs.prompt(Frame(960, 540, IntArray(960 * 540) { c }, 0)))

@@ -53,42 +53,77 @@ class Travel(private val clock: Clock, private val input: Input, private val eye
         throw Lost("the hive sign went away")
     }
 
-    /** Respawns through Roblox's menu; the phone version ignores Natro's "R" key. Ends at the spawn, facing the hives. */
+    /** Respawns and ends on our hive pad with the camera towards the hive, as the travel paths expect. False if we own no hive. */
+    fun backToHive(host: ScriptHost): Boolean {
+        respawn()
+        return backAtHive(host)
+    }
+
+    private fun backAtHive(host: ScriptHost): Boolean {
+        if (!atHive()) return false
+        repeat(2) {
+            if (eyes.frame()?.let(Hud::facesAway) != true) return true
+            log("turning the camera to the hive")
+            Interpreter(host, KEYS).run(Parser.parse("Send \"{\" RotRight \" 4}\"\nSleep 500"))
+        }
+        return eyes.frame()?.let(Hud::facesAway) == false
+    }
+
+    /** Respawns through Roblox's menu; the phone version ignores Natro's "R" key. Ends on our hive pad, or at the spawn without a hive. */
     fun respawn() {
         input.releaseAll()
-        input.key("ESC", true); clock.sleep(60); input.key("ESC", false)
-        clock.sleep(1000)
-        input.click(479, 205) // Respawn
-        clock.sleep(700)
-        input.click(328, 349) // confirm
-        clock.sleep(RESPAWN_MS)
+        repeat(4) {
+            if (!shows(0, Hud::menu) && !shows(0, Hud::respawnQuestion)) {
+                input.key("ESC", true); clock.sleep(60); input.key("ESC", false)
+                if (!shows(3000, Hud::menu)) return@repeat
+                clock.sleep(400) // it slides in
+            }
+            if (!shows(0, Hud::respawnQuestion)) input.click(479, 205)
+            if (!shows(2000, Hud::respawnQuestion)) return@repeat
+            clock.sleep(300)
+            input.click(328, 349)
+            clock.sleep(700)
+            if (!shows(0, Hud::respawnQuestion)) return clock.sleep(RESPAWN_MS)
+        }
+        throw Lost("could not respawn")
+    }
+
+    private fun shows(ms: Long, what: (Frame) -> Boolean): Boolean {
+        val end = clock.ms() + ms
+        while (eyes.clearFrame(clock)?.let(what) != true) { if (clock.ms() >= end) return false; clock.sleep(100) }
+        return true
     }
 
     /** From the spawn to a hive pad (slotMove, natro_macro.ahk line 1558). True if a hive sign is up there. */
     fun spawnToHive(host: ScriptHost, slot: Int): Boolean {
         Interpreter(host, KEYS).run(Parser.parse(SLOT_MOVE[slot - 1]))
         clock.sleep(700)
-        return HIVE_SIGNS.any(::sees)
+        return eyes.clearFrame(clock)?.let { f -> Signs.read(f).any { it in HIVE_SIGNS } } == true
     }
 
     /** Claims [preferred] or, if it is taken, the next free hive. Returns its number. */
     fun claimHive(host: ScriptHost, preferred: Int): Int {
+        var pressed = preferred // where E was pressed last; a claim can take effect much later
         for (slot in listOf(preferred) + (1..6).filter { it != preferred }) {
             if (spawnToHive(host, slot)) {
-                if (sees(Sign.CLAIM_HIVE)) { input.key("E", true); clock.sleep(100); input.key("E", false); clock.sleep(1500) }
-                if (atHive()) { log("hive $slot is ours"); return slot }
+                repeat(2) {
+                    if (sees(Sign.CLAIM_HIVE)) { pressed = slot; input.key("E", true); clock.sleep(100); input.key("E", false) }
+                    if (shows(4000) { f -> Signs.read(f).any { it in OUR_SIGNS } }) { log("hive $slot is ours"); return slot }
+                }
             }
-            log("hive $slot is taken")
             respawn()
+            if (backAtHive(host)) { log("hive $pressed is ours after all"); return pressed } // the game was slow to say so
+            log("hive $slot is taken")
         }
         throw Lost("no free hive found")
     }
 
-    fun atHive() = sees(Sign.COLLECT_POLLEN) || sees(Sign.MAKE_HONEY) || sees(Sign.STOP_MAKING)
+    fun atHive() = eyes.clearFrame(clock)?.let { f -> Signs.read(f).any { it in OUR_SIGNS } } == true
 
     private companion object {
         val KEYS = NatroVars.KEYS
-        val HIVE_SIGNS = listOf(Sign.CLAIM_HIVE, Sign.COLLECT_POLLEN, Sign.MAKE_HONEY, Sign.STOP_MAKING)
+        val OUR_SIGNS = setOf(Sign.COLLECT_POLLEN, Sign.MAKE_HONEY, Sign.STOP_MAKING)
+        val HIVE_SIGNS = OUR_SIGNS + Sign.CLAIM_HIVE
         const val RESPAWN_MS = 7000L
         val SLOT_MOVE = listOf(
             "nm_Walk(4, RightKey)\nnm_Walk(20, RightKey, FwdKey)",
