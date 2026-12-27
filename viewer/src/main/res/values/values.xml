@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">BSS dashboard</string>
+    <string name="setup_title">Connect to the worker phone</string>
+    <string name="setup_help">Tailscale must be on, on this device too. Paste the link that scripts/bss.sh web prints.</string>
+    <string name="link_hint">http://100.x.x.x:8720/#key</string>
+    <string name="connect">Connect</string>
+    <string name="bad_link">That is not a dashboard link. It looks like http://100.x.x.x:8720/# followed by a long key.</string>
+    <string name="unreachable">Cannot reach the worker phone. Check that Tailscale is on here and that the daemon runs with --web tailscale.</string>
+    <string name="reload">Reload</string>
+    <string name="change_link">Change link</string>
+    <string name="close">Close app</string>
+    <color name="background">#14130f</color>
+    <style name="App" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/background</item>
+        <item name="android:colorAccent">#f5b82e</item>
+    </style>
+</resources>

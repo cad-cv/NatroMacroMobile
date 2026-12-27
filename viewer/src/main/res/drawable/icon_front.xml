@@ -1,0 +1,6 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Two honeycomb cells, one per instance -->
+    <path android:fillColor="#f5b82e" android:pathData="M41,37 L55,45 L55,61 L41,69 L27,61 L27,45 Z" />
+    <path android:strokeColor="#f5b82e" android:strokeWidth="4" android:pathData="M70,41 L81,47.5 L81,60 L70,66.5 L59,60 L59,47.5 Z" />
+</vector>

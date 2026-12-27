@@ -61,6 +61,9 @@ Add `--web tailscale` to `start`, then `scripts/bss.sh web` prints the link. Ope
 network. The part after `#` is the key: whoever has the link controls both accounts, so do not share it. For a new key,
 delete `/data/local/tmp/bss/web.key` and restart. "Control" stops that instance's walking and sends your clicks and keys.
 
+As an app: install `viewer/build/outputs/apk/debug/viewer-debug.apk` on the host device (not the F4) and paste the same
+link once. Back opens a menu to reload or change the link.
+
 ## 5. Mouse and camera
 
 ```bash

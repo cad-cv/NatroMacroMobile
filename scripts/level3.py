@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""Level 3 (PLAN.md 8b): installs the dashboard app, connects it to a daemon on the same device, and uses it.
+
+Usage: scripts/level3.py -s SERIAL        Meant for the emulator; run after a build. Screenshots go to out/viewer/.
+Exits 1 if any check fails. Not with a daemon already running, and not while level2.py runs.
+"""
+import argparse, os, re, subprocess, sys, time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ap = argparse.ArgumentParser()
+ap.add_argument("-s", "--serial", required=True)
+ADB = ["adb", "-s", ap.parse_args().serial]
+OUT = os.path.join(ROOT, "out", "viewer")
+results = []
+
+
+def sh(cmd):
+    return subprocess.run(ADB + ["shell", cmd], capture_output=True, timeout=60).stdout.decode(errors="replace")
+
+
+def bss(*a):
+    return subprocess.run([ROOT + "/scripts/bss.sh", *a], capture_output=True, timeout=40, text=True, env={**os.environ, "SERIAL": ADB[2]}).stdout
+
+
+def check(name, ok, detail=""):
+    results.append(bool(ok))
+    print(f"{'PASS' if ok else 'FAIL'}  {name}" + (f"  ({detail})" if detail else ""), flush=True)
+
+
+def ui():
+    """Everything readable on the phone screen: [(text, x, y)], web page included."""
+    sh("uiautomator dump /data/local/tmp/ui.xml")
+    out = []
+    for n in re.findall(r"<node [^>]*>", sh("cat /data/local/tmp/ui.xml")):
+        t = re.search(r' text="([^"]*)"', n)[1] or re.search(r' content-desc="([^"]*)"', n)[1]
+        x1, y1, x2, y2 = map(int, re.search(r'bounds="\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]"', n).groups())
+        if t or "EditText" in n:
+            out.append((t or "<field>", (x1 + x2) // 2, (y1 + y2) // 2, "EditText" in n))
+    return out
+
+
+def wait_text(text, timeout=12):
+    end = time.time() + timeout
+    while True:
+        hit = [n for n in ui() if text.lower() in n[0].lower()]
+        if hit or time.time() > end:
+            return hit[0] if hit else None
+
+
+def tap(node):
+    sh(f"input tap {node[1]} {node[2]}")
+
+
+def shot(name):
+    os.makedirs(OUT, exist_ok=True)
+    with open(f"{OUT}/{name}.png", "wb") as f:
+        f.write(subprocess.run(ADB + ["exec-out", "screencap", "-p"], capture_output=True, timeout=30).stdout)
+
+
+def fill(link):
+    node = next(n for n in ui() if n[3])
+    tap(node)
+    sh("input keycombination 113 29; input keyevent KEYCODE_DEL")  # select all, delete
+    sh(f"input text '{link}'")
+    tap(next(n for n in ui() if n[0].lower() == "connect"))
+
+
+def main():
+    apk = ROOT + "/viewer/build/outputs/apk/debug/viewer-debug.apk"
+    subprocess.run(ADB + ["uninstall", "bss.viewer"], capture_output=True)  # start without a saved link
+    r = subprocess.run(ADB + ["install", apk], capture_output=True, text=True)
+    check("app installs", "Success" in r.stdout, r.stderr.strip())
+    subprocess.run(ADB + ["push", ROOT + "/daemon/build/outputs/apk/debug/daemon-debug.apk", "/data/local/tmp/bss/bssd.apk"], capture_output=True)
+    sh("logcat -c; rm -f /sdcard/Android/data/bss.testtarget.*/files/events.log; input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard")
+    bss("start", "bss.testtarget.one", "bss.testtarget.two", "--stagger", "0", "--web", "127.0.0.1")
+    try:
+        link = bss("web").strip()
+        sh("am start -W -n bss.viewer/.ViewerActivity")
+        check("first start asks for the link", wait_text("Connect to the worker"))
+        shot("1-setup")
+        fill("http://8.8.8.8:8720/#" + "a" * 32)
+        check("a wrong link is refused", wait_text("not a dashboard link"))
+        fill(link)
+        check("dashboard opens with both instances", wait_text("bss.testtarget.one") and wait_text("Stop all walking"))
+        time.sleep(3)
+        shot("2-dashboard")
+        check("keyboard closes after connecting", "mInputShown=true" not in sh("dumpsys input_method"))
+        tap(wait_text("Stop all walking"))
+        time.sleep(1)
+        check("a button in the app reaches the daemon", bss("status").count("keys=-") == 2)
+        sh("am force-stop bss.viewer; am start -W -n bss.viewer/.ViewerActivity")
+        check("the link is remembered", wait_text("bss.testtarget.one"))
+        bss("stop")
+        check("a lost connection is shown on every picture", wait_text("This is the last picture received"))
+        shot("3-lost")
+        sh("input keyevent KEYCODE_BACK")
+        check("Back opens the menu", wait_text("Change link"))
+        tap(wait_text("Reload"))
+        check("clear message when the worker is not reachable", wait_text("Cannot reach the worker phone"))
+        shot("4-unreachable")
+        crash = [l for l in sh("logcat -d -b crash").splitlines() if "bss.viewer" in l]
+        check("no crashes", not crash, " ".join(crash[:1]))
+    finally:
+        bss("kill")
+        sh("am force-stop bss.viewer; am force-stop bss.testtarget.one; am force-stop bss.testtarget.two")
+    bad = results.count(False)
+    print(f"{len(results) - bad} passed, {bad} failed")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

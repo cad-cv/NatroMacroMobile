@@ -20,3 +20,8 @@
   that polls `dumpsys window` or `dumpsys activity` does this, so the daemon must not poll them often either.
 - The F4 has other BSS scripts (`bss_boot`, `bss_heartbeat` modules, `/sdcard/bss.py`). They restart Roblox and would fight
   the daemon. Not running on 2026-12-27, but a reboot may start them: check with `ps -A -o ARGS | grep bss`.
+- WebView: loading a URL that differs from the current page only after `#` does not reload it, and `about:blank` must finish
+  loading first or it is skipped.
+- An app opening on the phone's own screen delays keys on the other displays: up to 58 ms in 4 of 7 emulator rounds, under 7 ms
+  once settled. Nothing gets lost. Level 2 failed at random because `test_walk` opened Settings right before the tap test; it
+  now tests that case on purpose (`test_app_opening`). While farming, leave the F4's own screen alone.

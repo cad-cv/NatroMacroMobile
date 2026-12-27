@@ -211,7 +211,24 @@ def test_walk(c, label, seconds):
     gap = max(abs(x - y) / 1e6 for x, y in zip(a, b)) if a and b else 1e9
     check(f"{label} walk: both copies move at the same time", gap <= 2 * LIMIT_MS, f"start times differ by at most {gap:.1f} ms")
     check(f"{label} walk: neither copy lost focus", not any(e[1] == "FOCUS" for i in PKG for e in events(i, t)))
-    sh("am start -W --activity-clear-task -a android.settings.SETTINGS")
+    test_app_opening(label)
+
+
+def test_app_opening(label):
+    """An app opening on the phone's own screen delays a key by up to 60 ms (window manager busy). None may get lost."""
+    t = now()
+    def tap(i, k):
+        d = Client()
+        for _ in range(20):
+            d(f"tap {i} {k} 40"); time.sleep(0.04)
+    parallel(lambda: sh("am start -W --activity-clear-task -a android.settings.SETTINGS"), lambda: tap(1, "E"), lambda: tap(2, "R"))
+    time.sleep(0.3)
+    s, r = ({i: [e for e in keys(f(i, t))] for i in PKG} for f in (sent, events))
+    same = all(len(s[i]) == 40 and [e[2:4] for e in s[i]] == [e[2:4] for e in r[i]] for i in PKG)
+    check(f"{label}: no key lost or swapped while an app opens on the phone", same, f"{[len(r[i]) for i in PKG]} of 40 each")
+    if same:
+        print(f"INFO  worst key delay while an app opens: {max((b[0] - a[0]) / 1e6 for i in PKG for a, b in zip(s[i], r[i])):.1f} ms (not limited to {LIMIT_MS})", flush=True)
+    time.sleep(2.5)  # the timing checks that follow are for a phone at rest
 
 
 def test_taps(c, label, n=25):

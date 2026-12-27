@@ -7,6 +7,8 @@
 | `test.sh` | Level 1 + Level 2 |
 | `scripts/level2.py` | drives both test targets through the daemon, compares `sent.log` with `events.log` |
 | `scripts/bss.sh` | push / start / stop / pull / any daemon command, from the PC |
+| `scripts/level3.py` | installs the dashboard app on the emulator and uses it |
+| `viewer/` | dashboard app for the host device: `ViewerActivity` (WebView + setup), `DashboardLink.parse` |
 | `testtarget/` | fake game, flavors `one` and `two`; `TargetActivity` logs input, `SplashActivity` launches it |
 
 `daemon/src/main/kotlin/bss/daemon/`:

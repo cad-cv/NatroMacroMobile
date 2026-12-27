@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Plain http is fine here: the link may only point to a private address, and Tailscale encrypts the traffic. -->
+    <application android:label="@string/app_name" android:icon="@drawable/icon" android:allowBackup="false" android:enableOnBackInvokedCallback="true"
+        android:usesCleartextTraffic="true" android:theme="@style/App" tools:ignore="DataExtractionRules">
+        <activity android:name=".ViewerActivity" android:exported="true" android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|density|uiMode">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

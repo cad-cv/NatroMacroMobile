@@ -16,3 +16,5 @@
   carriers use the same 100.64/10 range), and every request needs a 128-bit key.
 - 2026-12-27 Dashboard keys are leases (`hold`): the phone releases a key 1 s after the browser stops repeating it.
 - 2026-12-27 The dashboard shows cached RAM/health from the 10 s log line. Polling `am stack list` for it would delay keys.
+- 2026-12-27 The dashboard app is only a WebView around the daemon's page, so page changes never need a new APK. It accepts
+  links to private addresses only, because the page is plain http (Tailscale encrypts it).
