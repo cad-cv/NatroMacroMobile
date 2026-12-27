@@ -17,6 +17,12 @@ class FakeGarden(private val game: FakeBeeSwarm) {
     var field = ""
     private var open = false
     private var scroll = 0
+    private var shown = 0 // what the last picture shows
+    private var wheels = 0
+    private var stillFrom = 0L
+    private var stillTo = 0L
+    var freezeEvery = 0 // after so many scrolls the picture stands still for two seconds
+    val ageMs get() = if (game.clock.now < stillTo) (game.clock.now - stillFrom) / 1_000_000 else 20L
     private var question = ""
     private var refusedUntil = 0L
     private val hours = mapOf("Plastic Planter" to 2.0, "Candy Planter" to 4.0, "Red Clay Planter" to 6.0, "Blue Clay Planter" to 6.0, "Tacky Planter" to 8.0)
@@ -47,7 +53,10 @@ class FakeGarden(private val game: FakeBeeSwarm) {
         return false
     }
 
-    fun wheel(notches: Int) { if (open && question == "") scroll = (scroll - notches * 113).coerceIn(0, maxOf(0, items.size * 77 - 310)) }
+    fun wheel(notches: Int) {
+        if (open && freezeEvery > 0 && ++wheels % freezeEvery == 0 && game.clock.now >= stillTo) { stillFrom = game.clock.now; stillTo = stillFrom + 2_000_000_000 }
+        if (open && question == "") scroll = (scroll - notches * 113).coerceIn(0, maxOf(0, items.size * 77 - 310))
+    }
 
     fun drag(x: Int, y: Int) {
         if (!open || x > 82 || question != "") return
@@ -61,8 +70,9 @@ class FakeGarden(private val game: FakeBeeSwarm) {
         fun fill(xs: IntRange, ys: IntRange, color: Int) { for (y in ys) for (x in xs) px[y * 960 + x] = color or (0xFF shl 24) }
         if (question != "") { fill(290..665, 193..355, 0x3283FF); fill(325..465, 305..346, 0x1B772B); fill(495..634, 305..346, 0xC9271C); return true }
         if (game.now() < refusedUntil) fill(656..945, 497..519, 0xC9291E)
+        if (game.clock.now >= stillTo) shown = scroll
         if (open) for ((i, item) in items.withIndex()) {
-            val top = 181 - 9 + i * 77 - scroll
+            val top = 181 - 9 + i * 77 - shown
             for (y in 0 until 68) for (x in 0..263) if (top + y in 172..487) px[(top + y) * 960 + x] = when {
                 x < 83 -> 0xFF787C78.toInt()
                 y >= 27 -> 0xFFB8BCBA.toInt()

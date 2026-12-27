@@ -126,6 +126,17 @@ class PlantersTest {
         assertTrue(told, "rose" in game.garden.growing)
     }
 
+    @Test fun findsThePlanterWhileTheGameStutters() {
+        for (every in listOf(2, 3, 5, 11, 12, 13, 14)) {
+            val game = FakeBeeSwarm(FakeClock(20_000_000)).apply { settings += mapOf("PlanterMode" to "1", "MSlot1Cycle1Planter" to "Plastic", "MSlot1Cycle1Field" to "Rose") }
+            game.garden.own("Plastic Planter")
+            game.garden.items.addAll(List(20) { "Blueberry" })
+            game.garden.freezeEvery = every
+            game.play(5)
+            assertTrue("$every: ${game.statuses}", "rose" in game.garden.growing && game.statuses.none { "missing" in it })
+        }
+    }
+
     /** Stopping and starting at any moment must neither lose a planter nor harvest one early. */
     @Test fun stopAndStartAtAnyMoment() {
         for (second in 20..110 step 3) {

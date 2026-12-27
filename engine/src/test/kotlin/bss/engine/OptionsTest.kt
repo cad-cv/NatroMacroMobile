@@ -41,4 +41,12 @@ class OptionsTest {
         assertTrue(Options.find("HoneyDisCheck") { null }.default == "0" && Options.find("FieldBooster1") { null }.default == "None")
         assertTrue(Options.all { null }.none { it.name == "FieldPattern3" })
     }
+
+    @Test fun planterSlotsShowOnlyWhenTheyAreUsed() {
+        assertTrue(Options.all { null }.none { it.name.startsWith("MSlot") })
+        val own = mapOf("PlanterMode" to "1", "MSlot2MaxCycle" to "3")
+        val shown = Options.all(own::get).filter { it.name.startsWith("MSlot") }
+        assertEquals(listOf(4, 10, 4), (1..3).map { n -> shown.count { it.name.startsWith("MSlot$n") } })
+        for (o in shown) assertEquals(o.name, o.default, o.check(o.default))
+    }
 }

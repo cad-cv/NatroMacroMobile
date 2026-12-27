@@ -56,12 +56,13 @@ object Options {
             Option("MSlot${n}Cycle${c}AutoFull", "Harvest $c", "Planter slot $n", "Full", listOf("Full", "Timed"))) }
 
     /** All options, with the defaults of the field that [own] has chosen for each slot. */
-    fun all(own: (String) -> String?): List<Option> = general + (1..SLOTS).flatMap { n ->
+    fun all(own: (String) -> String?): List<Option> = general +
+        (if (own("PlanterMode") == "1") (1..Planters.SLOTS).flatMap { planterSlot(it, own) } else emptyList()) + (1..SLOTS).flatMap { n ->
         val chosen = own("FieldName$n") ?: if (n == 1) "Sunflower" else "None"
         val field = if (chosen == "None") null else Field.named(chosen)
         listOf(Option("FieldName$n", "Field", "Field $n", if (n == 1) "Sunflower" else "None", (if (n == 1) emptyList() else listOf("None")) + Field.all.keys)) +
             if (field == null) emptyList() else FIELD.map { (key, name) -> forField(key, "$name$n", "Field $n", field.default(key)) }
-    } + (if (own("PlanterMode") == "1") (1..Planters.SLOTS).flatMap { planterSlot(it, own) } else emptyList())
+    }
 
     fun find(name: String, own: (String) -> String?) = requireNotNull(all(own).firstOrNull { it.name.equals(name, true) }) { "unknown setting '$name'" }
 

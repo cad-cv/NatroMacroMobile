@@ -104,7 +104,7 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
     override fun wheel(x: Int, y: Int, notches: Int) = garden.wheel(notches)
     override fun hold(x: Int, y: Int, down: Boolean) { holding = down }
     override fun releaseAll() { held.clear(); holding = false }
-    override fun ageMs() = 20L
+    override fun ageMs() = garden.ageMs
 
     private val signs = Sign.entries.associateWith { s -> javaClass.getResourceAsStream("/signs/${s.file}.txt")!!.reader().readLines() }
     private val px = IntArray(960 * 540)

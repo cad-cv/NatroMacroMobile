@@ -56,3 +56,5 @@
 - The harvest sign of a new planter takes about 10 s to appear. It is dimmed while the Yes/No box is open, which looks like "gone".
 - Bees that convert on the spot keep the bag level, which looked like "no pollen". Any change of the bag counts now.
 - The same account in the game on another device disconnects the phone (error 276); the macro then joins again and disconnects that device.
+- A short freeze of the game while the inventory scrolled made the search skip a planter and call it missing. It now waits for a fresh picture
+  after each scroll and goes through the list a second time.
