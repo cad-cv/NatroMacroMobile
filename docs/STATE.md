@@ -66,5 +66,9 @@ now taps the first slot (`Macro.jumpAndPlace`) and checks that it goes dark (`Hu
 **Kettle** (Pine Tree pattern by Dully176, the user's file) is in `third_party/natro/patterns`, written out; its 52 steps were compared with the original. Shift lock works as an option now.
 The user's settings for it: spot Upper Left, distance 7, camera Right 4, shift lock on, drift check off, size M, width 1, 10 minutes, 95%, walk home.
 
+**On the F4 since 13:32 (c97e1c0, backup `out/f4-before-kettle`):** clone 1's slot reacted to all four taps (filmed 13:36). First Kettle round on both: 10 minutes, shift lock off
+again, both walked home and made honey. Honey during the round: clone 1 about 3.4 B, clone 2 about 0.73 B; no fair figure for Diamonds to compare with. The camera is inside the
+hedge much of the time (Kettle works along the walls), so pictures from the field are often dark.
+
 **Next step:** the glider's landing in `wf-pinetree.ahk`: film a miss from the cannon to the hive (`/frame`), compare with a good flight; low fps is suspected, not proven.
 `FieldReturnType` = Reset avoids the walk altogether. Then compare nectar with the picture in a darker session (GOTCHAS).
