@@ -5,9 +5,10 @@ package bss.engine
 object BuffReader {
     /** The only rows of the screen that are looked at. */
     val ROWS = 80..106
-    private const val MATCH = 0.7 // the real icon scores 0.78 to 1.00, the best of 7000 wrong places 0.53
-    private const val PITCH = 27.5 // width of one icon
-    private const val CELLS = 34
+    private const val MATCH = 0.7
+    private const val FIGURE = 0.6 // the real runner scores 0.64 (icon nearly used up) to 1.00, the best wrong place 0.54
+    private const val WIDTH = 24 // a little less than one icon
+    private const val LAST = 920
     private const val TOP = 94 // first row of the counters
     private const val BOTTOM = 106 // last row of the icons; it loses its color last when a buff runs out
     private val digits: Map<Int, List<String>> = BuffReader::class.java.getResourceAsStream("/digits.txt")!!.reader().readLines().drop(1)
@@ -15,8 +16,23 @@ object BuffReader {
 
     /** Haste and coconut haste have the same icon; the first one is haste with its stacks. */
     fun read(f: Frame): Buffs {
-        val found = (0 until CELLS).mapNotNull { n -> Math.round(n * PITCH).toInt().let { x -> listOf(x, x - 1, x + 1).firstOrNull { it >= 0 && runner(f, it) } } }
+        // Every place, not only the usual ones: the icons slide to the left when one before them runs out.
+        val found = ArrayList<Int>()
+        var x = 0
+        while (x <= LAST) {
+            if (runner(f, x) == 0.0) { x++; continue }
+            val best = (x..x + 4).maxBy { runner(f, it) } // it also matches a step or two beside the true place
+            found += best
+            x = best + WIDTH
+        }
         return Buffs(haste = found.firstOrNull()?.let { stacks(f, it) } ?: 0, coconutHaste = found.size > 1)
+    }
+
+    /** An action sign or its Tap box lies over the icons, so they tell nothing. */
+    fun covered(f: Frame): Boolean {
+        fun all(xs: IntProgression, ys: IntProgression, test: (Int) -> Boolean): Boolean { val p = ys.flatMap { y -> xs.map { x -> f[x, y] } }; return p.count(test) >= p.size * 0.9 }
+        return all(334..376 step 3, 82..84) { minOf(it.r, it.g, it.b) > 215 && maxOf(it.r, it.g, it.b) - minOf(it.r, it.g, it.b) <= 24 } ||
+            all(336..626 step 5, 87..90) { it.r > 90 && it.r - it.g > 50 && it.r - it.b > 50 }
     }
 
     private val icon = BuffReader::class.java.getResourceAsStream("/haste.txt")!!.reader().readLines().drop(1)
@@ -24,14 +40,15 @@ object BuffReader {
     private val figure = icon.filter { it.third }
     private val white = icon.filterNot { it.third }
 
-    /** The runner keeps its grey even where the icon is used up. The lowest rows stay white until the end; their left edge may
+    /** How well the runner matches at [x0], 0 if it is not there. It keeps its grey even where the icon is used up. The lowest rows stay white until the end; their left edge may
      *  be covered by a neighbor, because icons grow for a moment when their number changes. */
-    private fun runner(f: Frame, x0: Int): Boolean {
+    private fun runner(f: Frame, x0: Int): Double {
         fun litRow(y: Int) = (4..7).count { k -> lit(f[x0 + k, y]) } >= 3
-        if (!litRow(BOTTOM) || !litRow(BOTTOM - 1)) return false
-        if (figure.count { (k, y) -> grey(f[x0 + k, y]) } < figure.size * MATCH) return false
+        if (!litRow(BOTTOM) || !litRow(BOTTOM - 1)) return 0.0
+        val score = figure.count { (k, y) -> grey(f[x0 + k, y]) }.toDouble() / figure.size
+        if (score < FIGURE) return 0.0
         val rows = white.filter { (k, y) -> k > 2 && litRow(y) }
-        return rows.count { (k, y) -> lit(f[x0 + k, y]) } >= rows.size * MATCH
+        return if (rows.count { (k, y) -> lit(f[x0 + k, y]) } >= rows.size * MATCH) score else 0.0
     }
 
     /** Pure light grey; the "Tap" boxes nearby are slightly blue. */
@@ -39,7 +56,7 @@ object BuffReader {
     private fun grey(p: Int) = minOf(p.r, p.g, p.b).let { it >= 110 && maxOf(p.r, p.g, p.b) - it <= 28 } && maxOf(p.r, p.g, p.b) <= 175
 
     private fun stacks(f: Frame, x0: Int): Int {
-        val best = digits.mapValues { (_, rows) -> (-1..1).maxOf { dx -> (0..1).maxOf { dy -> match(f, x0 + 8 + dx, TOP + dy, rows) } } }.maxBy { it.value }
+        val best = digits.mapValues { (_, rows) -> (-2..2).maxOf { dx -> (0..1).maxOf { dy -> match(f, x0 + 8 + dx, TOP + dy, rows) } } }.maxBy { it.value }
         return if (best.value > 0.8) best.key else 1
     }
 

@@ -80,3 +80,5 @@
 - Only one of the four Diamond sprinklers was placed: `SprinklerType` was greyed out and the macro pressed 1 once. Silver, Golden and Diamond need 2, 3 and 4 jumps.
 - `:engine` has no `lint` task (plain Kotlin); a wrong task name fails the whole Gradle call, and level2/3 then test the old APK. Stop when Gradle fails.
 - A full private server shows "Tu posición en la fila: 1" (a queue) instead of an error; the macro only sees that the game did not open.
+- Haste read 0 in every other picture: a nearly used up icon scored 0.70 at a limit of 0.70. `bss.sh strips <id>` saves the last 40 icon rows; look at them first.
+- Action signs lie over the buff icons from x=324, so near any sign haste cannot be read (`BuffReader.covered`); the last value counts.

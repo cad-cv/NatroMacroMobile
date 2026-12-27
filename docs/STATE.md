@@ -11,13 +11,12 @@ this; they tune the rest themselves). Glue Dispenser is on for clone 1 only. Fiv
 
 **New dashboard (branch `dashboard-ui`, not pushed):** overview, settings tabs, full-screen control; works with the real game.
 
-**On the F4 since 05:15 on 2026-12-27:** this branch with everything below. The user has the **Diamond** sprinkler on both accounts, no Supreme Saturator.
+**On the F4 since 06:34 on 2026-12-27:** this branch with everything below. The user has the **Diamond** sprinkler on both accounts, no Supreme Saturator.
 
 **New that morning:** four Diamond sprinklers (seen in the game: posts on both sides of the character); "Use a public server if the private one fails"
 (`PublicFallback`, on for both; used by clone 2 at 05:17); drift compensation at the field's solid corner (`Field.recenter`, on for both); a due planter
 is harvested when its sign comes by while gathering (`Gardener.passing`). All seen working on the F4: clone 1 got its lost Plastic Planter at 05:19,
-clone 2 came back from the corner to its sprinklers. Clone 1 missed its hive once on the way home after that (05:20, recovered); watch for more.
-Clone 2 is on a public server since 05:17, because the private one was full ("Tu posición en la fila: 1").
+clone 2 came back from the corner to its sprinklers. Clone 2 is on a public server since 05:17, because the private one was full ("Tu posición en la fila: 1").
 
 **Clone 1 was kicked from the private server at 04:41** ("kicked by the owner", then error 524) and got in again at 04:47. Cause unknown; ask the user.
 
@@ -47,5 +46,8 @@ used up when placed. An account that logs in on another device is thrown out her
 **Last tests** (the build on the F4): engine and daemon tests and lint green, Level 3 16/16, **Level 2 62/64**: key timing "phone in use" in the backup input mode, 34 ms, limit 20.
 This check failed all day on the emulator, for the older d3f4ad8 too (GOTCHAS). After that only the text of one log line changed.
 
-**Next step:** see whether walking home still works every time after the corner walk (count "our hive did not show up"). Then compare nectar with the picture
-in a darker session and look for haste (GOTCHAS).
+**Haste reading fixed** (`BuffReader`): a nearly used up icon flipped between seen and missed, sliding icons and icons under a sign were not read. Walks came out
+too long or short; clone 1 missed the blue cannon on 2 of 13 ways home (05:20 and 06:03) and once stood in the Royal Jelly shop with the buy window open (nothing bought).
+
+**Next step:** count "our hive did not show up" with this build. The walk home presses E blindly at the blue cannon: check for its sign first
+(`wf-*.ahk` through `Travel`), so that a miss can never open a shop. Then compare nectar with the picture in a darker session (GOTCHAS).

@@ -16,9 +16,18 @@ class BuffReaderTest {
             val expected = Buffs(haste = f.name.substringBefore('-').toInt())
             BuffReader.read(Frame(960, 540, px, 0)).let { if (it != expected) wrong += "${f.name} read as ${it.haste}" }
             val rows = px.copyOfRange(BuffReader.ROWS.first * 960, (BuffReader.ROWS.last + 1) * 960)
+            assertEquals(f.name, false, BuffReader.covered(Frame(960, 540, px, 0)))
             assertEquals(f.name, BuffReader.read(Frame(960, 540, px, 0)), BuffReader.read(Frame(960, 540, rows, 0, BuffReader.ROWS.first)))
         }
         assertEquals(emptyList<String>(), wrong)
+    }
+
+    /** A sign lies over the icons; the haste from before it counts. */
+    @Test fun aSignHidesTheIcons() {
+        val strip = ImageIO.read(javaClass.getResource("/buffs-covered.png"))
+        val px = IntArray(960 * 540)
+        for (y in 0 until strip.height) for (x in 0 until strip.width) px[(y + 78) * 960 + x] = strip.getRGB(x, y)
+        assertEquals(true, BuffReader.covered(Frame(960, 540, px, 0)))
     }
 
     @Test fun ignoresBouncingIcons() {
