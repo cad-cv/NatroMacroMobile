@@ -19,6 +19,9 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
     var hideCannon = 0
     var claimed = false
     var converting = false
+    var balloon = 0.0 // seconds of work left in the hive balloon
+    var balloonFill = 0.0 // what each gathering round adds
+    var balloonTime = 0.0
     var holding = false
     private var visibleAt = Long.MAX_VALUE
     private var signAt = Long.MAX_VALUE
@@ -36,7 +39,9 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
         clock.ticks += { ns ->
             if (clock.now > claimedAt) { claimedAt = Long.MAX_VALUE; claimed = true }
             if (place == Place.FIELD && holding) bag = minOf(1.0, bag + ns / 1e9 * 0.012)
-            if (converting) { bag = maxOf(0.0, bag - ns / 1e9 * 0.1); if (bag == 0.0) { converting = false; honey++ } }
+            if (place != Place.HIVE) converting = false
+            if (converting) if (bag > 0) { bag = maxOf(0.0, bag - ns / 1e9 * 0.1); if (bag == 0.0) honey++ } else { balloon -= ns / 1e9; balloonTime += ns / 1e9 }
+            if (bag == 0.0 && balloon <= 0) converting = false
             if ("D" in held && place == Place.RAMP && clock.now > signAt) if (hideCannon > 0) signAt = Long.MAX_VALUE else place = Place.CANNON
         }
     }
@@ -61,6 +66,9 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
 
     var visitedSlot = 0
     private var machine = ""
+    private var locked = false // the Glue Dispenser is behind a door that a gumdrop opens
+    private var door = false
+    fun unlock() { door = place == Place.MACHINE }
     private var heading = 0 // camera, in steps of 45 degrees; 0 = towards the hives
     private val facingAway get() = heading.mod(8) == 4
     var awayAfterRespawn = false // Roblox picks one of the two on every respawn
@@ -81,17 +89,18 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
             place == Place.HIVE && heading.mod(8) != 0 && key in "WASD" -> place = Place.LOST
             key == "A" && place == Place.HIVE && garden.field != "" -> place = Place.PATCH
             key == "E" && place == Place.PATCH -> garden.pressE()
-            key == "A" && place == Place.HIVE && machine != "" -> { place = Place.MACHINE; stepsOff = offBy; usedAt = -1; if (missMachines > 0) { missMachines--; machine = "" } }
+            key == "A" && place == Place.HIVE && machine != "" -> { place = Place.MACHINE; stepsOff = offBy; usedAt = -1; locked = machine == "gtc-gluedis"; door = false; if (missMachines > 0) { missMachines--; machine = "" } }
+            locked && place == Place.MACHINE -> if (door && key == "W") locked = false
             key == "E" && place == Place.MACHINE && machine != "" && earlyMachines > 0 -> error("pressed E during a cooldown")
             key == "E" && place == Place.MACHINE && machine != "" && usedAt < 0 && stepsOff == 0 -> { used += machine to now(); usedAt = clock.now }
             place == Place.MACHINE && stepsOff > 0 && key in "WASD" -> stepsOff--
             key == "E" && place == Place.CANNON -> place = Place.FIELD
             key == "E" && place == Place.HIVE && !claimed && visitedSlot !in takenHives -> if (claimSeconds == 0) claimed = true else claimedAt = clock.now + claimSeconds * 1_000_000_000L
-            key == "E" && place == Place.HIVE && claimed && bag > 0 -> converting = true
+            key == "E" && place == Place.HIVE && claimed && (bag > 0 || balloon > 0) -> converting = !converting
             key == "W" && place == Place.SPAWN -> { visitedSlot = 3; place = Place.HIVE }
             key == "D" && place == Place.SPAWN -> { visitedSlot = 1; place = Place.HIVE }
             key == "W" && place == Place.HIVE && claimed -> { place = Place.RAMP; signAt = clock.now + 1_000_000_000 }
-            key == "S" && place == Place.FIELD && !holding && bag > 0 -> place = Place.HIVE
+            key == "S" && place == Place.FIELD && !holding && bag > 0 -> { place = Place.HIVE; balloon += balloonFill }
         }
     }
     override fun click(x: Int, y: Int) {
@@ -123,7 +132,7 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
             place != Place.HIVE || !claimed && visitedSlot in takenHives -> null
             !claimed -> if (claimedAt == Long.MAX_VALUE) Sign.CLAIM_HIVE else null
             converting -> Sign.STOP_MAKING
-            bag > 0 -> Sign.MAKE_HONEY
+            bag > 0 || balloon > 0 -> Sign.MAKE_HONEY
             else -> Sign.COLLECT_POLLEN
         }
         if (sign != null) {
@@ -132,8 +141,8 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
                 px[(y0 + j) * 960 + x0 + i] = when (c) { '#' -> -1; '-' -> 0xFFC03020.toInt(); else -> 0xFF4B87C9.toInt() }
             } }
         }
-        if (sign != null && sign != Sign.COLLECT_POLLEN || place == Place.MACHINE && machine != "" && earlyMachines == 0 && stepsOff == 0 && usedAt < 0 || place == Place.PATCH && garden.sign) tapBox(px)
-        if (place == Place.MACHINE && machine != "" && (earlyMachines > 0 || usedAt >= 0)) { if (earlyMachines > 0 && usedAt < 0) looked = true; for (y in 86..134) for (x in 331..631) px[y * 960 + x] = 0xFFC03020.toInt() }
+        if (sign != null && sign != Sign.COLLECT_POLLEN || place == Place.MACHINE && !locked && machine != "" && earlyMachines == 0 && stepsOff == 0 && usedAt < 0 || place == Place.PATCH && garden.sign) tapBox(px)
+        if (place == Place.MACHINE && !locked && machine != "" && (earlyMachines > 0 || usedAt >= 0)) { if (earlyMachines > 0 && usedAt < 0) looked = true; for (y in 86..134) for (x in 331..631) px[y * 960 + x] = 0xFFC03020.toInt() }
         if (place == Place.HIVE && facingAway) for (y in 280..400) for (x in 0..959) px[y * 960 + x] = 0xFFC88214.toInt()
         return Frame(960, 540, px, clock.now)
     }

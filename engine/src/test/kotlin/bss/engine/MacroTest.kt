@@ -51,6 +51,48 @@ class MacroTest {
         assertTrue("still farms", game.honey >= 20)
     }
 
+    @Test fun opensTheGlueDispenserWithAGumdrop() {
+        game.settings["GlueDisCheck"] = "1"
+        play(60)
+        assertEquals("${game.statuses}", listOf("gtc-gluedis"), game.used.map { it.first }) // once in 22 hours
+        assertTrue("${game.statuses}", "used the Glue Dispenser" in game.statuses && game.respawns == 1 && game.honey >= 5)
+    }
+
+    @Test fun farmsOnWithoutGumdrops() {
+        game.settings["GlueDisCheck"] = "1"
+        game.garden.items.remove("Gumdrops")
+        play(60)
+        assertEquals("${game.statuses}", 2, game.statuses.count { it == "no Gumdrops in the inventory" })
+        assertTrue("${game.statuses}", game.used.isEmpty() && game.honey >= 5)
+    }
+
+    @Test fun aHugeBalloonIsNoProblem() {
+        game.balloonFill = 1500.0
+        play(120)
+        assertEquals("${game.statuses}", Triple(1, 0, 0), Triple(game.joins, game.respawns, game.statuses.count { "problem" in it }))
+        assertTrue("${game.honey} rounds, ${game.balloonTime} s", game.honey >= 8 && game.balloonTime > 8 * 580)
+    }
+
+    @Test fun balloonOnlyAfterGathering() {
+        game.settings += mapOf("HoneyDisCheck" to "1", "TreatDisCheck" to "1", "LastConvertBalloon" to "${game.now()}")
+        game.balloon = 300.0
+        var before = -1.0 // time spent on the balloon until the first gathering
+        play(6) { if (before < 0 && game.statuses.any { "gathering" in it }) before = game.balloonTime }
+        assertEquals("${game.statuses}", 2, game.used.size)
+        assertTrue("$before s before, ${game.balloonTime} s after gathering", before in 0.0..10.0 && game.balloonTime > 60)
+    }
+
+    @Test fun balloonSettings() {
+        for ((mode, expected) in listOf("Never" to 0..120, "Every" to 300..900, "Always" to 1200..9999, "Gather" to 1200..9999)) {
+            val game = FakeBeeSwarm(FakeClock(20_000_000))
+            game.settings["ConvertBalloon"] = mode
+            game.balloonFill = 100.0
+            play(60, game)
+            println("$mode: ${game.balloonTime} s, ${game.honey} rounds")
+            assertTrue("$mode: ${game.balloonTime} s, ${game.honey} rounds", game.balloonTime.toInt() in expected && game.honey >= 8 && game.joins == 1 && game.respawns == 0)
+        }
+    }
+
     @Test fun turnsTheCameraBackAfterARespawn() {
         game.awayAfterRespawn = true
         game.settings["HoneyDisCheck"] = "1"

@@ -17,17 +17,18 @@ class Inventory(private val clock: Clock, private val input: Input, private val 
     }
 
     /** Where [name] is on screen, or null if we do not have it. Looks twice, because one look can miss an item. */
-    fun find(name: String): Int? = search(name, 2) ?: search(name, 1)
+    fun find(name: String, fromTop: Boolean = false): Int? = if (fromTop) search(name, -2) ?: search(name, -1) else search(name, 2) ?: search(name, 1)
 
-    /** Scrolls from the end of the list to its top, [step] notches at a time (a screen is nearly three). */
+    /** Scrolls through the whole list, [step] notches at a time (a screen is nearly three): up from its end, or down from its top if negative. */
     private fun search(name: String, step: Int): Int? {
         open()
-        repeat(10) { input.wheel(WHEEL_X, WHEEL_Y, -10); clock.sleep(60) }
+        repeat(10) { input.wheel(WHEEL_X, WHEEL_Y, if (step > 0) -10 else 10); clock.sleep(60) }
         settle()
+        val names = Planters.TITLES + name
         var before: List<Title>? = null
         repeat(MAX_STEPS) {
             val now = titles()
-            now.firstOrNull { it.y <= LOWEST && Titles.match(it, Planters.TITLES) == name }?.let { return it.y }
+            now.firstOrNull { it.y <= LOWEST && Titles.match(it, names) == name }?.let { return it.y }
             if (before?.let { same(it, now) } == true) return null
             before = now
             input.wheel(WHEEL_X, WHEEL_Y, step)
@@ -41,6 +42,15 @@ class Inventory(private val clock: Clock, private val input: Input, private val 
         clock.sleep(550)
         val end = clock.ms() + 10_000
         while (eyes.ageMs() > 150 && clock.ms() < end) { while (eyes.ageMs() > 150 && clock.ms() < end) clock.sleep(50); clock.sleep(400) }
+    }
+
+    /** Uses one [name] where we stand by dragging it into the game. False if we have none. */
+    fun use(name: String): Boolean {
+        val y = find(name, fromTop = true) ?: return false
+        input.drag(ITEM_X, y + 30, 480, 270, 700)
+        clock.sleep(300)
+        close()
+        return true
     }
 
     /** Drags [name] into the game until the game asks whether to place it. */

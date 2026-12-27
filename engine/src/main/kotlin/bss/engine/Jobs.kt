@@ -2,8 +2,10 @@
 // (nm_Collect, nm_Boost and nm_toAnyBooster in natro_macro.ahk).
 package bss.engine
 
-/** [done] is the setting with the time of the last visit. After a miss, the next try is [retry] seconds later. */
-class Job(val title: String, val path: String, val done: String, val seconds: Long, val retry: Long = seconds, val after: String = "Sleep 500")
+/** [done] is the setting with the time of the last visit. After a miss, the next try is [retry] seconds later. [key] is an item that
+    opens the door at the end of the path; [enter] is the walk through it. */
+class Job(val title: String, val path: String, val done: String, val seconds: Long, val retry: Long = seconds, val after: String = "Sleep 500",
+          val key: String? = null, val enter: String = "")
 
 object Jobs {
     /** The setting that switches it on, and the trip. */
@@ -14,7 +16,8 @@ object Jobs {
         "BlueberryDisCheck" to Job("Blueberry Dispenser", "gtc-blueberrydis", "LastBlueberryDis", 14_400),
         "StrawberryDisCheck" to Job("Strawberry Dispenser", "gtc-strawberrydis", "LastStrawberryDis", 14_400),
         "CoconutDisCheck" to Job("Coconut Dispenser", "gtc-coconutdis", "LastCoconutDis", 14_400),
-        "RoyalJellyDisCheck" to Job("Royal Jelly Dispenser", "gtc-royaljellydis", "LastRoyalJellyDis", 79_200, after = "Sleep 10500"))
+        "RoyalJellyDisCheck" to Job("Royal Jelly Dispenser", "gtc-royaljellydis", "LastRoyalJellyDis", 79_200, after = "Sleep 10500"),
+        "GlueDisCheck" to Job("Glue Dispenser", "gtc-gluedis", "LastGlueDis", 79_200, 7200, "Sleep 1000", "Gumdrops", "Sleep 500\nnm_Walk(6, FwdKey)\nSleep 500"))
 
     /** The walk off the booster is Natro's too; it moves out of the way of the leaderboards. */
     val BOOST = mapOf(

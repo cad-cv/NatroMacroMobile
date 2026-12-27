@@ -62,6 +62,7 @@ class FakeGarden(private val game: FakeBeeSwarm) {
         if (!open || x > 82 || question != "") return
         if (ignoredDrags > 0) { ignoredDrags--; return }
         val item = items.getOrNull((y - 172 + scroll) / 77) ?: return
+        if (item == "Gumdrops") game.unlock()
         if (item.endsWith("Planter") && game.place == FakeBeeSwarm.Place.PATCH) question = item
     }
 

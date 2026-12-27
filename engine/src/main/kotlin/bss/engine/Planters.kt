@@ -21,8 +21,7 @@ object Planters {
 
 /** [run] plays AHK text, [findSign] looks for an action sign nearby, [home] respawns and empties the bag. */
 class Gardener(private val clock: Clock, private val input: Input, private val eyes: Eyes, private val session: Session,
-               private val run: (String) -> Unit, private val findSign: () -> Frame?, private val home: () -> Unit) {
-    private val inventory = Inventory(clock, input, eyes)
+               private val inventory: Inventory, private val run: (String) -> Unit, private val findSign: () -> Frame?, private val home: () -> Unit) {
     private val later = HashMap<Int, Long>() // slot: not before this time, whatever went wrong
     private val missing = HashMap<String, Long>()
 

@@ -19,10 +19,12 @@ interface Session {
 class Macro(private val clock: Clock, private val input: Input, private val eyes: Eyes, private val session: Session, private val host: ScriptHost,
             private val vars: () -> Map<String, Any>) {
     private val travel = Travel(clock, input, eyes, session::status)
-    private val gardener = Gardener(clock, input, eyes, session, { run(it) }, ::findSign, ::recover)
+    private val inventory = Inventory(clock, input, eyes)
+    private val gardener = Gardener(clock, input, eyes, session, inventory, { run(it) }, ::findSign, ::recover)
     private var hive = 0
     private var fresh = false // just joined, so we stand at the spawn and own no hive
     private var turnBack = "" // camera turn to undo before any walk home
+    private var gathered = false // since the last time the balloon was emptied
     private var fieldIndex = 0
     private var lastBooster: String? = null
 
@@ -51,6 +53,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         session.status("traveling to ${field.name}")
         run(session.script("paths", "gtf-${field.file}"))
         session.status("gathering in ${field.name}")
+        gathered = true
         run(field.sprinkler(setting("MoveSpeedNum", 28.0)))
         run(field.turn)
         turnBack = field.turnBack
@@ -74,6 +77,10 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
             val there = try {
                 run(session.script("paths", job.path))
                 clock.sleep(300)
+                if (job.key != null) {
+                    if (!inventory.use(job.key)) throw Lost("no ${job.key} in the inventory")
+                    run(job.enter)
+                }
                 val f = findSign()
                 early = f?.let(Signs::cooldown) == true
                 f?.let(Signs::prompt) == true
@@ -134,21 +141,43 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         return "gathered ${field.minutes.toInt()} minutes"
     }
 
-    /** At the hive: press E until the bag is empty (nm_convert), at most five minutes. */
+    /** At the hive (nm_convert): press E until the bag is empty, at most five minutes; then the balloon, if it is its turn. */
     private fun convert() {
         if (!travel.atHive()) throw Lost("not at the hive")
         session.status("making honey")
-        val end = clock.ms() + 5 * 60_000
-        var empty = 0
+        val balloon = balloonIsDue()
+        gathered = false
+        if (!emptied(5 * 60_000) { bag, signs -> bag == 0.0 && (!balloon || Sign.MAKE_HONEY !in signs) }) throw Lost("the bag did not empty in 5 minutes")
+        if (!balloon) return
+        if (travel.sees(Sign.STOP_MAKING)) session.status("making honey from the balloon")
+        // The game goes on converting the balloon in the hive. A big one can take longer than this; the rest waits for the next round.
+        emptied(10 * 60_000) { _, signs -> Sign.STOP_MAKING !in signs && Sign.MAKE_HONEY !in signs }
+        session.save("LastConvertBalloon", "${session.now()}")
+    }
+
+    /** Presses E when the game offers it. True once [done] held for three looks, a second apart; false after [ms]. */
+    private fun emptied(ms: Long, done: (Double, Set<Sign>) -> Boolean): Boolean {
+        val end = clock.ms() + ms
+        var looks = 0
         while (clock.ms() < end) {
             val f = eyes.clearFrame(clock)?.takeIf(Hud::visible) ?: throw Lost("the game is not on screen")
             val signs = Signs.read(f)
-            if (Sign.MAKE_HONEY in signs) press("E")
-            empty = if (Hud.bag(f) == 0.0 && Sign.MAKE_HONEY !in signs) empty + 1 else 0
-            if (empty >= 3 && Sign.STOP_MAKING !in signs) return
+            looks = if (done(Hud.bag(f), signs)) looks + 1 else 0
+            if (looks >= 3) return true
+            if (looks == 0 && Sign.MAKE_HONEY in signs) press("E")
             clock.sleep(1000)
         }
-        throw Lost("the bag did not empty in 5 minutes")
+        return false
+    }
+
+    private fun balloonIsDue(): Boolean {
+        val since = session.now() - (session.setting("LastConvertBalloon")?.toLongOrNull() ?: 0)
+        return when (session.setting("ConvertBalloon")) {
+            "Always" -> true
+            "Never" -> false
+            "Every" -> since > setting("ConvertMins", 30.0) * 60
+            else -> gathered || since > 2700 // "Gather": after every field, not after short trips
+        }
     }
 
     private fun recover() {

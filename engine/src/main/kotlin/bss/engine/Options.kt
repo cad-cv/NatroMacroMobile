@@ -25,7 +25,7 @@ object Options {
     val PATTERNS = listOf("Auryn", "CornerXSnake", "Diamonds", "e_lol", "Fork", "Lines", "Slimline", "Snake", "Squares", "Stationary", "SuperCat", "XSnake")
     private val PLACES = listOf("Center", "Upper Left", "Upper", "Upper Right", "Right", "Lower Right", "Lower", "Lower Left", "Left")
     /** Shown greyed out, so that nobody waits for something that never happens. */
-    val LATER = listOf("Automatic planters", "Glitter on planters", "Glue Dispenser", "Ant and Robo Pass", "Blender", "Honeystorm", "Quests", "Bug runs", "Bosses", "Memory match", "Stickers", "AI gather")
+    val LATER = listOf("Automatic planters", "Glitter on planters", "Ant and Robo Pass", "Blender", "Honeystorm", "Quests", "Bug runs", "Bosses", "Memory match", "Stickers", "AI gather")
 
     /** Natro's config names (plus the slot number) for the values in its field defaults. */
     val FIELD = mapOf("pattern" to "FieldPattern", "size" to "FieldPatternSize", "width" to "FieldPatternReps", "camera" to "FieldRotateDirection",
@@ -38,6 +38,8 @@ object Options {
         Option("HiveSlot", "Preferred hive slot", "General", "6", (1..6).map { "$it" }),
         Option("HiveBees", "Bees in the hive", "General", "50", min = 1.0, max = 50.0),
         Option("ServerLink", "Private server link", "General", "", secret = true),
+        Option("ConvertBalloon", "Make honey from the hive balloon", "General", "Gather", listOf("Never", "Every", "Always", "Gather")),
+        Option("ConvertMins", "Minutes between balloons (for Every)", "General", "30", min = 1.0, max = 999.0),
         Option("MoveMethod", "Travel", "General", "Cannon", listOf("Cannon", "Walk"), works = false),
         Option("SprinklerType", "Sprinkler", "General", "Supreme", listOf("Supreme", "Diamond", "Golden", "Silver", "Basic"), works = false),
         Option("KeyDelay", "Key delay (ms)", "General", "20", min = 10.0, max = 200.0)) +

@@ -32,3 +32,6 @@
 - The planter is saved before "Yes" is tapped and cleared again if the game refuses, so a stop in between cannot lose it.
 - A planter that is missing waits an hour, a refused one 30 minutes, any other trouble 10. The macro farms meanwhile.
 - Order between gather trips: planters, boosters, dispensers (PLAN.md; Natro does dispensers before boosters).
+- The Glue Dispenser is a normal trip whose `Job.key` (a Gumdrop, dragged from the inventory) opens the door at the end of the path.
+- The hive balloon follows Natro's `ConvertBalloon` ("Gather": after every field, or if the last time was over 45 minutes ago), at most 10 minutes.
+  Running out of time there is not a failure; a bag that does not empty in 5 minutes is.

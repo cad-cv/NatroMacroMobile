@@ -37,6 +37,15 @@ class PlantersTest {
         }
     }
 
+    @Test fun tellsGumdropsFromEverythingElse() {
+        val names = javaClass.getResource("/planters/titles.txt")!!.readText().trim().lines()
+        val all = ImageIO.read(javaClass.getResource("/planters/titles.png")).raster
+        for ((i, name) in names.withIndex()) {
+            val score = Titles.score(Title(0, Array(24) { y -> DoubleArray(178) { x -> all.getSample(x, i * 27 + 2 + y, 0) / 255.0 } }), "Gumdrops")
+            assertTrue("$name $score", if (name == "Gumdrops") score < 0.1 else score > 0.4)
+        }
+    }
+
     @Test fun boxesAndSigns() {
         for ((name, open) in listOf("question-place" to true, "question-early" to true, "question-none1" to false, "question-none2" to false))
             assertEquals(name, open, Hud.question(picture(name, 250, 180)))

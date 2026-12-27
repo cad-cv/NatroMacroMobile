@@ -58,3 +58,5 @@
 - The same account in the game on another device disconnects the phone (error 276); the macro then joins again and disconnects that device.
 - A short freeze of the game while the inventory scrolled made the search skip a planter and call it missing. It now waits for a fresh picture
   after each scroll and goes through the list a second time.
+- "Stop Making Honey" stays on the sign after the bag is empty, while the hive balloon is converted. Waiting for it to go counted as a failure after
+  5 minutes; three such failures would have left the game.
