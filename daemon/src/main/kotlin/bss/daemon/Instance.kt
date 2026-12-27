@@ -3,6 +3,9 @@ package bss.daemon
 
 import java.io.File
 
+/** Values that are slow to fetch, refreshed every 10 s by report(). */
+class Health(val pid: Int?, val ramMb: Long, val swapMb: Long, val warnings: String)
+
 class Instance(val id: Int, val pkg: String, opts: Options, sent: SentLog) : AutoCloseable {
     private val component = Shell.launcherActivity(pkg)
     val screen = Screen(id, opts.width, opts.height, opts.dpi)
@@ -14,7 +17,10 @@ class Instance(val id: Int, val pkg: String, opts: Options, sent: SentLog) : Aut
         throw e
     }
     val mouse = Mouse(sent, id, screen.displayId)
-    private var walker: Thread? = null
+    @Volatile private var walker: Thread? = null
+    val walking get() = walker?.isAlive == true
+    @Volatile var health: Health? = null
+        private set
     @Volatile var restarts = 0
         private set
     @Volatile private var launched = false
@@ -86,8 +92,10 @@ class Instance(val id: Int, val pkg: String, opts: Options, sent: SentLog) : Aut
             if (screen.rotation != 0) append(" WARN:rotated-so-clicks-will-miss")
             if (screen.frameAgeMs > 3000) append(" WARN:frozen")
         }
+        val h = Health(pid, pid?.let(Stats::rssMb) ?: -1, pid?.let(Stats::swapMb) ?: -1, warn.trim())
+        health = h
         return "[$id] fps=%.1f frameAgeMs=%d ramMb=%d swapMb=%d pid=%s display=%d rot=%d restarts=%d keys=%s%s".format(
-            java.util.Locale.US, fps, screen.frameAgeMs, pid?.let(Stats::rssMb) ?: -1, pid?.let(Stats::swapMb) ?: -1,
+            java.util.Locale.US, fps, screen.frameAgeMs, h.ramMb, h.swapMb,
             pid ?: "-", screen.displayId, screen.rotation, restarts, keyboard.heldKeys().joinToString("+").ifEmpty { "-" }, warn)
     }
 

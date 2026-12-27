@@ -4,6 +4,7 @@
 #   start <pkg1> <pkg2> [options] start the daemon in the background; it survives an ADB disconnect
 #   log                           follow the daemon log (Ctrl-C only stops following)
 #   pull [dir]                    copy PNGs and logs to the PC (default out/)
+#   web                           print the dashboard link (needs start ... --web tailscale); keep it private
 #   stop                          release all keys, close both apps, remove the displays
 #   kill                          emergency stop if "stop" does not answer
 #   anything else                 sent to the daemon: status, walk on|off, tap, click, drag, wheel, join, shot ...
@@ -23,7 +24,7 @@ as_shell() {
 }
 
 case "${1:-help}" in
-  help|-h|--help) sed -n '2,9s/^# \{0,1\}//p' "$0" ;;
+  help|-h|--help) sed -n '2,10s/^# \{0,1\}//p' "$0" ;;
   push)
     as_shell "mkdir -p $DIR"
     "${ADB[@]}" push daemon/build/outputs/apk/debug/daemon-debug.apk $DIR/bssd.apk ;;
@@ -35,6 +36,10 @@ case "${1:-help}" in
     sleep 3
     as_shell "cat $DIR/daemon.log" ;;
   log) as_shell "tail -n 40 -f $DIR/daemon.log" ;;
+  web)
+    line=$(as_shell "grep -o 'dashboard on [0-9.:]*' $DIR/daemon.log" || true)
+    [ -n "$line" ] || { echo "no dashboard; start with: --web tailscale" >&2; exit 1; }
+    echo "http://${line#dashboard on }/#$(as_shell "cat $DIR/web.key")" ;;
   pull)
     out=${2:-out}; mkdir -p "$out"
     "${ADB[@]}" pull $DIR/out/. "$out/"; "${ADB[@]}" pull $DIR/daemon.log "$out/" ;;

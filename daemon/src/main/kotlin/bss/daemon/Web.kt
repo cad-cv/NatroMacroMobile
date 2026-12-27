@@ -1,0 +1,185 @@
+// The dashboard's HTTP server: a page, live JPEG frames, status JSON, and commands.
+// Entry point: WebServer(daemon, address). It must only ever listen on a private address, see tailscaleAddress().
+// Every request except the page itself needs the X-Token header; the page gets the token from the URL's #fragment.
+package bss.daemon
+
+import org.json.JSONObject
+import java.io.BufferedInputStream
+import java.io.File
+import java.io.InputStream
+import java.net.Inet4Address
+import java.net.InetAddress
+import java.net.NetworkInterface
+import java.net.ServerSocket
+import java.net.Socket
+import java.security.MessageDigest
+import java.security.SecureRandom
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Semaphore
+import kotlin.concurrent.thread
+
+const val WEB_PORT = 8720
+
+/** This phone's Tailscale address. Mobile carriers use the same 100.64/10 range, so the VPN interface name must match too. */
+fun tailscaleAddress(): InetAddress = NetworkInterface.getNetworkInterfaces().asSequence()
+    .filter { it.name.startsWith("tun") || it.name.startsWith("tailscale") }
+    .flatMap { it.inetAddresses.asSequence() }
+    .firstOrNull { it is Inet4Address && isTailscale(it.address) }
+    ?: error("Tailscale is not connected on this phone")
+
+fun isTailscale(ip: ByteArray) = ip[0] == 100.toByte() && (ip[1].toInt() and 0xC0) == 64
+
+class Request(val method: String, val path: String, val query: Map<String, String>, val token: String, val body: String)
+
+/** Reads one HTTP request, or null at a clean end of the connection. Limits keep a bad client from using up memory. */
+fun readRequest(input: InputStream): Request? {
+    fun line(): String? {
+        val sb = StringBuilder()
+        while (true) {
+            val c = input.read()
+            if (c < 0) return if (sb.isEmpty()) null else error("connection cut off")
+            if (c == '\n'.code) return sb.toString().trimEnd('\r')
+            check(sb.length < 4096) { "line too long" }
+            sb.append(c.toChar())
+        }
+    }
+    val start = (line() ?: return null).split(' ')
+    check(start.size == 3) { "bad request line" }
+    val headers = HashMap<String, String>()
+    while (true) {
+        val l = line() ?: error("connection cut off")
+        if (l.isEmpty()) break
+        check(headers.size < 60) { "too many headers" }
+        headers[l.substringBefore(':').lowercase()] = l.substringAfter(':').trim()
+    }
+    val length = headers["content-length"]?.let { it.toIntOrNull() ?: error("bad length") } ?: 0
+    check(length in 0..4096) { "body too large" }
+    val body = ByteArray(length)
+    var n = 0
+    while (n < length) n += input.read(body, n, length - n).also { check(it > 0) { "connection cut off" } }
+    val query = start[1].substringAfter('?', "").split('&').filter { '=' in it }
+        .associate { it.substringBefore('=') to it.substringAfter('=') }
+    return Request(start[0], start[1].substringBefore('?'), query, headers["x-token"].orEmpty(), String(body))
+}
+
+class WebServer(private val daemon: Daemon, address: InetAddress) : AutoCloseable {
+    private val token = loadToken()
+    private val page = checkNotNull(javaClass.getResourceAsStream("/web/index.html")) { "page missing" }.readBytes()
+    private val server = ServerSocket(WEB_PORT, 16, address)
+    private val slots = Semaphore(MAX_CONNECTIONS)
+    private val leases = ConcurrentHashMap<Pair<Int, String>, Long>()
+
+    init {
+        thread(isDaemon = true, name = "web") {
+            while (!server.isClosed) runCatching { accept(server.accept()) }
+        }
+        thread(isDaemon = true, name = "web-leases") {
+            while (!server.isClosed) { Thread.sleep(50); expireLeases() }
+        }
+    }
+
+    private fun accept(s: Socket) {
+        if (!slots.tryAcquire()) return s.close()
+        thread(isDaemon = true, name = "web-client") {
+            try {
+                s.use {
+                    s.soTimeout = 30_000
+                    s.tcpNoDelay = true
+                    val input = BufferedInputStream(s.getInputStream())
+                    while (true) answer(readRequest(input) ?: break, s)
+                }
+            } catch (_: Exception) { // the browser went away
+            } finally {
+                slots.release()
+            }
+        }
+    }
+
+    private fun answer(r: Request, s: Socket) {
+        fun send(code: Int, type: String, body: ByteArray, extra: String = "") {
+            val head = "HTTP/1.1 $code ${if (code < 400) "OK" else "Error"}\r\nContent-Type: $type\r\n" +
+                "Content-Length: ${body.size}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n" +
+                "X-Frame-Options: DENY\r\nReferrer-Policy: no-referrer\r\n$extra\r\n"
+            s.getOutputStream().run { write(head.toByteArray() + body); flush() }
+        }
+        fun text(code: Int, t: String) = send(code, "text/plain; charset=utf-8", t.toByteArray())
+
+        if (r.path == "/" && r.method == "GET") return send(200, "text/html; charset=utf-8", page)
+        if (!MessageDigest.isEqual(r.token.toByteArray(), token.toByteArray())) return text(401, "wrong or missing key")
+        try {
+            when (r.method + r.path) {
+                "GET/status" -> send(200, "application/json", daemon.snapshot().toString().toByteArray())
+                "GET/frame" -> {
+                    val screen = daemon.instance(r.query["id"]).screen
+                    val after = r.query["after"]?.toLongOrNull() ?: -1
+                    val end = System.nanoTime() + 5_000_000_000
+                    while (screen.frameCount <= after && System.nanoTime() < end) Thread.sleep(10)
+                    val seq = screen.frameCount
+                    val jpeg = if (seq <= after) null else screen.jpeg(r.query["w"]?.toIntOrNull()?.coerceIn(160, 1920) ?: 480)
+                    if (jpeg == null) send(204, "image/jpeg", ByteArray(0)) else send(200, "image/jpeg", jpeg, "X-Frame: $seq\r\n")
+                }
+                "POST/cmd" -> {
+                    val words = r.body.trim().split(Regex("\\s+"))
+                    require(words[0] in ALLOWED) { "'${words[0]}' is not available from the dashboard" }
+                    require(words[0] != "key" || words.last() == "up") { "use hold: it lets go by itself if the connection drops" }
+                    text(200, if (words[0] == "hold") hold(words) else daemon.command(words))
+                }
+                else -> text(404, "not found")
+            }
+        } catch (e: java.io.IOException) {
+            throw e
+        } catch (e: Exception) {
+            text(400, e.message ?: "$e")
+        }
+    }
+
+    /** "hold <id> <key>" keeps a key down only while the browser keeps repeating it, so a lost connection lets go. */
+    private fun hold(w: List<String>): String {
+        val id = daemon.instance(w.getOrNull(1)).id
+        val key = Keys.canonical(w.getOrNull(2) ?: error("missing key"))
+        synchronized(leases) {
+            leases[id to key] = System.nanoTime() + LEASE_NS
+            daemon.instance("$id").keyboard.set(key, true)
+        }
+        return ""
+    }
+
+    private fun expireLeases() = synchronized(leases) {
+        val now = System.nanoTime()
+        leases.filterValues { it < now }.keys.forEach { (id, key) ->
+            leases.remove(id to key)
+            runCatching { daemon.instance("$id").keyboard.set(key, false) }
+        }
+    }
+
+    override fun close() = server.close()
+
+    private companion object {
+        const val MAX_CONNECTIONS = 24
+        const val LEASE_NS = 1_000_000_000L
+        val ALLOWED = setOf("walk", "tap", "key", "hold", "click", "drag", "wheel", "release", "restart", "join")
+
+        /** Kept across restarts, so a bookmark keeps working. Delete the file to get a new key. */
+        fun loadToken(): String {
+            val f = File("/data/local/tmp/bss/web.key")
+            if (f.exists()) f.readText().trim().let { if (it.length >= 32) return it }
+            val t = ByteArray(16).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
+            f.delete(); f.createNewFile()
+            f.setReadable(false, false); f.setReadable(true, true); f.setWritable(false, false); f.setWritable(true, true)
+            f.writeText(t)
+            return t
+        }
+    }
+}
+
+/** Status for the dashboard. Uses cached health values: fetching them live would lock the window manager and delay keys. */
+fun Daemon.snapshot(): JSONObject = JSONObject()
+    .put("system", system)
+    .put("instances", org.json.JSONArray(all().map { i ->
+        val h = i.health
+        JSONObject().put("id", i.id).put("package", i.pkg).put("display", i.screen.displayId)
+            .put("frames", i.screen.frameCount).put("frameAgeMs", i.screen.frameAgeMs).put("walking", i.walking)
+            .put("keys", org.json.JSONArray(i.keyboard.heldKeys())).put("restarts", i.restarts)
+            .put("running", h?.pid != null).put("ramMb", h?.ramMb ?: -1).put("swapMb", h?.swapMb ?: -1)
+            .put("warnings", h?.warnings ?: "")
+    }))

@@ -11,3 +11,8 @@
 - 2026-12-27 Links passed to `join` are never logged.
 - 2026-12-27 A dead app is restarted and counted (`restarts=`); any restart fails the 30-minute Phase 0 run.
 - 2026-12-27 Project is GPL-3; parts derived from scrcpy (Apache-2.0) are listed in NOTICE.
+- 2026-12-27 Dashboard = a web page served by the daemon (user asked for it during Phase 0). Any host device can open it and
+  nothing needs installing. Off by default, only on the Tailscale address (the interface must be the VPN, because mobile
+  carriers use the same 100.64/10 range), and every request needs a 128-bit key.
+- 2026-12-27 Dashboard keys are leases (`hold`): the phone releases a key 1 s after the browser stops repeating it.
+- 2026-12-27 The dashboard shows cached RAM/health from the 10 s log line. Polling `am stack list` for it would delay keys.

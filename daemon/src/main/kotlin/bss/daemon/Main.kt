@@ -10,7 +10,8 @@ import kotlin.system.exitProcess
 const val USAGE = """commands:
   start <package1> <package2> [--no-walk] [--inject] [--hold-ms 2000] [--stagger 30] [--minutes 0]
         [--width 960] [--height 540] [--dpi 220] [--out /data/local/tmp/bss/out]
-  status | walk on|off | release | stop
+        [--web tailscale|<private ip>]   dashboard for a browser; off unless given
+  status | walk on|off [id] | release [id] | stop
   tap <id> <key> [ms] | key <id> <key> down|up
   move <id> <x> <y> | click <id> <x> <y> [right] [touch]
   drag <id> <x1> <y1> <x2> <y2> [ms] [touch] | wheel <id> <x> <y> <notches>
@@ -26,6 +27,7 @@ class Options(args: List<String>) {
     var width = 960; private set
     var height = 540; private set
     var dpi = 220; private set
+    var web = ""; private set
     var out = "/data/local/tmp/bss/out"; private set
 
     init {
@@ -44,6 +46,10 @@ class Options(args: List<String>) {
             "--height" -> height = number(a, 100L..4000L).toInt()
             "--dpi" -> dpi = number(a, 72L..800L).toInt()
             "--out" -> out = value(a)
+            "--web" -> web = value(a).also {
+                // Never on all interfaces: whoever reaches this page controls both accounts.
+                require(it == "tailscale" || Regex("127\\.0\\.0\\.1|1(0|00)(\\.\\d{1,3}){3}|192\\.168(\\.\\d{1,3}){2}").matches(it)) { "--web needs tailscale or a private address" }
+            }
             else -> { require(!a.startsWith("--")) { "unknown option $a" }; names += a }
         }
         require(names.size == 2) { "start needs exactly two package names" }

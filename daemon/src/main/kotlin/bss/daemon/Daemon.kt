@@ -22,6 +22,12 @@ class Daemon(private val opts: Options) {
     private val sent = SentLog(File(dir, "sent.log"))
     private val instances = ArrayList<Instance>()
     private val stop = CountDownLatch(1)
+    private var web: WebServer? = null
+    @Volatile var system = "" // last RAM and temperature line, for the dashboard
+        private set
+
+    fun all(): List<Instance> = instances
+    fun instance(id: String?) = id?.toIntOrNull()?.let { instances.getOrNull(it - 1) } ?: error("no instance '$id'")
 
     @Suppress("DEPRECATION") // a screen lock is the only one that keeps the display on
     private val wakeLock = (FakeContext.getSystemService(PowerManager::class.java))
@@ -34,16 +40,30 @@ class Daemon(private val opts: Options) {
             opts.packages.forEachIndexed { i, pkg -> instances += Instance(i + 1, pkg, opts, sent) }
             instances.forEach { say("[${it.id}] ${it.pkg} display=${it.screen.displayId} input=${if (opts.inject) "inject" else "uhid"}") }
             thread(isDaemon = true, name = "server") { while (true) serveAsync(server.accept()) }
+            startWeb()
             launchAll()
             if (stop.count > 0) monitor()
         } finally {
             say("stopping")
+            web?.close()
             instances.map { thread { runCatching { it.close() }.onFailure { e -> say("ERROR while closing: $e") } } }.forEach { it.join() }
             if (wakeLock.isHeld) wakeLock.release()
             server.close()
             sent.close()
             stats.close()
             say("stopped")
+        }
+    }
+
+    /** The games matter more than the dashboard, so a failure here is only reported. */
+    private fun startWeb() {
+        if (opts.web.isEmpty()) return
+        try {
+            val address = if (opts.web == "tailscale") tailscaleAddress() else java.net.InetAddress.getByName(opts.web)
+            web = WebServer(this, address)
+            say("dashboard on ${address.hostAddress}:$WEB_PORT; get the link with: scripts/bss.sh web")
+        } catch (e: Exception) {
+            say("ERROR dashboard not started: ${e.message}")
         }
     }
 
@@ -77,13 +97,15 @@ class Daemon(private val opts: Options) {
         stats.flush()
     }
 
-    private fun report() = instances.map { it.report() } +
-        "[sys] ramFreeMb=${Stats.availableMb()} swapFreeMb=${Stats.swapFreeMb()} ${Stats.temperatures()}"
+    private fun report(): List<String> {
+        system = "ramFreeMb=${Stats.availableMb()} swapFreeMb=${Stats.swapFreeMb()} ${Stats.temperatures()}"
+        return instances.map { it.report() } + "[sys] $system"
+    }
 
     /** Both walkers get the same start time, so the instances move simultaneously. */
-    private fun walk(on: Boolean) {
+    private fun walk(on: Boolean, which: List<Instance> = instances) {
         val start = System.nanoTime() + 100_000_000
-        instances.forEach { if (on) it.startWalk(WALK[it.id - 1], opts.holdMs, start) else it.stopWalk() }
+        which.forEach { if (on) it.startWalk(WALK[it.id - 1], opts.holdMs, start) else it.stopWalk() }
     }
 
     private fun serveAsync(s: LocalSocket) = thread(isDaemon = true) {
@@ -100,22 +122,23 @@ class Daemon(private val opts: Options) {
         }
     }
 
-    private fun command(a: List<String>): String {
+    fun command(a: List<String>): String {
         fun arg(i: Int, what: String) = a.getOrNull(i) ?: error("missing $what; $USAGE")
-        fun inst() = arg(1, "instance number").toIntOrNull()?.let { instances.getOrNull(it - 1) } ?: error("no instance '${a[1]}'")
+        fun inst() = instance(arg(1, "instance number"))
         fun num(i: Int, what: String) = arg(i, what).toFloatOrNull() ?: error("$what must be a number")
         fun ms(i: Int, default: Long) = a.getOrNull(i)?.toLongOrNull()?.coerceIn(0, 60_000) ?: default
         val touch = a.last() == "touch"
         when (a[0]) {
             "status" -> return report().joinToString("\n")
             "stop" -> stop.countDown()
-            "walk" -> walk(when (arg(1, "on|off")) { "on" -> true; "off" -> false; else -> error("walk on|off") })
+            "walk" -> walk(when (arg(1, "on|off")) { "on" -> true; "off" -> false; else -> error("walk on|off [id]") },
+                if (a.size > 2) listOf(instance(a[2])) else instances)
             "key" -> {
                 val down = when (arg(3, "down|up")) { "down" -> true; "up" -> false; else -> error("key <id> <key> down|up") }
                 inst().keyboard.set(Keys.canonical(arg(2, "key")), down)
             }
             "tap" -> inst().tap(Keys.canonical(arg(2, "key")), ms(3, 40))
-            "release" -> { walk(false); instances.forEach { it.keyboard.releaseAll() } }
+            "release" -> (if (a.size > 1) listOf(inst()) else instances).let { l -> walk(false, l); l.forEach { it.keyboard.releaseAll() } }
             "move" -> inst().mouse.move(num(2, "x"), num(3, "y"))
             "click" -> inst().mouse.click(num(2, "x"), num(3, "y"),
                 if ("right" in a) MotionEvent.BUTTON_SECONDARY else MotionEvent.BUTTON_PRIMARY, 40, touch)

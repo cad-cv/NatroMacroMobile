@@ -18,6 +18,7 @@
 | `Instance.kt` | one clone: `launch`, `startWalk`, `reviveIfDead`, `report`, `close` |
 | `Screen.kt` | virtual display `FLAGS`, `ImageReader`, `savePng` |
 | `Keyboard.kt` | `Keys`, `HidReport`, `Uhid`, `UhidKeyboard` (input A), `InjectKeyboard` (input B) |
+| `Web.kt` | dashboard server: `WebServer`, `readRequest`, `tailscaleAddress`, `Daemon.snapshot`; page in `src/main/resources/web/index.html` |
 | `Mouse.kt` | `move`, `click`, `drag`, `wheel`; touch variants |
 | `Shell.kt` | `Shell` (am, pm, pidof), `Stats` (RAM, temperature), `SentLog`, `sleepUntil` |
 | `Android.kt` | `prepareProcess`, `FakeContext`, `Hidden` (all reflection) |

@@ -55,6 +55,12 @@ A dialog in the way: read x/y off the PNG (its pixels are click coordinates), th
 Now open another app on the phone and leave it for 30 minutes. The screen stays on by
 itself; **do not press the power button**, because the next macro key wakes the phone and that key press is lost.
 
+## Dashboard
+
+Add `--web tailscale` to `start`, then `scripts/bss.sh web` prints the link. Open it on any device in the same Tailscale
+network. The part after `#` is the key: whoever has the link controls both accounts, so do not share it. For a new key,
+delete `/data/local/tmp/bss/web.key` and restart. "Control" stops that instance's walking and sends your clicks and keys.
+
 ## 5. Mouse and camera
 
 ```bash

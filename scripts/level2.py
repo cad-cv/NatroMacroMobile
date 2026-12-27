@@ -5,7 +5,7 @@ Usage: scripts/level2.py [-s SERIAL]      Build first; needs adb and python3-pil
 Compares the daemon's sent.log with each copy's events.log (same monotonic clock on the device).
 Exits 1 if any check fails.
 """
-import argparse, io, os, re, shlex, socket, subprocess, sys, threading, time
+import argparse, io, json, os, re, shlex, socket, subprocess, sys, threading, time, urllib.error, urllib.request
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -267,7 +267,7 @@ def test_link(c):
     check("link opens in copy 1 only", any(e[1] == "LINK" for e in events(1)) and not any(e[1] == "LINK" for e in events(2)))
     im = shot(c, 1)
     check("display stays 960x540 landscape when the app asks for portrait",
-          im.size == (960, 540) and " rot=0 " in c("status")[0] and im.getpixel((480, 500)) == COLOR[1], str(im.size))
+          im.size == (960, 540) and " rot=0 " in c("status")[0] and im.getpixel((480, 500)) == COLOR[1], f"{im.size}, middle pixel {im.getpixel((480, 500))}")
 
 
 def test_kill(c):
@@ -282,6 +282,55 @@ def test_kill(c):
     back = [e for e in events(2, t) if e[1] == "START"]
     check("copy 2 restarts on its own display and gets its keys again", back[0][3] == f"disp={disp}"
           and {e[2] for e in keys(events(2, back[0][0]))} == {"A", "D"})
+
+
+def http(path, body=None, key=None):
+    """One dashboard request: (status, headers, bytes)."""
+    r = urllib.request.Request(f"http://127.0.0.1:{WEB}{path}", data=body and body.encode(), headers={"X-Token": key or ""})
+    try:
+        with urllib.request.urlopen(r, timeout=20) as a:
+            return a.status, a.headers, a.read()
+    except urllib.error.HTTPError as e:
+        return e.code, e.headers, e.read()
+
+
+def test_web(c):
+    key = sh(f"cat {DIR}/web.key").strip()
+    check("dashboard: page loads, everything else needs the key", http("/")[0] == 200 and b"BSS dashboard" in http("/")[2]
+          and [http(p, b, k)[0] for p, b, k in (("/status", None, None), ("/frame?id=1", None, "x" * 32), ("/cmd", "release", ""))] == [401] * 3)
+    check("dashboard: key file is private and not in the log", " -rw------- " in " " + sh(f"ls -l {DIR}/web.key") and key not in sh(f"cat {DIR}/daemon.log"))
+    st = json.loads(http("/status", key=key)[2])["instances"]
+    check("dashboard: status lists both copies", [i["package"] for i in st] == [PKG[1], PKG[2]] and all(i["frames"] > 0 for i in st))
+    pics = {i: http(f"/frame?id={i}&w=480", key=key) for i in PKG}
+    ims = {i: Image.open(io.BytesIO(p[2])).convert("RGB") for i, p in pics.items()}
+    near = lambda a, b: all(abs(x - y) < 12 for x, y in zip(a, b))
+    check("dashboard: each live picture shows its own copy", all(im.size == (480, 270) and near(im.getpixel((450, 250)), COLOR[i]) for i, im in ims.items()),
+          f"{len(pics[1][2]) // 1024} KB each")
+    t = now()
+    codes = [http("/cmd", b, key)[0] for b in ("click 1 200 100", "stop", "key 1 W down", "click 9 1 1", "shot 1")]
+    http("/cmd", "hold 2 D", key)
+    time.sleep(2)
+    check("dashboard: click arrives; unsafe commands are refused", codes == [200, 400, 400, 400, 400]
+          and any(m["a"] == "DOWN" and m["x"] == 200 for m in motions(1, t)) and not motions(2, t))
+    d = keys(events(2, t))
+    check("dashboard: a held key lets go by itself when the browser vanishes", [e[2:4] for e in d] == [("D", "down"), ("D", "up")]
+          and 900 <= (d[1][0] - d[0][0]) / 1e6 <= 1200)
+    # Watching must not slow the keys down.
+    done, got = time.time() + 7, {1: 0, 2: 0}
+    def watch(i):
+        seq = -1
+        while time.time() < done:
+            r = http(f"/frame?id={i}&w=960&after={seq}", key=key)
+            seq, got[i] = r[1].get("X-Frame", seq), got[i] + 1
+            time.sleep(0.1)
+    def tap(i, k):
+        d = Client()
+        for _ in range(25):
+            d(f"tap {i} {k} 40"); time.sleep(0.04)
+    t = now()
+    parallel(lambda: watch(1), lambda: watch(2), lambda: tap(1, "E"), lambda: tap(2, "R"))
+    compare_keys("while being watched", t, {1: {"E"}, 2: {"R"}})
+    print(f"INFO  dashboard got {got[1] / 7:.0f} and {got[2] / 7:.0f} pictures per second meanwhile", flush=True)
 
 
 def leftovers():
@@ -310,7 +359,7 @@ def test_stop(c):
 
 
 def main():
-    global PORT
+    global PORT, WEB
     t0 = time.time()
     if sh("pgrep -f bss.daemon.Main[K]t").strip():
         sys.exit("A daemon is already running on this device. Stop it first: scripts/bss.sh stop")
@@ -321,11 +370,12 @@ def main():
     parallel(lambda: adb("push", out("daemon/build/outputs/apk/debug/daemon-debug.apk"), f"{DIR}/bssd.apk"),
              *[lambda n=n: adb("install", "-r", out(f"testtarget/build/outputs/apk/{n}/debug/testtarget-{n}-debug.apk")) for n in ("one", "two")])
     PORT = int(adb("forward", "tcp:0", "localabstract:bssd"))
+    WEB = int(adb("forward", "tcp:0", "tcp:8720"))
     try:
-        start()
+        start("--web", "127.0.0.1")
         c = Client()
         first_key(c)
-        test_displays(c); test_walk(c, "UHID", 8); test_taps(c, "UHID"); test_mouse(c); test_kill(c); test_link(c); test_stop(c)
+        test_displays(c); test_walk(c, "UHID", 8); test_taps(c, "UHID"); test_mouse(c); test_kill(c); test_web(c); test_link(c); test_stop(c)
         start("--inject")
         c = Client()
         first_key(c)
@@ -335,7 +385,8 @@ def main():
         finish("daemon killed")
     finally:
         sh("pkill -9 -f bss.daemon.Main[K]t")
-        subprocess.run(ADB + ["forward", "--remove", f"tcp:{PORT}"], capture_output=True)
+        for p in (PORT, WEB):
+            subprocess.run(ADB + ["forward", "--remove", f"tcp:{p}"], capture_output=True)
     bad = results.count(False)
     print(f"{len(results) - bad} passed, {bad} failed in {time.time() - t0:.0f} s")
     return 1 if bad else 0

@@ -9,11 +9,13 @@ same time, mouse/touch, restart of a dead app, PNG + stats every 10 s, clean sto
 Input A (UHID) is well inside the 20 ms limit (median 1 ms). Input B (inject) missed it by a few ms on some earlier runs.
 10-minute soak: 592 key events per copy, all in order, 60 fps, 0 restarts, 1 event over 20 ms (26.5 ms).
 
-**F4 (22021211RG, API 37, `com.roblox.client0` / `client1`, both 2.750.2046):** Level 2 = 39 of 46. All routing, mouse and
-cleanup checks pass; the 7 failures are all key timing, caused by MunchBoost's 4 s `dumpsys` loop (see GOTCHAS).
+**F4 (22021211RG, API 37, `com.roblox.client0` / `client1`, both 2.750.2046):** Level 2 = 46 of 46 once MunchBoost's 4 s
+`dumpsys` loop is stopped (it returns on reboot). Both clones run off-screen, join Bee Swarm and accept their own keys only.
+The 30-minute run started 2026-12-27 04:41 UTC; result not recorded yet.
 
-**Next step:** with the user's OK, pause that loop, rerun Level 2 on the F4, then docs/PHASE0.md from step 3. Phase 1 must not start before
-the 30-minute run with the clones passes.
+**Dashboard:** built and tested on the emulator only (56 of 56, plus a real browser). Not yet installed on the F4.
 
-**Not known yet:** whether Roblox accepts these keys and mouse events off-screen; whether the clones stay on their
-display when joining a server; whether `roblox://placeId=` opens the game; heat and RAM on the F4.
+**Next step:** judge the 30-minute run, then restart the daemon on the F4 with `--web tailscale`, then test mouse, wheel
+and `,` `.` in Roblox. Phase 1 must not start before Phase 0 passes.
+
+**Not known yet:** whether Roblox accepts the mouse and wheel off-screen; heat and RAM over 30 minutes on the F4.

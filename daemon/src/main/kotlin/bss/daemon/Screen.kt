@@ -9,6 +9,7 @@ import android.media.Image
 import android.media.ImageReader
 import android.os.Handler
 import android.os.HandlerThread
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.concurrent.atomic.AtomicLong
 
@@ -40,18 +41,29 @@ class Screen(id: Int, private val width: Int, private val height: Int, dpi: Int)
     val frameCount get() = frames.get()
     val frameAgeMs get() = (System.nanoTime() - lastFrameNs) / 1_000_000
 
+    /** The latest frame as a JPEG no wider than maxWidth, or null if nothing was drawn yet. */
+    fun jpeg(maxWidth: Int): ByteArray? {
+        val full = bitmap() ?: return null
+        val image = if (maxWidth >= width) full else Bitmap.createScaledBitmap(full, maxWidth, height * maxWidth / width, true)
+        return ByteArrayOutputStream().also { image.compress(Bitmap.CompressFormat.JPEG, 65, it) }.toByteArray()
+    }
+
     /** Saves the latest frame; its pixels match mouse coordinates. False if nothing was drawn yet. */
     fun savePng(file: File): Boolean {
+        val image = bitmap() ?: return false
+        val tmp = File(file.path + ".tmp")
+        tmp.outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        return tmp.renameTo(file)
+    }
+
+    private fun bitmap(): Bitmap? {
         val padded = synchronized(lock) {
-            val plane = (latest ?: return false).planes[0]
+            val plane = (latest ?: return null).planes[0]
             val stride = plane.rowStride / plane.pixelStride
             Bitmap.createBitmap(stride, height, Bitmap.Config.ARGB_8888)
                 .apply { copyPixelsFromBuffer(plane.buffer.rewind()) }
         }
-        val image = Bitmap.createBitmap(padded, 0, 0, width, height)
-        val tmp = File(file.path + ".tmp")
-        tmp.outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        return tmp.renameTo(file)
+        return Bitmap.createBitmap(padded, 0, 0, width, height)
     }
 
     override fun close() {
