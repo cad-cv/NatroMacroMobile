@@ -1,0 +1,46 @@
+// The bag reader against strips of real screenshots; the file name is the fill in percent, or none if the game is not on screen.
+package bss.engine
+
+import java.io.File
+import javax.imageio.ImageIO
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class HudTest {
+    private fun frame(f: File): Frame {
+        val strip = ImageIO.read(f)
+        val px = IntArray(960 * 540)
+        for (y in 0 until strip.height) for (x in 0 until strip.width) px[(y + 30) * 960 + x + 470] = strip.getRGB(x, y)
+        return Frame(960, 540, px, 0)
+    }
+
+    @Test fun realScreens() {
+        for (f in File(javaClass.getResource("/bars")!!.toURI()).listFiles()!!.sorted()) {
+            val frame = frame(f)
+            assertEquals(f.name, !f.name.startsWith("none"), Hud.visible(frame))
+            if (Hud.visible(frame)) assertEquals(f.name, f.name.substringBefore('.').substringBefore('-').toDouble(), Hud.bag(frame) * 100, 1.0)
+        }
+    }
+
+    /** Fill and color of the bar, from nm_backpackPercent in Natro's background.ahk. */
+    private val colors = listOf(0 to 0x41FF86, 25 to 0x4BF280, 35 to 0x55E37A, 50 to 0x69C66D, 60 to 0x7BAD62, 65 to 0x859E5C, 70 to 0x908F55,
+        75 to 0x9C7E4E, 80 to 0xA96C46, 90 to 0xC44637, 100 to 0xF70017)
+
+    private fun color(percent: Int): Int {
+        val (a, b) = colors.zipWithNext().first { percent <= it.second.first }
+        fun mix(x: Int, y: Int) = x + (y - x) * (percent - a.first) / (b.first - a.first)
+        return (0xFF shl 24) or (mix(a.second.r, b.second.r) shl 16) or (mix(a.second.g, b.second.g) shl 8) or mix(a.second.b, b.second.b)
+    }
+
+    /** The bar painted at every fill in Natro's colors. */
+    @Test fun everyFill() {
+        val base = frame(File(javaClass.getResource("/bars/0.png")!!.toURI()))
+        for (percent in 0..100) {
+            val px = base.pixels.copyOf()
+            for (x in 533 until 533 + 185 * percent / 100) for (y in 33..56) px[y * 960 + x] = color(percent)
+            val f = Frame(960, 540, px, 0)
+            assertEquals(true, Hud.visible(f))
+            assertEquals(percent / 100.0, Hud.bag(f), 0.015)
+        }
+    }
+}

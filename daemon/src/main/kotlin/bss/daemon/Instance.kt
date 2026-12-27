@@ -17,6 +17,7 @@ class Instance(val id: Int, val pkg: String, opts: Options, sent: SentLog) : Aut
         throw e
     }
     val mouse = Mouse(sent, id, screen.displayId)
+    val macro = MacroRunner(this)
     @Volatile private var walker: Thread? = null
     val walking get() = walker?.isAlive == true
     @Volatile var health: Health? = null
@@ -112,6 +113,7 @@ class Instance(val id: Int, val pkg: String, opts: Options, sent: SentLog) : Aut
     /** Keys go up first, while the app can still see it. */
     override fun close() {
         launched = false
+        runCatching { macro.halt() }
         runCatching { stopWalk() }
         runCatching { keyboard.releaseAll() }
         Thread.sleep(100)

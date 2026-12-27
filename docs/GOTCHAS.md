@@ -33,3 +33,12 @@
   `FramerateCap` 30 in GlobalBasicSettings_13.xml (user approved this one edit) is kept but ignored, still 46-47 fps. Not tried:
   `resetprop ro.surface_flinger.enable_frame_rate_override true` plus a restart of Android's UI, so the game limit is obeyed.
 - Android shows a one-time "See and do more" tip over an app that starts in portrait on a landscape display.
+- Roblox clicks where the mouse pointer was a frame ago: move, wait, then press (`HOVER_MS`). The macro uses touch instead.
+- The camera turned while walking sideways, which bends every Natro route. Roblox has separate camera modes for touch and for
+  mouse; on a touch screen the touch one counts, and its default is "Follow". The menu only shows it if no mouse event was sent
+  since the app started: open the menu with `click ... touch` right after joining and set "Classic" (Default, Classic, Follow).
+- Roblox saves its settings only when the game is left through its menu. A force-stop loses them.
+- The phone menu ignores Natro's Esc, R, Enter. Respawn = Esc, tap Respawn (479,205), tap confirm (328,349).
+- Own name tags are not drawn in Roblox: a name over "your" character belongs to another player on the same spot.
+- Bag bar: the first 2-3 pixels are under the label, and its colors go through a dull olive around 70 %.
+- The F4 can drop off Tailscale for a while; a script that then runs on compares old pictures. Check that a picture is new.

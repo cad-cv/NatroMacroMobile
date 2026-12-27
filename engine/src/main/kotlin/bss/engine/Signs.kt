@@ -1,0 +1,43 @@
+// Reads the blue action signs at the top of the screen ("Claim Hive", "Fire the Red Cannon", ...).
+// Templates are text files made from screenshots: '#' white letter, '+' blue sign, '-' red sign, '.' unknown.
+package bss.engine
+
+enum class Sign(val file: String) { CLAIM_HIVE("claimhive"), RED_CANNON("redcannon"), COLLECT_POLLEN("collectpollen"), MAKE_HONEY("makehoney"), STOP_MAKING("stopmaking") }
+
+object Signs {
+    private class Template(val x: Int, val y: Int, val white: List<Pair<Int, Int>>, val back: List<Pair<Int, Int>>, val red: Boolean)
+
+    private val templates = Sign.entries.mapNotNull { sign -> load(sign.file)?.let { sign to it } }.toMap()
+
+    /** Which signs are on screen. The letters must be white and the sign around them blue. */
+    fun read(f: Frame): Set<Sign> = templates.filterValues { score(f, it) >= MATCH }.keys
+
+    /** 0..1, the worse of the letter match and the sign match, best over small shifts. */
+    fun score(f: Frame, sign: Sign) = templates[sign]?.let { score(f, it) } ?: 0.0
+
+    private fun score(f: Frame, t: Template): Double {
+        var best = 0.0
+        for (dy in -SHIFT..SHIFT) for (dx in -SHIFT..SHIFT)
+            best = maxOf(best, minOf(part(f, t, t.white, dx, dy, ::white), part(f, t, t.back, dx, dy) { if (t.red) red(it) else blue(it) }))
+        return best
+    }
+
+    private inline fun part(f: Frame, t: Template, points: List<Pair<Int, Int>>, dx: Int, dy: Int, test: (Int) -> Boolean) =
+        points.count { (x, y) -> test(f[t.x + x + dx, t.y + y + dy]) }.toDouble() / points.size
+
+    private fun white(p: Int) = minOf(p.r, p.g, p.b) > 200
+    private fun blue(p: Int) = p.b - p.r > 40 && p.b > 130 && p.r < 200
+
+    private fun red(p: Int) = p.r - p.b > 80 && p.r > 130
+
+    private fun load(name: String): Template? {
+        val lines = Signs::class.java.getResourceAsStream("/signs/$name.txt")?.reader()?.readLines() ?: return null
+        val (x, y) = lines[0].split(" ").map(String::toInt)
+        fun all(c: Char) = lines.drop(1).flatMapIndexed { j, row -> row.indices.filter { row[it] == c }.map { it to j } }
+        val red = lines.any { '-' in it }
+        return Template(x, y, all('#'), all(if (red) '-' else '+').filterIndexed { i, _ -> i % 7 == 0 }, red)
+    }
+
+    private const val SHIFT = 2
+    private const val MATCH = 0.85
+}

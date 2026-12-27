@@ -18,3 +18,8 @@
 - 2026-12-27 The dashboard shows cached RAM/health from the 10 s log line. Polling `am stack list` for it would delay keys.
 - 2026-12-27 The dashboard app is only a WebView around the daemon's page, so page changes never need a new APK. It accepts
   links to private addresses only, because the page is plain http (Tailscale encrypts it).
+- 2026-12-27 `Interpreter` runs Natro's AHK files as they are; the engine only provides keys, sleeps, walking and the cannon step.
+- 2026-12-27 Signs are matched against text templates made from screenshots, at a fixed place on the 960x540 screen (real signs score
+  1.00, the closest wrong one 0.39, limit 0.85).
+- 2026-12-27 Any macro failure ends in a respawn at the own hive; three in a row, or a missing HUD, in a fresh join.
+- 2026-12-27 Settings keep Natro's names; private server links are never printed.

@@ -138,12 +138,19 @@ class Daemon(private val opts: Options) {
                 inst().keyboard.set(Keys.canonical(arg(2, "key")), down)
             }
             "tap" -> inst().tap(Keys.canonical(arg(2, "key")), ms(3, 40))
-            "release" -> (if (a.size > 1) listOf(inst()) else instances).let { l -> walk(false, l); l.forEach { it.keyboard.releaseAll() } }
+            "release" -> (if (a.size > 1) listOf(inst()) else instances).let { l -> walk(false, l); l.forEach { it.macro.halt(); it.keyboard.releaseAll() } }
             "move" -> inst().mouse.move(num(2, "x"), num(3, "y"))
             "click" -> inst().mouse.click(num(2, "x"), num(3, "y"),
                 if ("right" in a) MotionEvent.BUTTON_SECONDARY else MotionEvent.BUTTON_PRIMARY, 40, touch)
             "drag" -> inst().mouse.drag(num(2, "x1"), num(3, "y1"), num(4, "x2"), num(5, "y2"), ms(6, 500), touch)
             "wheel" -> inst().mouse.wheel(num(2, "x"), num(3, "y"), num(4, "notches").toInt().coerceIn(-50, 50))
+            "code" -> return inst().macro.runNow("code", a.drop(2).joinToString(" ").replace("\\n", "\n"))
+            "play" -> return inst().macro.runNow(arg(2, "pattern or path name"), NatroFiles.read(a[2]))
+            "set" -> return inst().macro.settings.command(a.drop(2))
+            "respawn" -> return inst().macro.respawn()
+            "claim" -> return inst().macro.claim()
+            "macro" -> when (arg(2, "on|off")) { "on" -> inst().macro.start(); "off" -> inst().macro.halt(); else -> error("macro <id> on|off") }
+            "halt" -> inst().macro.halt()
             "join" -> inst().join(arg(2, "link"))
             "restart" -> inst().launch()
             "shot" -> return (inst().shot(shots, "manual-${System.currentTimeMillis()}") ?: error("no frame yet")).path

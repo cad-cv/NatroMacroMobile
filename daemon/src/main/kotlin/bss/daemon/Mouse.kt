@@ -18,6 +18,17 @@ class Mouse(private val sent: SentLog, private val id: Int, private val displayI
         try { Thread.sleep(holdMs) } finally { release(x, y, button, touch) }
     }
 
+    private var heldAt: Pair<Float, Float>? = null
+
+    /** Holds a finger down until told otherwise, the way Natro holds the mouse button to use the tool. */
+    @Synchronized fun hold(x: Float, y: Float, down: Boolean) {
+        if (down == (heldAt != null)) return
+        heldAt = if (down) x to y else null
+        if (down) press(x, y, 0, true) else release(x, y, 0, true)
+    }
+
+    @Synchronized fun letGo() { heldAt?.let { hold(it.first, it.second, false) } }
+
     @Synchronized fun drag(x1: Float, y1: Float, x2: Float, y2: Float, ms: Long, touch: Boolean) {
         val button = MotionEvent.BUTTON_PRIMARY
         press(x1, y1, button, touch)
@@ -47,7 +58,7 @@ class Mouse(private val sent: SentLog, private val id: Int, private val displayI
     }
 
     private fun press(x: Float, y: Float, button: Int, touch: Boolean) {
-        if (!touch) move(x, y)
+        if (!touch) { move(x, y); Thread.sleep(HOVER_MS) }
         downTime = SystemClock.uptimeMillis()
         send(MotionEvent.ACTION_DOWN, x, y, button, touch = touch)
         if (!touch) send(MotionEvent.ACTION_BUTTON_PRESS, x, y, button, actionButton = button)
@@ -88,5 +99,6 @@ class Mouse(private val sent: SentLog, private val id: Int, private val displayI
     private companion object {
         const val STEP_MS = 16L
         const val NOTCH_MS = 40L
+        const val HOVER_MS = 150L // Roblox clicks where the pointer was a frame ago
     }
 }

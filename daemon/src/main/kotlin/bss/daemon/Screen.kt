@@ -9,6 +9,7 @@ import android.media.Image
 import android.media.ImageReader
 import android.os.Handler
 import android.os.HandlerThread
+import bss.engine.Frame
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.concurrent.atomic.AtomicLong
@@ -40,6 +41,14 @@ class Screen(id: Int, private val width: Int, private val height: Int, dpi: Int)
     val rotation get() = display.display.rotation
     val frameCount get() = frames.get()
     val frameAgeMs get() = (System.nanoTime() - lastFrameNs) / 1_000_000
+
+    /** A copy of the latest picture for the vision code, or null if nothing was drawn yet. */
+    fun frame(): Frame? {
+        val (image, at) = synchronized(lock) { bitmap()?.let { it to lastFrameNs } } ?: return null
+        val px = IntArray(width * height)
+        image.getPixels(px, 0, width, 0, 0, width, height)
+        return Frame(width, height, px, at)
+    }
 
     /** The latest frame as a JPEG no wider than maxWidth, or null if nothing was drawn yet. */
     fun jpeg(maxWidth: Int): ByteArray? {

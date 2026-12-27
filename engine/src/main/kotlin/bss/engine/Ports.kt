@@ -1,0 +1,35 @@
+// What the engine needs from the phone. The daemon implements these; tests use fakes.
+package bss.engine
+
+interface Clock {
+    fun nanos(): Long
+    /** Throws InterruptedException when the macro is stopped. */
+    fun sleepUntil(at: Long)
+}
+
+interface Input {
+    fun key(key: String, down: Boolean)
+    fun click(x: Int, y: Int)
+    fun drag(x1: Int, y1: Int, x2: Int, y2: Int, ms: Long)
+    fun wheel(x: Int, y: Int, notches: Int)
+    /** Holds a finger on the screen, which uses the tool. */
+    fun hold(x: Int, y: Int, down: Boolean)
+    fun releaseAll()
+}
+
+/** One picture, 960x540, colors as 0xAARRGGBB. */
+class Frame(val width: Int, val height: Int, val pixels: IntArray, val nanos: Long) {
+    operator fun get(x: Int, y: Int) = pixels[y * width + x]
+}
+
+interface Eyes {
+    fun frame(): Frame?
+    /** How old the newest picture is. A game that stopped drawing cannot be steered. */
+    fun ageMs(): Long
+}
+
+fun Clock.sleep(ms: Long) = sleepUntil(nanos() + ms * 1_000_000)
+fun Clock.ms() = nanos() / 1_000_000
+val Int.r get() = this shr 16 and 255
+val Int.g get() = this shr 8 and 255
+val Int.b get() = this and 255

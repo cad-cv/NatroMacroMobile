@@ -15,6 +15,7 @@ const val USAGE = """commands:
   tap <id> <key> [ms] | key <id> <key> down|up
   move <id> <x> <y> | click <id> <x> <y> [right] [touch]
   drag <id> <x1> <y1> <x2> <y2> [ms] [touch] | wheel <id> <x> <y> <notches>
+  play <id> <Natro pattern or path> | code <id> <AHK code> | macro <id> on|off | respawn <id> | claim <id> | halt <id> | set <id> [<name> [<value>]]
   join <id> <link> | restart <id> | shot <id>"""
 
 class Options(args: List<String>) {

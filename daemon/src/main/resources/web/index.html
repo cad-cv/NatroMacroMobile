@@ -74,6 +74,7 @@ function makeCard(id) {
   const [fpsBox, fps] = stat('fps'), [ramBox, ram] = stat('RAM'), [resBox, restarts] = stat('Restarts'), [keysBox, keys] = stat('Keys held');
   Object.assign(c, { fps, ram, restarts, keys, name: el('b'), state: el('span', { className: 'state' }), img: el('img', { alt: `Live view of instance ${id}` }), note: el('div', { className: 'note' }) });
   c.view = el('div', { className: 'view' }, c.img, c.note);
+  c.macro = el('button', { textContent: 'Start macro', onclick: () => { if (controlled === id) control(null); cmd(`macro ${id} ${c.macroOn ? 'off' : 'on'}`); } });
   c.walk = el('button', { textContent: 'Walk', onclick: () => { if (controlled === id) control(null); cmd(`walk ${c.walking ? 'off' : 'on'} ${id}`); } });
   c.enlarge = el('button', { textContent: 'Enlarge', onclick: () => { big = big === id ? null : id; layout(); } });
   c.control = el('button', { textContent: 'Control', onclick: () => control(controlled === id ? null : id) });
@@ -89,7 +90,7 @@ function makeCard(id) {
     return b;
   }));
   c.root = el('section', { className: 'card' }, el('div', { className: 'top' }, c.name, c.state), c.view,
-    el('dl', {}, fpsBox, ramBox, resBox, keysBox), el('div', { className: 'buttons' }, c.walk, c.control, c.enlarge, join, restart), pad,
+    el('dl', {}, fpsBox, ramBox, resBox, keysBox), el('div', { className: 'buttons' }, c.macro, c.walk, c.control, c.enlarge, join, restart), pad,
     el('div', { className: 'help', textContent: 'Click or drag on the picture, scroll to zoom, and type to press keys. Controlling an instance stops its walking.' }));
   pointer(c);
   $('cards').append(c.root);
@@ -172,15 +173,16 @@ async function status() {
       for (const i of s.instances) {
         if (!cards.has(i.id)) makeCard(i.id);
         const c = cards.get(i.id);
-        c.name.textContent = `${i.id}  ${i.package}`; c.walking = i.walking;
+        c.name.textContent = `${i.id}  ${i.package}`; c.walking = i.walking; c.macroOn = !!i.macro;
         if (c.frames !== null && i.frames >= c.frames) c.fps.textContent = Math.round((i.frames - c.frames) * 1000 / (now - c.time));
         c.frames = i.frames; c.time = now;
         c.ram.textContent = i.ramMb < 0 ? '–' : `${i.ramMb} MB`; c.ram.title = `${i.swapMb} MB more is swapped out`;
         c.restarts.textContent = i.restarts; c.keys.textContent = i.keys.join(' + ') || 'none';
         const frozen = i.frameAgeMs > 5000;
-        c.state.textContent = frozen ? 'No new frames' : controlled === i.id ? 'You control it' : i.walking ? 'Walking' : 'Idle';
+        c.state.textContent = frozen ? 'No new frames' : controlled === i.id ? 'You control it' : i.macro ? 'Macro: ' + i.macro : i.walking ? 'Walking' : 'Idle';
         c.state.className = 'state' + (frozen ? ' bad' : i.walking || controlled === i.id ? '' : ' off');
         c.note.textContent = frozen ? `Picture is ${Math.round(i.frameAgeMs / 1000)} s old` : i.warnings.replaceAll('WARN:', '').replaceAll('-', ' ');
+        c.macro.textContent = i.macro ? 'Stop macro' : 'Start macro';
         c.walk.textContent = i.walking ? 'Stop walking' : 'Walk';
       }
     } catch {

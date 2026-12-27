@@ -1,0 +1,18 @@
+# From Natro Macro (GPL-3.0) by scripts/natro_fields.py. field|length|width|name=value...
+Sunflower|1250|2000|pattern=CornerXSnake|size=M|width=4|camera=None|turns=1|sprinkler=Upper Left|distance=8|percent=95|gathertime=10|convert=Walk|drift=0|shiftlock=0|invertFB=0|invertLR=1
+Dandelion|2500|1000|pattern=CornerXSnake|size=M|width=6|camera=None|turns=1|sprinkler=Upper Left|distance=10|percent=95|gathertime=10|convert=Walk|drift=0|shiftlock=0|invertFB=0|invertLR=1
+Mushroom|1250|1750|pattern=CornerXSnake|size=M|width=2|camera=None|turns=1|sprinkler=Upper Left|distance=8|percent=95|gathertime=10|convert=Walk|drift=0|shiftlock=0|invertFB=0|invertLR=1
+Blue Flower|2750|750|pattern=CornerXSnake|size=M|width=7|camera=Right|turns=2|sprinkler=Center|distance=1|percent=95|gathertime=10|convert=Walk|drift=0|shiftlock=0|invertFB=0|invertLR=0
+Clover|2000|1500|pattern=Stationary|size=S|width=1|camera=None|turns=1|sprinkler=Center|distance=1|percent=95|gathertime=10|convert=Walk|drift=0|shiftlock=0|invertFB=0|invertLR=0
+Spider|2000|2000|pattern=CornerXSnake|size=M|width=1|camera=None|turns=1|sprinkler=Upper Left|distance=6|percent=95|gathertime=10|convert=Walk|drift=0|shiftlock=0|invertFB=0|invertLR=1
+Strawberry|1500|2000|pattern=CornerXSnake|size=M|width=1|camera=Right|turns=2|sprinkler=Upper Right|distance=6|percent=95|gathertime=10|convert=Walk|drift=0|shiftlock=0|invertFB=0|invertLR=1
+Bamboo|3000|1250|pattern=CornerXSnake|size=M|width=3|camera=Left|turns=2|sprinkler=Upper Left|distance=4|percent=95|gathertime=10|convert=Walk|drift=0|shiftlock=0|invertFB=0|invertLR=1
+Pineapple|1750|3000|pattern=CornerXSnake|size=M|width=1|camera=None|turns=1|sprinkler=Upper Left|distance=8|percent=95|gathertime=10|convert=Walk|drift=0|shiftlock=0|invertFB=0|invertLR=1
+Stump|1500|1500|pattern=Stationary|size=S|width=1|camera=None|turns=1|sprinkler=Center|distance=1|percent=95|gathertime=10|convert=Walk|drift=0|shiftlock=0|invertFB=0|invertLR=0
+Cactus|1500|2500|pattern=Stationary|size=S|width=1|camera=None|turns=1|sprinkler=Center|distance=1|percent=95|gathertime=10|convert=Walk|drift=0|shiftlock=0|invertFB=0|invertLR=0
+Pumpkin|1500|2500|pattern=CornerXSnake|size=M|width=5|camera=Right|turns=2|sprinkler=Right|distance=8|percent=95|gathertime=10|convert=Walk|drift=0|shiftlock=0|invertFB=0|invertLR=1
+Pine Tree|2500|1750|pattern=CornerXSnake|size=M|width=3|camera=Left|turns=2|sprinkler=Upper Left|distance=7|percent=95|gathertime=10|convert=Walk|drift=0|shiftlock=0|invertFB=0|invertLR=0
+Rose|2500|1500|pattern=CornerXSnake|size=M|width=1|camera=Left|turns=4|sprinkler=Lower Right|distance=10|percent=95|gathertime=10|convert=Walk|drift=0|shiftlock=0|invertFB=0|invertLR=1
+Mountain Top|2250|1500|pattern=CornerXSnake|size=M|width=3|camera=Left|turns=4|sprinkler=Lower Left|distance=5|percent=95|gathertime=10|convert=Walk|drift=0|shiftlock=0|invertFB=0|invertLR=0
+Coconut|1500|2250|pattern=CornerXSnake|size=M|width=3|camera=Right|turns=2|sprinkler=Right|distance=6|percent=95|gathertime=10|convert=Walk|drift=0|shiftlock=0|invertFB=0|invertLR=1
+Pepper|1500|2250|pattern=CornerXSnake|size=M|width=5|camera=None|turns=1|sprinkler=Upper Right|distance=7|percent=95|gathertime=10|convert=Walk|drift=0|shiftlock=0|invertFB=0|invertLR=0

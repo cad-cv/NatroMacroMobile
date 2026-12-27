@@ -10,6 +10,7 @@ android {
         versionCode = 1
         versionName = "0.1-phase0"
     }
+    sourceSets["main"].resources.directories += rootProject.file("third_party").path // Natro's files, unmodified
     lint { disable += setOf("PrivateApi", "DiscouragedPrivateApi", "BlockedPrivateApi", "SoonBlockedPrivateApi", "MissingApplicationIcon") }
 }
-dependencies { testImplementation("junit:junit:4.13.2") }
+dependencies { implementation(project(":engine")); testImplementation("junit:junit:4.13.2") }

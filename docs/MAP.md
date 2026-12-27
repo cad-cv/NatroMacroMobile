@@ -9,7 +9,27 @@
 | `scripts/bss.sh` | push / start / stop / pull / any daemon command, from the PC |
 | `scripts/level3.py` | installs the dashboard app on the emulator and uses it |
 | `viewer/` | dashboard app for the host device: `ViewerActivity` (WebView + setup), `DashboardLink.parse` |
+| `third_party/natro/` | Natro's patterns, paths and license, unmodified (`COMMIT` says which version); packed into the daemon APK |
+| `scripts/natro_fields.py` | extracts Natro's field defaults and sizes into `engine/src/main/resources/fields.txt` |
 | `testtarget/` | fake game, flavors `one` and `two`; `TargetActivity` logs input, `SplashActivity` launches it |
+
+`ahk/src/main/kotlin/bss/ahk/` (plain Kotlin): `Lexer`, `Parser`, `Ast`, `Interpreter`, `Send` (key strings), `Timing` (exact sleeps),
+`Host` (what a script can do), `NatroVars` (Natro's global variables).
+
+`engine/src/main/kotlin/bss/engine/` (plain Kotlin, tested on the PC):
+
+| File | Key names |
+|---|---|
+| `Ports.kt` | `Clock`, `Input`, `Eyes`, `Frame`: what the phone provides |
+| `Speed.kt` | `Speed`, `Buffs`: Natro's movement speed formula |
+| `ScriptHost.kt` | walking by distance, waits out game freezes (`GameStalled`) |
+| `Signs.kt` | `Signs.read`: blue/red action signs; templates in `resources/signs/` |
+| `Hud.kt` | `Hud.visible` (is the game on screen), `Hud.bag` (fill of the pollen bar) |
+| `Fields.kt` | `Field`: defaults, sprinkler walk, camera turns, pattern variables |
+| `Travel.kt` | `gotoCannon`, `findHive`, `respawn`, `claimHive` |
+| `Macro.kt` | `Macro.run`: the whole loop and its recovery; `Session` |
+
+Tests use strips of real screenshots in `engine/src/test/resources/` (cut so that no player names are in them).
 
 `daemon/src/main/kotlin/bss/daemon/`:
 
@@ -20,6 +40,7 @@
 | `Instance.kt` | one clone: `launch`, `startWalk`, `reviveIfDead`, `report`, `close` |
 | `Screen.kt` | virtual display `FLAGS`, `ImageReader`, `savePng` |
 | `Keyboard.kt` | `Keys`, `HidReport`, `Uhid`, `UhidKeyboard` (input A), `InjectKeyboard` (input B) |
+| `MacroRunner.kt` | runs scripts and the macro per instance, `Settings` (`/data/local/tmp/bss/config/<package>.ini`, Natro's names), `NatroFiles` |
 | `Web.kt` | dashboard server: `WebServer`, `readRequest`, `tailscaleAddress`, `Daemon.snapshot`; page in `src/main/resources/web/index.html` |
 | `Mouse.kt` | `move`, `click`, `drag`, `wheel`; touch variants |
 | `Shell.kt` | `Shell` (am, pm, pidof), `Stats` (RAM, temperature), `SentLog`, `sleepUntil` |

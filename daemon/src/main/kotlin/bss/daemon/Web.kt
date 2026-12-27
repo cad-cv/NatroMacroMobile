@@ -157,7 +157,7 @@ class WebServer(private val daemon: Daemon, address: InetAddress) : AutoCloseabl
     private companion object {
         const val MAX_CONNECTIONS = 24
         const val LEASE_NS = 1_000_000_000L
-        val ALLOWED = setOf("walk", "tap", "key", "hold", "click", "drag", "wheel", "release", "restart", "join")
+        val ALLOWED = setOf("walk", "tap", "key", "hold", "click", "drag", "wheel", "release", "restart", "join", "macro")
 
         /** Kept across restarts, so a bookmark keeps working. Delete the file to get a new key. */
         fun loadToken(): String {
@@ -178,7 +178,7 @@ fun Daemon.snapshot(): JSONObject = JSONObject()
     .put("instances", org.json.JSONArray(all().map { i ->
         val h = i.health
         JSONObject().put("id", i.id).put("package", i.pkg).put("display", i.screen.displayId)
-            .put("frames", i.screen.frameCount).put("frameAgeMs", i.screen.frameAgeMs).put("walking", i.walking)
+            .put("frames", i.screen.frameCount).put("frameAgeMs", i.screen.frameAgeMs).put("walking", i.walking).put("macro", i.macro.status)
             .put("keys", org.json.JSONArray(i.keyboard.heldKeys())).put("restarts", i.restarts)
             .put("running", h?.pid != null).put("ramMb", h?.ramMb ?: -1).put("swapMb", h?.swapMb ?: -1)
             .put("warnings", h?.warnings ?: "")
