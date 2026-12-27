@@ -191,7 +191,7 @@ class MacroRunner(private val instance: Instance) {
 
     private fun host(log: (String) -> Unit): ScriptHost {
         lateinit var host: ScriptHost
-        host = ScriptHost(SystemClock, phone, phone, speed(), { Travel(SystemClock, phone, phone, log).gotoCannon(host) }, log, ::buffs)
+        host = ScriptHost(SystemClock, phone, phone, speed(), { Travel(SystemClock, phone, phone, log).gotoCannon(host) }, log, BuffTracker.HOLD_MS, ::buffs)
         return host
     }
 

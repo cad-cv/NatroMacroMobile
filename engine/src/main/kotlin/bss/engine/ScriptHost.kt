@@ -4,10 +4,11 @@ package bss.engine
 import bss.ahk.Host
 
 /**
+ * @param lateMs how long ago a change of [buffs] really happened when it is reported
  * @param buffs current buffs, or null while they cannot be read (then the plain speed is used, Natro's legacy mode)
  */
 class ScriptHost(private val clock: Clock, private val input: Input, private val eyes: Eyes, var speed: Speed,
-                 private val cannon: () -> Unit, private val log: (String) -> Unit, private val buffs: () -> Buffs?) : Host {
+                 private val cannon: () -> Unit, private val log: (String) -> Unit, private val lateMs: Long = 0, private val buffs: () -> Buffs?) : Host {
     private val held = LinkedHashSet<String>()
 
     override fun nanos() = clock.nanos()
@@ -29,14 +30,20 @@ class ScriptHost(private val clock: Clock, private val input: Input, private val
         var done = 0.0
         var t = clock.nanos()
         var v = speedNow(hasteCap)
+        var walked = 0L // ns in this walk
         while (done < target) {
-            if (eyes.ageMs() > STALL_MS) { waitForGame(); t = clock.nanos(); v = speedNow(hasteCap); continue }
+            if (eyes.ageMs() > STALL_MS) {
+                done -= v * minOf(eyes.ageMs() * 1_000_000, walked) / 1e9 // it stood still since the last picture
+                waitForGame(); t = clock.nanos(); v = speedNow(hasteCap); continue
+            }
             // Sleep in short steps, the last one exactly as long as the rest of the way needs.
             val step = minOf(STEP_NS, ((target - done) / v * 1e9).toLong() + 1)
             clock.sleepUntil(t + step)
             val now = clock.nanos()
             val next = speedNow(hasteCap)
             done += (v + next) / 2 * (now - t) / 1e9
+            if (next != v) done += (next - v) * minOf(lateMs * 1_000_000, walked) / 1e9 // the new speed was there before it was seen
+            walked += now - t
             v = next
             t = now
             if (done < target) look()

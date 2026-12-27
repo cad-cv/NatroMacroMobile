@@ -104,5 +104,8 @@ class BuffTracker(private val clock: Clock) {
         return true
     }
 
-    private companion object { const val HOLD_MS = 300; const val ENDING_MS = 3000 }
+    companion object {
+        const val HOLD_MS = 300L
+        private const val ENDING_MS = 3000
+    }
 }

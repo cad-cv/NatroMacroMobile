@@ -10,7 +10,7 @@
 | `ksu/bss_autostart/` | KernelSU module: at boot connects Tailscale, starts the daemon and both macros; `scripts/module.sh` packs it to `out/bss_autostart.zip` |
 | `scripts/level3.py` | installs the dashboard app on the emulator and uses it |
 | `viewer/` | dashboard app for the host device: `ViewerActivity` (WebView + setup), `DashboardLink.parse` |
-| `third_party/natro/` | Natro's patterns, paths and license, unmodified (`COMMIT` says which version), plus the user's `Kettle` and `ActualPineSkirt`; packed into the daemon APK |
+| `third_party/natro/` | Natro's patterns, paths and license, unmodified (`COMMIT` says which version), plus the user's `Kettle` and `ActualPineSkirt` (and `ActualPineSkirtTrim`, ours); packed into the daemon APK |
 | `scripts/natro_planters.py` | extracts Natro's planter tables, nectars and presets into `engine/src/main/resources/planters.txt` and `nectar.txt` |
 | `scripts/letters.py` | cuts letter shapes out of real item names into `engine/src/main/resources/letters.txt` |
 | `scripts/natro_fields.py` | extracts Natro's field defaults and sizes into `engine/src/main/resources/fields.txt` |

@@ -53,9 +53,26 @@ class WalkTest {
         val w = World()
         w.game.frozenFrom = w.clock.now + 1_000_000_000; w.game.frozenTo = w.game.frozenFrom + 2_000_000_000
         w.run("nm_Walk(30, FwdKey)")
-        assertEquals(30.0, w.game.y, 2.3) // up to 300 ms pass before the freeze is noticed
+        assertEquals(30.0, w.game.y, 0.3)
         assertTrue(w.log.single(), "stood still" in w.log.single())
         assertTrue(w.game.held.isEmpty())
+    }
+
+    @Test fun hasteSeenLateDoesNotCostDistance() {
+        val clock = FakeClock()
+        val speed = Speed(35.42)
+        val game = FakeGame(clock, speed)
+        var seen = Buffs()
+        val changes = ArrayList<Pair<Long, Buffs>>()
+        clock.ticks += { if (changes.isNotEmpty() && clock.now - changes[0].first >= 300_000_000) seen = changes.removeAt(0).second }
+        fun haste(n: Int) { game.buffs = Buffs(haste = n); changes += clock.now to game.buffs }
+        val host = ScriptHost(clock, game, game, speed, {}, {}, 300) { seen }
+        haste(10)
+        val start = clock.now
+        clock.ticks += { if (game.buffs.haste == 10 && clock.now - start > 1_500_000_000) haste(0) }
+        clock.sleep(500)
+        Interpreter(host, NatroVars.path(3, 50, "cannon")).run(Parser.parse("nm_Walk(26, BackKey)"))
+        assertEquals(-26.0, game.y, 0.5) // 2.6 tiles short without the correction
     }
 
     @Test fun longFreezeGivesUpAndReleasesKeys() {

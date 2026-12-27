@@ -81,6 +81,7 @@ The same build follows haste to the end of its icon, opens the respawn menu thro
 Runs ActualPineSkirt with the user's settings (120 minutes, Reset). Battery 42 C. All three accounts share the user's new private server. The F4 still has the build before English and ActualPineSkirt.
 The phone's screen timeout was set to never on the user's request (was 60000 ms: `settings put system screen_off_timeout 60000`).
 The bag only counts as full if it looked full for a whole lap (Clone 3 is an alt that should fill as slowly as possible; its capacity drops from 302M to 37M for a moment when it steps off the field or into the corner).
+Clone 3 still left Pine Tree through the back left corner (16 of 222 pictures, 15:51-16:30). New: pattern `ActualPineSkirtTrim` (2 tiles less back, 1 less right), late haste and freezes are taken out of the walked distance. To be installed after its round; measure again.
 Last tests: PC tests and lint green, Level 3 16/16, Level 2 66/70 (only "phone in use" key timing, the same wait as above); one earlier run also failed "mouse 2: drag" by 7 px, not seen again.
 
 **Next step:** the glider's landing in `wf-pinetree.ahk`: film a miss from the cannon to the hive (`/frame`), compare with a good flight; low fps is suspected, not proven.
