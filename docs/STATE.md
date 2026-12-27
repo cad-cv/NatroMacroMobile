@@ -11,7 +11,7 @@ this; they tune the rest themselves). Glue Dispenser is on for clone 1 only. Fiv
 
 **New dashboard (branch `dashboard-ui`, not pushed):** overview, settings tabs, full-screen control; works with the real game.
 
-**On the F4 since 06:34 on 2026-12-27:** this branch with everything below. The user has the **Diamond** sprinkler on both accounts, no Supreme Saturator.
+**On the F4 since 07:46 on 2026-12-27:** this branch with everything below. The user has the **Diamond** sprinkler on both accounts, no Supreme Saturator.
 
 **New that morning:** four Diamond sprinklers (seen in the game: posts on both sides of the character); "Use a public server if the private one fails"
 (`PublicFallback`, on for both; used by clone 2 at 05:17); drift compensation at the field's solid corner (`Field.recenter`, on for both); a due planter
@@ -53,5 +53,8 @@ too long or short; clone 1 missed the blue cannon on 2 of 13 ways home (05:20 an
 It respawns with its pollen and loses about 45 s. The other kind of miss, E at the shop, is blocked now: `Macro.walkHome` looks for the blue cannon's sign
 before E, searches a few steps, else respawns.
 
-**Next step:** see the blue cannon check work on the F4 (no "could not find the blue cannon" on every trip: its template comes from one picture taken while the sign slid
-in, moved down 4 px). Then the glider's landing. Then compare nectar with the picture in a darker session (GOTCHAS).
+**Blue cannon check works on the F4** (07:46 to 08:26): 12 ways home, never "could not find the blue cannon". 2 of 12 still missed the hive after the flight
+("our hive did not show up" 07:59 clone 2, "the hive sign went away" 07:59 clone 1); each respawned with its pollen.
+
+**Next step:** the glider's landing in `wf-pinetree.ahk`: film a miss from the cannon to the hive (`/frame`), compare with a good flight; low fps is suspected, not proven.
+`FieldReturnType` = Reset avoids the walk altogether. Then compare nectar with the picture in a darker session (GOTCHAS).
