@@ -29,6 +29,7 @@
   the clone straight into the link. Rejoining right after leaving can be refused ("file is still saving"); retry after minutes.
 - Limiting Roblox to 30 fps, tried on the F4 on 2026-12-27, measured with `dumpsys SurfaceFlinger --timestats`:
   `cmd game set --fps 30` is accepted but does nothing (`ro.surface_flinger.enable_frame_rate_override=false`); a 30 Hz virtual
-  display only thins out our copy (Roblox still drew 42-45 fps); the Android menu has no such setting. Not tried:
-  `FramerateCap` in Roblox's GlobalBasicSettings_13.xml, because PLAN.md allows screen and input only.
+  display only thins out our copy (Roblox still drew 42-45 fps); the Android menu has no such setting;
+  `FramerateCap` 30 in GlobalBasicSettings_13.xml (user approved this one edit) is kept but ignored, still 46-47 fps. Not tried:
+  `resetprop ro.surface_flinger.enable_frame_rate_override true` plus a restart of Android's UI, so the game limit is obeyed.
 - Android shows a one-time "See and do more" tip over an app that starts in portrait on a landscape display.

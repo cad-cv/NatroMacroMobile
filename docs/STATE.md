@@ -17,7 +17,8 @@ Mouse click and wheel work in Roblox off-screen (menu tab, camera zoom). Not tes
 
 **Dashboard + app (`viewer/`):** Level 2 and Level 3 pass on the emulator. The dashboard runs on the F4 and the user uses the app.
 
-**Next step:** the user wants 30 fps per clone; see GOTCHAS for what failed. Then drag and camera keys in Roblox. Phase 1 must
+**Next step:** the user wants 30 fps per clone; see GOTCHAS for what failed. The F4 still has `FramerateCap` 30 in both
+clones; originals are in `/data/local/tmp/roblox-settings-backup` (restore with the clones closed: -1 was the only difference). Then drag and camera keys in Roblox. Phase 1 must
 not start before Phase 0 passes.
 
 **Not known yet:** pictures of the last 12 minutes of the 30-minute run; longer runs.
