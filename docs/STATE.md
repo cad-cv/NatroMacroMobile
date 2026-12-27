@@ -80,6 +80,7 @@ X7 its daemon must be started again over adb: `SERIAL=<address:port> scripts/bss
 The same build follows haste to the end of its icon, opens the respawn menu through the logo, and taps the settings tab again if the first tap was lost (happened on two joins).
 Runs ActualPineSkirt with the user's settings (120 minutes, Reset). Battery 42 C. All three accounts share the user's new private server. The F4 still has the build before English and ActualPineSkirt.
 The phone's screen timeout was set to never on the user's request (was 60000 ms: `settings put system screen_off_timeout 60000`).
+The bag only counts as full if it looked full for a whole lap (Clone 3 is an alt that should fill as slowly as possible; its capacity drops from 302M to 37M for a moment when it steps off the field or into the corner).
 Last tests: PC tests and lint green, Level 3 16/16, Level 2 66/70 (only "phone in use" key timing, the same wait as above); one earlier run also failed "mouse 2: drag" by 7 px, not seen again.
 
 **Next step:** the glider's landing in `wf-pinetree.ahk`: film a miss from the cannon to the hive (`/frame`), compare with a good flight; low fps is suspected, not proven.

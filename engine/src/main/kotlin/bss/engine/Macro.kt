@@ -201,8 +201,14 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         tool(true, byTouch)
         try {
             while (clock.ms() < end) {
+                var low = 1.0 // the emptiest the bag looked during this lap
                 try {
-                    if (gardener.looksFor(field.name)) host.watch = { if (eyes.frame()?.let(Signs::prompt) == true) throw Passing() }
+                    val planter = gardener.looksFor(field.name)
+                    var looked = clock.ms()
+                    host.watch = {
+                        if (planter && eyes.frame()?.let(Signs::prompt) == true) throw Passing()
+                        if (clock.ms() - looked >= 1000) { looked = clock.ms(); eyes.frame()?.takeIf(Hud::visible)?.let { low = minOf(low, Hud.bag(it)) } }
+                    }
                     run(pattern, field.patternVars())
                 } catch (_: Passing) {
                     host.watch = null
@@ -217,7 +223,8 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
                 if (recenter != null && clock.ms() - centred > CENTRE_MS) { run(recenter); centred = clock.ms() }
                 val f = eyes.clearFrame(clock)?.takeIf(Hud::visible) ?: throw Lost("the game is not on screen")
                 val bag = Hud.bag(f)
-                if (bag * 100 >= field.percent - 2) return "the bag is ${(bag * 100).toInt()}% full"
+                // A boost to the capacity can drop out for a moment, and a third of a bag looks full then.
+                if (minOf(bag, low) * 100 >= field.percent - 2) return "the bag is ${(bag * 100).toInt()}% full"
                 // Any change counts: bees that turn pollen into honey on the spot can keep the bag from filling.
                 if (kotlin.math.abs(bag - seen) > 0.004) { seen = bag; lastChange = clock.ms() }
                 if (clock.ms() - lastChange > NO_CHANGE_MS) throw Lost("no pollen for ${NO_CHANGE_MS / 60_000} minutes")

@@ -135,6 +135,7 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
     override fun hold(x: Int, y: Int, down: Boolean) { holding = down }
     var classic = false // the menu shows the camera setting, on Classic
     private val cameraRow by lazy { javax.imageio.ImageIO.read(javaClass.getResource("/camera/classic-english.png")) }
+    var dips = false // the capacity drops for 3 of every 5 seconds in the field, and the bag looks full
     var stick = false
     var walkedByTouch = false
     override fun stick(on: Boolean) { check(!on || holding); stick = on }
@@ -153,7 +154,7 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
         if (place == Place.HOME || menu || clock.now < visibleAt) return Frame(960, 540, px, clock.now)
         if (garden.paint(px)) return Frame(960, 540, px, clock.now)
         for (x in 475..532) for (y in 33..60) px[y * 960 + x] = 0xFFF0F0F0.toInt()
-        for (x in 533..717) for (y in 33..57) px[y * 960 + x] = if (x - 533 < bag * 185) 0xFF41FF86.toInt() else 0xFF6E6E6E.toInt()
+        for (x in 533..717) for (y in 33..57) px[y * 960 + x] = if (x - 533 < (if (place == Place.FIELD && dips && clock.now / 1_000_000_000 % 5 < 3) 1.0 else bag) * 185) 0xFF41FF86.toInt() else 0xFF6E6E6E.toInt()
         if (clock.now - slotAt < 1_000_000_000) for (x in 285..300) for (y in 476..488) px[y * 960 + x] = -1
         val sign = when {
             place == Place.CANNON -> Sign.RED_CANNON

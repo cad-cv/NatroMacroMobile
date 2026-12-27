@@ -233,6 +233,14 @@ class MacroTest {
         assertEquals("${game.statuses}", 0, game.statuses.count { "problem" in it })
     }
 
+    @Test fun staysWhenTheBagOnlyLooksFull() {
+        play(15)
+        val calm = game.honey
+        val other = FakeBeeSwarm(FakeClock(20_000_000)).also { it.dips = true }
+        play(15, other)
+        assertTrue("$calm rounds, with dips ${other.honey}: ${other.statuses}", other.honey in calm - 1..calm)
+    }
+
     @Test fun respawnsIfEscIsIgnored() {
         game.hideCannon = 1
         game.deafToEsc = true

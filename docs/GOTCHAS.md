@@ -94,3 +94,4 @@
   waits; repeats of the old key go on, so the character walks on. Touches do not wait. Proof: `dumpsys dropbox --print system_server_pre_watchdog`, and `MiuiInputKeyEventLog` lines 5.0 s apart. No trouble on the F4, whose screen nobody uses.
 - `/proc/uptime` counts sleep, `sent.log` does not; use `mLastWakeTime` in `dumpsys power` to line up a film with the keys.
 - The haste icon loses its last white about 2 s before it ends; reading 0 there made the walk far too long. Its grey figure alone looks like rock, so it only counts right after a clear icon.
+- The bag can look full at a third: a capacity boost (x8 on the X7's account) ends the moment the character is off the field, and the one look per lap sent it home after 6 minutes. `Macro.gather` takes the emptiest look of the lap.
