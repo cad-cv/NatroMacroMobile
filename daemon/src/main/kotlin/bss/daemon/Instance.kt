@@ -1,0 +1,109 @@
+// One clone: its display, keyboard, mouse and walk loop. Instances share nothing but the log.
+package bss.daemon
+
+import java.io.File
+
+class Instance(val id: Int, val pkg: String, opts: Options, sent: SentLog) : AutoCloseable {
+    private val component = Shell.launcherActivity(pkg)
+    val screen = Screen(id, opts.width, opts.height, opts.dpi)
+    val keyboard: Keyboard = try {
+        if (opts.inject) InjectKeyboard(sent, id, screen.displayId)
+        else UhidKeyboard(sent, id, screen.displayId, screen.uniqueId)
+    } catch (e: Exception) {
+        screen.close()
+        throw e
+    }
+    val mouse = Mouse(sent, id, screen.displayId)
+    private var walker: Thread? = null
+    @Volatile var restarts = 0
+        private set
+    @Volatile private var launched = false
+    private var reportedFrames = 0L
+    private var reportedAt = System.nanoTime()
+
+    /** Stops a running copy first: an existing task could otherwise stay on the phone's own screen. */
+    fun launch() {
+        Shell.forceStop(pkg)
+        Shell.launch(component, screen.displayId)
+        launched = true
+    }
+
+    fun join(link: String) = Shell.openLink(pkg, screen.displayId, link)
+
+    @Synchronized fun startWalk(keys: List<String>, holdMs: Long, startNs: Long) {
+        stopWalk()
+        walker = Thread({
+            var t = startNs
+            try {
+                while (true) for (k in keys) {
+                    sleepUntil(t)
+                    keyboard.set(k, true)
+                    t += holdMs * 1_000_000
+                    sleepUntil(t)
+                    keyboard.set(k, false)
+                    t += GAP_MS * 1_000_000
+                }
+            } catch (_: InterruptedException) {
+            } catch (e: Exception) {
+                say("[$id] ERROR walk stopped: $e")
+            } finally {
+                keys.forEach { keyboard.set(it, false) }
+            }
+        }, "walk-$id").apply { priority = Thread.MAX_PRIORITY; start() }
+    }
+
+    @Synchronized fun stopWalk() {
+        walker?.run { interrupt(); join() }
+        walker = null
+    }
+
+    fun tap(key: String, ms: Long) {
+        keyboard.set(key, true)
+        try { Thread.sleep(ms) } finally { keyboard.set(key, false) }
+    }
+
+    /** Relaunches a clone whose process is gone. Returns true if it had died. */
+    fun reviveIfDead(): Boolean {
+        if (!launched || Shell.pid(pkg) != null) return false
+        restarts++
+        say("[$id] ERROR $pkg died; restarting it (restart $restarts)")
+        keyboard.releaseAll()
+        launch()
+        return true
+    }
+
+    /** One log line; fps is the average since the previous call. */
+    @Synchronized fun report(): String {
+        val now = System.nanoTime()
+        val frames = screen.frameCount
+        val fps = (frames - reportedFrames) * 1e9 / (now - reportedAt)
+        reportedFrames = frames
+        reportedAt = now
+        val pid = Shell.pid(pkg)
+        val on = Shell.taskDisplay(pkg)
+        val warn = buildString {
+            if (pid != null && on != screen.displayId) append(" WARN:app-is-on-display-$on")
+            if (screen.rotation != 0) append(" WARN:rotated-so-clicks-will-miss")
+            if (screen.frameAgeMs > 3000) append(" WARN:frozen")
+        }
+        return "[$id] fps=%.1f frameAgeMs=%d ramMb=%d swapMb=%d pid=%s display=%d rot=%d restarts=%d keys=%s%s".format(
+            java.util.Locale.US, fps, screen.frameAgeMs, pid?.let(Stats::rssMb) ?: -1, pid?.let(Stats::swapMb) ?: -1,
+            pid ?: "-", screen.displayId, screen.rotation, restarts, keyboard.heldKeys().joinToString("+").ifEmpty { "-" }, warn)
+    }
+
+    fun shot(dir: File, name: String): File? =
+        File(dir, "$id-$name.png").takeIf { screen.savePng(it) }
+
+    /** Keys go up first, while the app can still see it. */
+    override fun close() {
+        launched = false
+        runCatching { stopWalk() }
+        runCatching { keyboard.releaseAll() }
+        Thread.sleep(100)
+        Shell.forceStop(pkg)
+        keyboard.close()
+        screen.close()
+    }
+
+    private companion object { const val GAP_MS = 50L } // over one frame at 30 fps
+}

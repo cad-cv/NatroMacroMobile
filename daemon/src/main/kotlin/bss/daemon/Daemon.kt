@@ -1,0 +1,136 @@
+// The running session: starts both instances, serves commands on a local socket,
+// and every 10 s saves PNGs and logs fps, RAM and temperature.
+package bss.daemon
+
+import android.net.LocalServerSocket
+import android.net.LocalSocket
+import android.os.PowerManager
+import android.view.MotionEvent
+import java.io.File
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
+
+const val SOCKET = "bssd"
+
+class Daemon(private val opts: Options) {
+    private val dir = File(opts.out).apply { deleteRecursively(); mkdirs() }
+    private val shots = File(dir, "shots").apply { mkdirs() }
+    private val stats = File(dir, "stats.log").bufferedWriter()
+    private val sent = SentLog(File(dir, "sent.log"))
+    private val instances = ArrayList<Instance>()
+    private val stop = CountDownLatch(1)
+
+    @Suppress("DEPRECATION") // a screen lock is the only one that keeps the display on
+    private val wakeLock = (FakeContext.getSystemService(PowerManager::class.java))
+        .newWakeLock(PowerManager.SCREEN_DIM_WAKE_LOCK, "bss:phase0")
+
+    fun run() {
+        val server = LocalServerSocket(SOCKET) // fails if a daemon is already running
+        try {
+            wakeLock.acquire()
+            opts.packages.forEachIndexed { i, pkg -> instances += Instance(i + 1, pkg, opts, sent) }
+            instances.forEach { say("[${it.id}] ${it.pkg} display=${it.screen.displayId} input=${if (opts.inject) "inject" else "uhid"}") }
+            thread(isDaemon = true, name = "server") { while (true) serveAsync(server.accept()) }
+            launchAll()
+            if (stop.count > 0) monitor()
+        } finally {
+            say("stopping")
+            instances.map { thread { runCatching { it.close() }.onFailure { e -> say("ERROR while closing: $e") } } }.forEach { it.join() }
+            if (wakeLock.isHeld) wakeLock.release()
+            server.close()
+            sent.close()
+            stats.close()
+            say("stopped")
+        }
+    }
+
+    private fun launchAll() {
+        instances.forEachIndexed { i, inst ->
+            if (i > 0 && stop.await(opts.staggerSec, TimeUnit.SECONDS)) return
+            inst.launch()
+            say("[${inst.id}] launched")
+        }
+        if (opts.walk) { stop.await(2, TimeUnit.SECONDS); walk(true) }
+        say("ready")
+    }
+
+    private fun monitor() {
+        val end = if (opts.minutes > 0) System.nanoTime() + opts.minutes * 60_000_000_000 else Long.MAX_VALUE
+        thread(isDaemon = true, name = "watchdog") {
+            while (!stop.await(1, TimeUnit.SECONDS)) instances.forEach { i ->
+                runCatching { i.reviveIfDead() }.onFailure { say("[${i.id}] ERROR restart failed: ${it.message}") }
+            }
+        }
+        while (!stop.await(PERIOD_SEC, TimeUnit.SECONDS)) {
+            runCatching { tick() }.onFailure { say("ERROR while logging: $it") }
+            if (System.nanoTime() > end) { say("time limit reached"); return }
+        }
+    }
+
+    private fun tick() {
+        val stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("HHmmss"))
+        for (i in instances) if (i.shot(shots, stamp) == null) say("[${i.id}] WARN no frame to save yet")
+        for (l in report()) { say(l); stats.write("$stamp $l\n") }
+        stats.flush()
+    }
+
+    private fun report() = instances.map { it.report() } +
+        "[sys] ramFreeMb=${Stats.availableMb()} swapFreeMb=${Stats.swapFreeMb()} ${Stats.temperatures()}"
+
+    /** Both walkers get the same start time, so the instances move simultaneously. */
+    private fun walk(on: Boolean) {
+        val start = System.nanoTime() + 100_000_000
+        instances.forEach { if (on) it.startWalk(WALK[it.id - 1], opts.holdMs, start) else it.stopWalk() }
+    }
+
+    private fun serveAsync(s: LocalSocket) = thread(isDaemon = true) {
+        s.use {
+            if (s.peerCredentials.uid !in setOf(0, SHELL_UID)) return@thread // other apps must not send input
+            val out = s.outputStream.bufferedWriter()
+            runCatching {
+                s.inputStream.bufferedReader().forEachLine { line ->
+                    val reply = runCatching { command(line.trim().split(Regex("\\s+"))) }
+                        .fold({ (it + "\nOK").trim() }, { "ERR ${it.message ?: it}" })
+                    out.write(reply + "\n"); out.flush()
+                }
+            }
+        }
+    }
+
+    private fun command(a: List<String>): String {
+        fun arg(i: Int, what: String) = a.getOrNull(i) ?: error("missing $what; $USAGE")
+        fun inst() = arg(1, "instance number").toIntOrNull()?.let { instances.getOrNull(it - 1) } ?: error("no instance '${a[1]}'")
+        fun num(i: Int, what: String) = arg(i, what).toFloatOrNull() ?: error("$what must be a number")
+        fun ms(i: Int, default: Long) = a.getOrNull(i)?.toLongOrNull()?.coerceIn(0, 60_000) ?: default
+        val touch = a.last() == "touch"
+        when (a[0]) {
+            "status" -> return report().joinToString("\n")
+            "stop" -> stop.countDown()
+            "walk" -> walk(when (arg(1, "on|off")) { "on" -> true; "off" -> false; else -> error("walk on|off") })
+            "key" -> {
+                val down = when (arg(3, "down|up")) { "down" -> true; "up" -> false; else -> error("key <id> <key> down|up") }
+                inst().keyboard.set(Keys.canonical(arg(2, "key")), down)
+            }
+            "tap" -> inst().tap(Keys.canonical(arg(2, "key")), ms(3, 40))
+            "release" -> { walk(false); instances.forEach { it.keyboard.releaseAll() } }
+            "move" -> inst().mouse.move(num(2, "x"), num(3, "y"))
+            "click" -> inst().mouse.click(num(2, "x"), num(3, "y"),
+                if ("right" in a) MotionEvent.BUTTON_SECONDARY else MotionEvent.BUTTON_PRIMARY, 40, touch)
+            "drag" -> inst().mouse.drag(num(2, "x1"), num(3, "y1"), num(4, "x2"), num(5, "y2"), ms(6, 500), touch)
+            "wheel" -> inst().mouse.wheel(num(2, "x"), num(3, "y"), num(4, "notches").toInt().coerceIn(-50, 50))
+            "join" -> inst().join(arg(2, "link"))
+            "restart" -> inst().launch()
+            "shot" -> return (inst().shot(shots, "manual-${System.currentTimeMillis()}") ?: error("no frame yet")).path
+            else -> error("unknown command '${a[0]}'; $USAGE")
+        }
+        return ""
+    }
+
+    companion object {
+        private const val PERIOD_SEC = 10L
+        private val WALK = listOf(listOf("W", "S"), listOf("A", "D"))
+    }
+}

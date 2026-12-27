@@ -1,0 +1,16 @@
+# Gotchas
+
+- **Keys arrive up to 5 s late with two displays.** `PhoneWindowManager` moves the display a key targets to the top and
+  waits for animations (5 s limit) first. Two displays swap places on every key. Logcat: "Attempting to move non-focused
+  display N to top because a key is targeting it". Fix: display flag `1 << 16`. Median went from 83-130 ms to 1 ms.
+- Side effect of that flag: `mFocusedApp` is null on the display and apps' rotation requests are ignored. The display
+  stays 960x540 landscape; a portrait app is drawn in a strip in the middle.
+- An app that is still starting handles its first keys 20-180 ms late, with UHID and injection alike.
+- A mouse followed by a touch gives the app an extra `HOVER_EXIT`. Normal.
+- `adb shell "cd x && cmd &"` hangs: the backgrounded subshell keeps the pipe open. Use `cd x; cmd > log 2>&1 < /dev/null &`.
+- A test app that draws on its UI thread delays its own input by a frame or two. The test target renders on its own thread.
+- [untested] From Termux, `su 2000` may lack the `uhid` group (3011) that `adb shell` has, so `/dev/uhid` would be refused.
+- After `kill -9` the port association stays in the input service until reboot. Harmless: the port name contains the pid.
+- Power button while walking: the next UHID key wakes the phone (`WAKE_REASON_WAKE_KEY`) and that key press is swallowed.
+  App surfaces can be torn down too. On the emulator this once crashed both test apps in its GL driver (`libEGL_emulation`).
+- Never run Level 2 while a build or another test loads the same machine; it shows up as late keys on the emulator.

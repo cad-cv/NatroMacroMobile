@@ -1,0 +1,89 @@
+// Entry point for app_process: "start" runs the daemon, anything else is sent to the running daemon.
+package bss.daemon
+
+import android.net.LocalSocket
+import android.net.LocalSocketAddress
+import android.os.Looper
+import android.os.Process
+import kotlin.system.exitProcess
+
+const val USAGE = """commands:
+  start <package1> <package2> [--no-walk] [--inject] [--hold-ms 2000] [--stagger 30] [--minutes 0]
+        [--width 960] [--height 540] [--dpi 220] [--out /data/local/tmp/bss/out]
+  status | walk on|off | release | stop
+  tap <id> <key> [ms] | key <id> <key> down|up
+  move <id> <x> <y> | click <id> <x> <y> [right] [touch]
+  drag <id> <x1> <y1> <x2> <y2> [ms] [touch] | wheel <id> <x> <y> <notches>
+  join <id> <link> | restart <id> | shot <id>"""
+
+class Options(args: List<String>) {
+    val packages: List<String>
+    var walk = true; private set
+    var inject = false; private set
+    var holdMs = 2000L; private set
+    var staggerSec = 30L; private set
+    var minutes = 0L; private set // 0 = until stopped
+    var width = 960; private set
+    var height = 540; private set
+    var dpi = 220; private set
+    var out = "/data/local/tmp/bss/out"; private set
+
+    init {
+        val names = ArrayList<String>()
+        val it = args.iterator()
+        fun value(o: String) = if (it.hasNext()) it.next() else throw IllegalArgumentException("$o needs a value")
+        fun number(o: String, range: LongRange) = value(o).toLongOrNull()?.takeIf { n -> n in range }
+            ?: throw IllegalArgumentException("$o must be a number in $range")
+        while (it.hasNext()) when (val a = it.next()) {
+            "--no-walk" -> walk = false
+            "--inject" -> inject = true
+            "--hold-ms" -> holdMs = number(a, 1L..600_000L)
+            "--stagger" -> staggerSec = number(a, 0L..600L)
+            "--minutes" -> minutes = number(a, 0L..100_000L)
+            "--width" -> width = number(a, 100L..4000L).toInt()
+            "--height" -> height = number(a, 100L..4000L).toInt()
+            "--dpi" -> dpi = number(a, 72L..800L).toInt()
+            "--out" -> out = value(a)
+            else -> { require(!a.startsWith("--")) { "unknown option $a" }; names += a }
+        }
+        require(names.size == 2) { "start needs exactly two package names" }
+        require(names[0] != names[1]) { "the two package names must be different" }
+        // The folder is wiped at start, so keep it somewhere harmless.
+        require(Regex("/data/local/tmp/bss/[\\w-]+").matches(out)) { "--out must be a folder directly in /data/local/tmp/bss" }
+        packages = names
+    }
+}
+
+fun main(args: Array<String>) {
+    val code = try {
+        if (args.isEmpty()) { println(USAGE); 2 } else if (args[0] == "start") start(args.drop(1)) else send(args.joinToString(" "))
+    } catch (e: IllegalArgumentException) {
+        System.err.println("ERR ${e.message}\n$USAGE"); 2
+    } catch (e: Throwable) {
+        e.printStackTrace(); 1
+    }
+    System.out.flush()
+    exitProcess(code)
+}
+
+private fun start(args: List<String>): Int {
+    val opts = Options(args)
+    opts.packages.forEach(Shell::checkPackage)
+    check(Process.myUid() == SHELL_UID) { "run this as uid 2000 (shell), not uid ${Process.myUid()}" }
+    @Suppress("DEPRECATION") Looper.prepareMainLooper()
+    prepareProcess()
+    Daemon(opts).run()
+    return 0
+}
+
+private fun send(line: String): Int {
+    val s = LocalSocket()
+    try { s.connect(LocalSocketAddress(SOCKET)) } catch (_: java.io.IOException) {
+        System.err.println("ERR the daemon is not running"); return 1
+    }
+    s.outputStream.write("$line\n".toByteArray())
+    s.shutdownOutput()
+    val reply = s.inputStream.bufferedReader().readLines()
+    reply.forEach(::println)
+    return if (reply.lastOrNull() == "OK") 0 else 1
+}

@@ -1,0 +1,84 @@
+// One off-screen display rendering into an ImageReader: frame counting and PNG snapshots.
+package bss.daemon
+
+import android.graphics.Bitmap
+import android.graphics.PixelFormat
+import android.hardware.HardwareBuffer
+import android.hardware.display.DisplayManager
+import android.media.Image
+import android.media.ImageReader
+import android.os.Handler
+import android.os.HandlerThread
+import java.io.File
+import java.util.concurrent.atomic.AtomicLong
+
+class Screen(id: Int, private val width: Int, private val height: Int, dpi: Int) : AutoCloseable {
+    private val thread = HandlerThread("capture-$id").apply { start() }
+    private val reader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 3,
+        HardwareBuffer.USAGE_CPU_READ_OFTEN or HardwareBuffer.USAGE_GPU_COLOR_OUTPUT)
+    private val lock = Any()
+    private var latest: Image? = null // kept open so a snapshot works even when the app stops drawing
+    private val frames = AtomicLong()
+    @Volatile private var lastFrameNs = System.nanoTime()
+
+    private val display = run {
+        reader.setOnImageAvailableListener({ r ->
+            synchronized(lock) {
+                val next = r.acquireLatestImage() ?: return@synchronized
+                latest?.close()
+                latest = next
+            }
+            frames.incrementAndGet()
+            lastFrameNs = System.nanoTime()
+        }, Handler(thread.looper))
+        Hidden.createDisplay("bss-$id", width, height, dpi, reader.surface, FLAGS)
+    }
+
+    val displayId = display.display.displayId
+    val uniqueId = Hidden.uniqueId(display.display)
+    val rotation get() = display.display.rotation
+    val frameCount get() = frames.get()
+    val frameAgeMs get() = (System.nanoTime() - lastFrameNs) / 1_000_000
+
+    /** Saves the latest frame; its pixels match mouse coordinates. False if nothing was drawn yet. */
+    fun savePng(file: File): Boolean {
+        val padded = synchronized(lock) {
+            val plane = (latest ?: return false).planes[0]
+            val stride = plane.rowStride / plane.pixelStride
+            Bitmap.createBitmap(stride, height, Bitmap.Config.ARGB_8888)
+                .apply { copyPixelsFromBuffer(plane.buffer.rewind()) }
+        }
+        val image = Bitmap.createBitmap(padded, 0, 0, width, height)
+        val tmp = File(file.path + ".tmp")
+        tmp.outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        return tmp.renameTo(file)
+    }
+
+    override fun close() {
+        display.release()
+        thread.quitSafely()
+        thread.join(1000)
+        synchronized(lock) { latest?.close(); latest = null }
+        reader.close()
+    }
+
+    private companion object {
+        // The set scrcpy uses on Android 14+, plus STEAL_TOP_FOCUS_DISABLED. The names are hidden in the SDK.
+        const val FLAGS = DisplayManager.VIRTUAL_DISPLAY_FLAG_PUBLIC or
+            DisplayManager.VIRTUAL_DISPLAY_FLAG_PRESENTATION or
+            DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY or
+            (1 shl 6) or // SUPPORTS_TOUCH
+            (1 shl 7) or // ROTATES_WITH_CONTENT
+            (1 shl 8) or // DESTROY_CONTENT_ON_REMOVAL: the game must not jump to the phone screen on exit
+            (1 shl 10) or // TRUSTED
+            (1 shl 11) or // OWN_DISPLAY_GROUP
+            (1 shl 12) or // ALWAYS_UNLOCKED
+            (1 shl 13) or // TOUCH_FEEDBACK_DISABLED
+            (1 shl 14) or // OWN_FOCUS: each display keeps its own focused window
+            (1 shl 15) or // DEVICE_DISPLAY_GROUP
+            // Without this, every key makes the two displays fight over which one is "top", and the system
+            // waits for animations (up to 5 s) before delivering it. It also makes the display ignore apps'
+            // rotation requests, so it stays landscape. See docs/GOTCHAS.md.
+            (1 shl 16) // STEAL_TOP_FOCUS_DISABLED
+    }
+}

@@ -1,0 +1,37 @@
+// PC tests for the byte layouts the kernel expects and for option checks.
+package bss.daemon
+
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Test
+
+class HidTest {
+    private fun report(vararg keys: String) = HidReport.of(keys.map { Keys.hid(Keys.canonical(it)) }).map { it.toInt() and 0xFF }
+
+    @Test fun reports() {
+        assertEquals(listOf(0, 0, 0x1A, 0, 0, 0, 0, 0), report("w"))
+        assertEquals(listOf(2, 0, 0x04, 0x07, 0, 0, 0, 0), report("a", "SHIFT", "d"))
+        assertEquals(listOf(0, 0, 0x36, 0x37, 0, 0, 0, 0), report(",", "."))
+        assertEquals(List(8) { 0 }, report())
+        assertThrows(IllegalArgumentException::class.java) { report("1", "2", "3", "4", "5", "6", "7") }
+        assertThrows(IllegalArgumentException::class.java) { Keys.canonical("nope") }
+    }
+
+    @Test fun uhidCreate2() {
+        val e = Uhid.create2("kbd", "port:1", byteArrayOf(9, 8, 7))
+        assertEquals(283, e.size)
+        assertEquals("kbd", String(e, 4, 3))
+        assertEquals("port:1", String(e, 132, 6))
+        assertArrayEquals(byteArrayOf(3, 0, 6, 0), e.copyOfRange(260, 264)) // little endian: size, bus
+        assertArrayEquals(byteArrayOf(9, 8, 7), e.copyOfRange(280, 283))
+    }
+
+    @Test fun options() {
+        val o = Options("a.one a.two --hold-ms 500 --inject --no-walk".split(" "))
+        assertEquals(listOf("a.one", "a.two"), o.packages)
+        assertEquals(500, o.holdMs)
+        for (bad in listOf("a.one", "a.one a.one", "a.one a.two --nope", "a.one a.two --out /sdcard", "a.one a.two --dpi x"))
+            assertThrows(bad, IllegalArgumentException::class.java) { Options(bad.split(" ")) }
+    }
+}

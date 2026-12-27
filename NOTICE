@@ -1,0 +1,6 @@
+BSS macro, licensed GPL-3 (see LICENSE).
+
+daemon/src/main/kotlin/bss/daemon/Android.kt, Screen.kt, Keyboard.kt and Mouse.kt are derived from
+scrcpy (https://github.com/Genymobile/scrcpy), Copyright (C) 2018 Genymobile and
+Copyright (C) 2018-2026 Romain Vimont, licensed under the Apache License 2.0
+(http://www.apache.org/licenses/LICENSE-2.0). They were rewritten in Kotlin and reduced.
