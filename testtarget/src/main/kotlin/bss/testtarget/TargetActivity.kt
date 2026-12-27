@@ -17,6 +17,7 @@ import android.view.SurfaceHolder
 import android.view.SurfaceView
 import java.io.File
 import java.io.FileWriter
+import java.util.concurrent.Executors
 
 class SplashActivity : Activity() {
     override fun onResume() {
@@ -30,6 +31,7 @@ class SplashActivity : Activity() {
 
 class TargetActivity : Activity() {
     private lateinit var log: FileWriter
+    private val writer = Executors.newSingleThreadExecutor()
     private lateinit var view: TargetView
     private val held = sortedSetOf<String>()
 
@@ -56,9 +58,10 @@ class TargetActivity : Activity() {
     override fun onResume() { super.onResume(); line("STATE resume") }
     override fun onStop() { super.onStop(); line("STATE stop") }
 
+    /** Takes the time now but writes later, so slow storage never delays the next event. */
     private fun line(s: String) {
-        log.write("${System.nanoTime()} $s\n")
-        log.flush()
+        val text = "${System.nanoTime()} $s\n"
+        writer.execute { log.write(text); log.flush() }
     }
 
     override fun onWindowFocusChanged(focus: Boolean) = line("FOCUS ${if (focus) 1 else 0} disp=${display.displayId}")
@@ -68,7 +71,7 @@ class TargetActivity : Activity() {
         val down = e.action == KeyEvent.ACTION_DOWN
         if (down) held += key else held -= key
         view.keys = held.joinToString(" ")
-        line("KEY $key ${if (down) "down" else "up"} repeat=${e.repeatCount} canceled=${if (e.isCanceled) 1 else 0} " +
+        line("KEY $key ${if (down) "down" else "up"} repeat=${e.repeatCount} et=${e.eventTime} canceled=${if (e.isCanceled) 1 else 0} " +
             "dev=${e.device?.name?.replace(' ', '_')} src=${e.source.toString(16)} disp=${display.displayId}")
         return true
     }

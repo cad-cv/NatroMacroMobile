@@ -14,26 +14,34 @@ ADB=(adb ${SERIAL:+-s "$SERIAL"})
 RUN="CLASSPATH=$DIR/bssd.apk app_process / bss.daemon.MainKt"
 quote() { printf "%q " "$@"; } # keeps links with & and ? intact in the phone's shell
 
+# Runs a command on the phone as uid 2000. Some ROMs give a root adb shell; plain "su 2000" would then lack
+# the uhid group, so pass the groups a normal adb shell has.
+GROUPS_ARG="-g 2000 $(printf -- '-G %s ' 1004 1007 1011 1015 1028 1078 1079 3001 3002 3003 3006 3009 3011)"
+as_shell() {
+  if [ "$("${ADB[@]}" shell id -u)" = 0 ]; then "${ADB[@]}" shell "su $GROUPS_ARG 2000 -c $(quote "$1")"
+  else "${ADB[@]}" shell "$1"; fi
+}
+
 case "${1:-help}" in
   help|-h|--help) sed -n '2,9s/^# \{0,1\}//p' "$0" ;;
   push)
-    "${ADB[@]}" shell mkdir -p $DIR
+    as_shell "mkdir -p $DIR"
     "${ADB[@]}" push daemon/build/outputs/apk/debug/daemon-debug.apk $DIR/bssd.apk ;;
   start)
-    if "${ADB[@]}" shell "pgrep -f 'bss.daemon.Main[K]t start'" >/dev/null; then
+    if as_shell "pgrep -f 'bss.daemon.Main[K]t start'" >/dev/null; then
       echo "already running; use: $0 stop" >&2; exit 1
     fi
-    "${ADB[@]}" shell "cd $DIR; $(quote env CLASSPATH=$DIR/bssd.apk setsid nohup app_process / bss.daemon.MainKt "$@") > daemon.log 2>&1 < /dev/null &"
+    as_shell "cd $DIR; $(quote env CLASSPATH=$DIR/bssd.apk setsid nohup app_process / bss.daemon.MainKt "$@") > daemon.log 2>&1 < /dev/null &"
     sleep 3
-    "${ADB[@]}" shell "cat $DIR/daemon.log" ;;
-  log) "${ADB[@]}" shell "tail -n 40 -f $DIR/daemon.log" ;;
+    as_shell "cat $DIR/daemon.log" ;;
+  log) as_shell "tail -n 40 -f $DIR/daemon.log" ;;
   pull)
     out=${2:-out}; mkdir -p "$out"
     "${ADB[@]}" pull $DIR/out/. "$out/"; "${ADB[@]}" pull $DIR/daemon.log "$out/" ;;
   stop)
-    "${ADB[@]}" shell "$RUN stop"
-    "${ADB[@]}" shell "for i in \$(seq 50); do pgrep -f 'bss.daemon.Main[K]t start' >/dev/null || exit 0; sleep 0.2; done
+    as_shell "$RUN stop"
+    as_shell "for i in \$(seq 50); do pgrep -f 'bss.daemon.Main[K]t start' >/dev/null || exit 0; sleep 0.2; done
       echo 'still running; use: scripts/bss.sh kill'; exit 1" ;;
-  kill) "${ADB[@]}" shell "pkill -9 -f 'bss.daemon.Main[K]t start'" ;;
-  *) "${ADB[@]}" shell "$RUN $(quote "$@")" ;;
+  kill) as_shell "pkill -9 -f 'bss.daemon.Main[K]t start'" ;;
+  *) as_shell "$RUN $(quote "$@")" ;;
 esac

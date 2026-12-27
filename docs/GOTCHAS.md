@@ -9,8 +9,14 @@
 - A mouse followed by a touch gives the app an extra `HOVER_EXIT`. Normal.
 - `adb shell "cd x && cmd &"` hangs: the backgrounded subshell keeps the pipe open. Use `cd x; cmd > log 2>&1 < /dev/null &`.
 - A test app that draws on its UI thread delays its own input by a frame or two. The test target renders on its own thread.
-- [untested] From Termux, `su 2000` may lack the `uhid` group (3011) that `adb shell` has, so `/dev/uhid` would be refused.
+- Plain `su 2000` lacks the `uhid` group (3011), so `/dev/uhid` is refused. Seen on the F4, whose ROM gives a **root** adb
+  shell. `bss.sh` and `level2.py` detect that and use `su -g 2000 -G ... 2000`.
 - After `kill -9` the port association stays in the input service until reboot. Harmless: the port name contains the pid.
 - Power button while walking: the next UHID key wakes the phone (`WAKE_REASON_WAKE_KEY`) and that key press is swallowed.
   App surfaces can be torn down too. On the emulator this once crashed both test apps in its GL driver (`libEGL_emulation`).
 - Never run Level 2 while a build or another test loads the same machine; it shows up as late keys on the emulator.
+- **F4: keys 20-70 ms late every 4.04 s, both copies at once.** Cause: the MunchBoost module runs `dumpsys window` every
+  4 s; that holds the window manager while `interceptKeyBeforeQueueing` waits for it. Found with a perfetto trace. Any tool
+  that polls `dumpsys window` or `dumpsys activity` does this, so the daemon must not poll them often either.
+- The F4 has other BSS scripts (`bss_boot`, `bss_heartbeat` modules, `/sdcard/bss.py`). They restart Roblox and would fight
+  the daemon. Not running on 2026-12-27, but a reboot may start them: check with `ps -A -o ARGS | grep bss`.

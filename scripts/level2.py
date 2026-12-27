@@ -5,7 +5,7 @@ Usage: scripts/level2.py [-s SERIAL]      Build first; needs adb and python3-pil
 Compares the daemon's sent.log with each copy's events.log (same monotonic clock on the device).
 Exits 1 if any check fails.
 """
-import argparse, io, os, re, socket, subprocess, sys, threading, time
+import argparse, io, os, re, shlex, socket, subprocess, sys, threading, time
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -29,7 +29,17 @@ def adb(*a, binary=False):
     return r.stdout if binary else r.stdout.decode(errors="replace")
 
 
+# Some ROMs give a root adb shell. Tests must run as uid 2000, with the groups a normal adb shell has.
+SHELL_GROUPS = "1004 1007 1011 1015 1028 1078 1079 3001 3002 3003 3006 3009 3011".split()
+is_root = None
+
+
 def sh(cmd):
+    global is_root
+    if is_root is None:
+        is_root = adb("shell", "id", "-u").strip() == "0"
+    if is_root:
+        cmd = f"su -g 2000 {' '.join('-G ' + g for g in SHELL_GROUPS)} 2000 -c {shlex.quote(cmd)}"
     return subprocess.run(ADB + ["shell", cmd], capture_output=True, timeout=60).stdout.decode(errors="replace")
 
 
@@ -83,7 +93,7 @@ def parallel(*fns):
 def start(*opts):
     for p in PKG.values():
         sh(f"am force-stop {p}; rm -f /sdcard/Android/data/{p}/files/events.log")
-    sh("input -d 0 keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; am start -W -a android.settings.SETTINGS")
+    sh("input -d 0 keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; am start -W --activity-clear-task -a android.settings.SETTINGS")
     sh(f"cd {DIR}; {MAIN.replace('exec', 'setsid nohup')} start {PKG[1]} {PKG[2]} --stagger 0 --no-walk {' '.join(opts)} "
        "> daemon.log 2>&1 < /dev/null &")
     wait("daemon", lambda: " ready" in sh(f"cat {DIR}/daemon.log"))
@@ -180,8 +190,9 @@ def test_walk(c, label, seconds):
     t = now()
     c("walk on")
     time.sleep(seconds / 2)
+    # A swipe, not a tap: this may be someone's real phone and a tap could change a setting.
     # Using the phone must not disturb the instances, and must not leak into them.
-    sh("input -d 0 tap 500 1500; input -d 0 keyevent KEYCODE_DPAD_DOWN; input -d 0 keyevent KEYCODE_HOME")
+    sh("input -d 0 swipe 500 1500 500 1100 150; input -d 0 keyevent KEYCODE_DPAD_DOWN; input -d 0 keyevent KEYCODE_HOME")
     time.sleep(seconds / 2)
     c("walk off")
     time.sleep(0.3)
@@ -190,7 +201,7 @@ def test_walk(c, label, seconds):
     gap = max(abs(x - y) / 1e6 for x, y in zip(a, b)) if a and b else 1e9
     check(f"{label} walk: both copies move at the same time", gap <= 2 * LIMIT_MS, f"start times differ by at most {gap:.1f} ms")
     check(f"{label} walk: neither copy lost focus", not any(e[1] == "FOCUS" for i in PKG for e in events(i, t)))
-    sh("am start -W -a android.settings.SETTINGS")
+    sh("am start -W --activity-clear-task -a android.settings.SETTINGS")
 
 
 def test_taps(c, label, n=25):
@@ -293,7 +304,7 @@ def main():
         sys.exit("A daemon is already running on this device. Stop it first: scripts/bss.sh stop")
     print("device:", sh("getprop ro.product.model").strip(), "Android", sh("getprop ro.build.version.release").strip(),
           "API", sh("getprop ro.build.version.sdk").strip(), flush=True)
-    adb("shell", "mkdir", "-p", DIR)
+    sh(f"mkdir -p {DIR}")
     out = lambda *p: os.path.join(ROOT, *p)
     parallel(lambda: adb("push", out("daemon/build/outputs/apk/debug/daemon-debug.apk"), f"{DIR}/bssd.apk"),
              *[lambda n=n: adb("install", "-r", out(f"testtarget/build/outputs/apk/{n}/debug/testtarget-{n}-debug.apk")) for n in ("one", "two")])
