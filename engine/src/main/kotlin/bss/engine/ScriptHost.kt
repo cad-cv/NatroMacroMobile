@@ -56,7 +56,7 @@ class ScriptHost(private val clock: Clock, private val input: Input, private val
     private companion object {
         const val STEP_NS = 25_000_000L
         const val STALL_MS = 300L
-        const val GIVE_UP_MS = 3000L
+        const val GIVE_UP_MS = 10_000L // the other instance loading a game can take seconds
     }
 }
 

@@ -1,4 +1,4 @@
-// Trips between fields: dispensers, the wealth clock and field boosters. Paths, waiting times and order are Natro's
+// Trips between fields: dispensers, the wealth clock and field boosters. Paths and waiting times are Natro's
 // (nm_Collect, nm_Boost and nm_toAnyBooster in natro_macro.ahk).
 package bss.engine
 
@@ -25,11 +25,12 @@ object Jobs {
     /** The next trip that is due at [now] (Unix seconds), or null. [lastBooster] keeps the boosters taking turns. */
     fun due(now: Long, lastBooster: String?, setting: (String) -> String?): Job? {
         fun last(job: Job) = setting(job.done)?.toLongOrNull() ?: 0
-        COLLECT.firstOrNull { (check, job) -> setting(check) == "1" && now - last(job) > job.seconds }?.let { return it.second }
         val chosen = (1..3).map { setting("FieldBooster$it") ?: "None" }.takeWhile { it != "None" }.distinct().mapNotNull(BOOST::get)
         val apart = (setting("FieldBoosterMins")?.toLongOrNull() ?: 15) * 60
-        if (now - BOOST.values.maxOf(::last) <= apart) return null
-        val from = chosen.indexOfFirst { it.title == lastBooster } + 1
-        return (chosen.drop(from) + chosen.take(from)).firstOrNull { now - last(it) > it.seconds }
+        if (now - BOOST.values.maxOf(::last) > apart) {
+            val from = chosen.indexOfFirst { it.title == lastBooster } + 1
+            (chosen.drop(from) + chosen.take(from)).firstOrNull { now - last(it) > it.seconds }?.let { return it }
+        }
+        return COLLECT.firstOrNull { (check, job) -> setting(check) == "1" && now - last(job) > job.seconds }?.second
     }
 }

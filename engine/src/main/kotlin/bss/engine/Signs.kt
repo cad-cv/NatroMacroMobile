@@ -10,7 +10,7 @@ object Signs {
     private val templates = Sign.entries.mapNotNull { sign -> load(sign.file)?.let { sign to it } }.toMap()
 
     /** Which signs are on screen. The letters must be white and the sign around them blue. */
-    fun read(f: Frame): Set<Sign> = templates.filterValues { score(f, it) >= MATCH }.keys
+    fun read(f: Frame): Set<Sign> = templates.filterValues { matches(f, it) }.keys
 
     /** The "Tap" box in front of an action, whatever the action is; Natro's e_button. Always at the same place. */
     fun prompt(f: Frame) = (-SHIFT..SHIFT).any { dy -> (-SHIFT..SHIFT).any { dx ->
@@ -39,6 +39,17 @@ object Signs {
         for (dy in -SHIFT..SHIFT) for (dx in -SHIFT..SHIFT)
             best = maxOf(best, minOf(part(f, t, t.white, dx, dy, ::white), part(f, t, t.back, dx, dy) { if (t.red) red(it) else blue(it) }))
         return best
+    }
+
+    /** The same as score >= MATCH, but it gives up on a position as soon as too many pixels are wrong. */
+    private fun matches(f: Frame, t: Template) = (-SHIFT..SHIFT).any { dy -> (-SHIFT..SHIFT).any { dx ->
+        enough(f, t, t.white, dx, dy, ::white) && enough(f, t, t.back, dx, dy) { if (t.red) red(it) else blue(it) } } }
+
+    private inline fun enough(f: Frame, t: Template, points: List<Pair<Int, Int>>, dx: Int, dy: Int, test: (Int) -> Boolean): Boolean {
+        val most = points.size - kotlin.math.ceil(points.size * MATCH - 1e-9).toInt()
+        var wrong = 0
+        for ((x, y) in points) if (!test(f[t.x + x + dx, t.y + y + dy]) && ++wrong > most) return false
+        return true
     }
 
     private inline fun part(f: Frame, t: Template, points: List<Pair<Int, Int>>, dx: Int, dy: Int, test: (Int) -> Boolean) =

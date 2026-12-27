@@ -25,7 +25,7 @@ object Options {
     val PATTERNS = listOf("Auryn", "CornerXSnake", "Diamonds", "e_lol", "Fork", "Lines", "Slimline", "Snake", "Squares", "Stationary", "SuperCat", "XSnake")
     private val PLACES = listOf("Center", "Upper Left", "Upper", "Upper Right", "Right", "Lower Right", "Lower", "Lower Left", "Left")
     /** Shown greyed out, so that nobody waits for something that never happens. */
-    val LATER = listOf("Planters", "Glue Dispenser", "Ant and Robo Pass", "Blender", "Honeystorm", "Quests", "Bug runs", "Bosses", "Memory match", "Stickers", "AI gather")
+    val LATER = listOf("Automatic planters", "Glitter on planters", "Glue Dispenser", "Ant and Robo Pass", "Blender", "Honeystorm", "Quests", "Bug runs", "Bosses", "Memory match", "Stickers", "AI gather")
 
     /** Natro's config names (plus the slot number) for the values in its field defaults. */
     val FIELD = mapOf("pattern" to "FieldPattern", "size" to "FieldPatternSize", "width" to "FieldPatternReps", "camera" to "FieldRotateDirection",
@@ -43,7 +43,17 @@ object Options {
         Option("KeyDelay", "Key delay (ms)", "General", "20", min = 10.0, max = 200.0)) +
         Jobs.COLLECT.map { (check, job) -> Option(check, job.title, "Collect", "0", listOf("0", "1")) } +
         (1..3).map { Option("FieldBooster$it", "Field booster $it", "Boost", "None", listOf("None") + Jobs.BOOST.keys) } +
-        Option("FieldBoosterMins", "Minutes between boosters", "Boost", "15", (0..12).map { "${it * 5}" })
+        Option("FieldBoosterMins", "Minutes between boosters", "Boost", "15", (0..12).map { "${it * 5}" }) +
+        Option("PlanterMode", "Use planters", "Planters", "0", listOf("0", "1")) +
+        Option("MHarvestInterval", "Harvest timed planters after", "Planters", "2 hours", Planters.HOURS.keys.toList()) +
+        Option("MGatherPlanterLoot", "Pick up the loot", "Planters", "1", listOf("0", "1"))
+
+    /** One planter slot goes through its cycles in turn. Full (not Natro's default, Timed) never harvests early. */
+    private fun planterSlot(n: Int, own: (String) -> String?) = listOf(Option("MSlot${n}MaxCycle", "Planters in turn", "Planter slot $n", "1", (1..9).map { "$it" })) +
+        (1..(own("MSlot${n}MaxCycle")?.toIntOrNull() ?: 1).coerceIn(1, 9)).flatMap { c -> listOf(
+            Option("MSlot${n}Cycle${c}Planter", "Planter $c", "Planter slot $n", "None", listOf("None") + Planters.CHOICES),
+            Option("MSlot${n}Cycle${c}Field", "Field $c", "Planter slot $n", "None", listOf("None") + Field.all.keys),
+            Option("MSlot${n}Cycle${c}AutoFull", "Harvest $c", "Planter slot $n", "Full", listOf("Full", "Timed"))) }
 
     /** All options, with the defaults of the field that [own] has chosen for each slot. */
     fun all(own: (String) -> String?): List<Option> = general + (1..SLOTS).flatMap { n ->
@@ -51,7 +61,7 @@ object Options {
         val field = if (chosen == "None") null else Field.named(chosen)
         listOf(Option("FieldName$n", "Field", "Field $n", if (n == 1) "Sunflower" else "None", (if (n == 1) emptyList() else listOf("None")) + Field.all.keys)) +
             if (field == null) emptyList() else FIELD.map { (key, name) -> forField(key, "$name$n", "Field $n", field.default(key)) }
-    }
+    } + (if (own("PlanterMode") == "1") (1..Planters.SLOTS).flatMap { planterSlot(it, own) } else emptyList())
 
     fun find(name: String, own: (String) -> String?) = requireNotNull(all(own).firstOrNull { it.name.equals(name, true) }) { "unknown setting '$name'" }
 

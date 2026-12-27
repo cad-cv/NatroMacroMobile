@@ -3,11 +3,11 @@ package bss.engine
 
 import kotlin.math.hypot
 
-class FakeClock : Clock {
+class FakeClock(private val step: Long = 1_000_000) : Clock {
     var now = 1_000_000_000L
     val ticks = ArrayList<(Long) -> Unit>()
     override fun nanos() = now
-    override fun sleepUntil(at: Long) { while (now < at) { val next = minOf(at, now + 1_000_000); ticks.forEach { it(next - now) }; now = next } }
+    override fun sleepUntil(at: Long) { while (now < at) { val next = minOf(at, now + step); ticks.forEach { it(next - now) }; now = next } }
 }
 
 class FakeGame(private val clock: FakeClock, private val speed: Speed) : Input, Eyes {

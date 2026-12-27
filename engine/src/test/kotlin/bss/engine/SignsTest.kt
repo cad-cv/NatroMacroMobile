@@ -24,6 +24,7 @@ class SignsTest {
             val expected = f.name.substringBefore('-').let { if (it == "none") emptySet() else setOf(Sign.valueOf(it)) }
             println(f.name + Sign.entries.joinToString("") { " %s=%.2f".format(it, Signs.score(frame(f), it)) })
             assertEquals(f.name, expected, Signs.read(frame(f)))
+            assertEquals(f.name, expected, Sign.entries.filter { Signs.score(frame(f), it) >= 0.85 }.toSet())
         }
     }
 

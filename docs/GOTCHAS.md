@@ -51,3 +51,8 @@
 - Roblox messages ("You joined ...", when both accounts share a server) cover the signs and the pollen bar for some seconds. Use `clearFrame`.
 - Buff icons grow, shrink and slide when a number changes. Single frames misread; `BuffTracker` wants 0.3 s of agreement.
 - A failed recovery inside `catch` ended the macro thread. Recovery now runs inside the `try`.
+- Roblox's menu is see-through: over a yellow hive its blue button missed the color range by one step and the macro could not respawn.
+- The inventory panel is see-through too (name bands were 228 at night, 210 by day), and the mouse pointer hides a name if it rests on one.
+- The harvest sign of a new planter takes about 10 s to appear. It is dimmed while the Yes/No box is open, which looks like "gone".
+- Bees that convert on the spot keep the bag level, which looked like "no pollen". Any change of the bag counts now.
+- The same account in the game on another device disconnects the phone (error 276); the macro then joins again and disconnects that device.

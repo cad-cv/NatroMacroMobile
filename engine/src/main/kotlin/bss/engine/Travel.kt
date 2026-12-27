@@ -88,11 +88,7 @@ class Travel(private val clock: Clock, private val input: Input, private val eye
         throw Lost("could not respawn")
     }
 
-    private fun shows(ms: Long, what: (Frame) -> Boolean): Boolean {
-        val end = clock.ms() + ms
-        while (eyes.clearFrame(clock)?.let(what) != true) { if (clock.ms() >= end) return false; clock.sleep(100) }
-        return true
-    }
+    private fun shows(ms: Long, what: (Frame) -> Boolean) = Hud.waitFor(eyes, clock, ms, what)
 
     /** From the spawn to a hive pad (slotMove, natro_macro.ahk line 1558). True if a hive sign is up there. */
     fun spawnToHive(host: ScriptHost, slot: Int): Boolean {

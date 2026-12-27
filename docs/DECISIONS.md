@@ -26,3 +26,9 @@
 - Settings live in one list (`Options.kt`), checked on the phone; the page only draws it. A new field forgets the old field's values, as in Natro.
 - The "Tap" box in front of an action replaces Natro's `e_button.png`; it has the same place and pixels for every action.
 - Trips start and end at the hive (respawn after each), like `nm_Reset` before each trip in Natro.
+- Planters are found by reading their names in the inventory (`Titles`): each of the 12 names is laid out from letter shapes and compared as a
+  whole. Own name scores 0.04-0.06, the closest wrong planter 0.19, other items 0.48 and up; limit 0.2 and it must be the best of the 12.
+- A planter slot harvests when "Full" by default (Natro: "Timed"), so nothing is harvested early unless the user asks for it.
+- The planter is saved before "Yes" is tapped and cleared again if the game refuses, so a stop in between cannot lose it.
+- A planter that is missing waits an hour, a refused one 30 minutes, any other trouble 10. The macro farms meanwhile.
+- Order between gather trips: planters, boosters, dispensers (PLAN.md; Natro does dispensers before boosters).

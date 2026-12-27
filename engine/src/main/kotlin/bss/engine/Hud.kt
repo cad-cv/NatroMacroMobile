@@ -1,4 +1,4 @@
-// Reads the pollen bar at the top of the game: is the game on screen, and how full is the bag?
+// Reads the pollen bar (is the game on screen, how full is the bag) and the boxes that can cover the game.
 package bss.engine
 
 object Hud {
@@ -11,8 +11,25 @@ object Hud {
     /** The question whether to respawn is open (its "Respawn" button). */
     fun respawnQuestion(f: Frame) = button(f, 200..460, listOf(322, 328, 366, 372))
 
+    /** The game's own blue box with a green "Yes" and a red "No", for planters and other items. */
+    fun question(f: Frame) = listOf(330 to 310, 330 to 341, 460 to 310, 460 to 341).all { (x, y) -> f[x, y].let { it.g > 75 && it.g > it.r * 2 && it.g > it.b * 1.8 } } &&
+        listOf(500 to 310, 500 to 341, 630 to 310, 630 to 341).all { (x, y) -> f[x, y].let { it.r > 130 && it.r > it.g * 3 && it.r > it.b * 3 } }
+
+    fun answer(input: Input, yes: Boolean) = if (yes) input.click(394, 326) else input.click(564, 326)
+
+    /** A red message at the bottom right, such as "You can only have 3 Planters active at a time". */
+    fun refused(f: Frame) = (430..515).windowed(3, 2).any { rows -> rows.all { y -> (660..940 step 7).count { x ->
+        f[x, y].let { it.r in 185..215 && it.g in 28..52 && it.b in 18..42 } } >= 39 } }
+
+    /** Looks every 100 ms, for at most [ms], until [what] is on screen. */
+    fun waitFor(eyes: Eyes, clock: Clock, ms: Long, what: (Frame) -> Boolean): Boolean {
+        val end = clock.ms() + ms
+        while (eyes.clearFrame(clock)?.let(what) != true) { if (clock.ms() >= end) return false; clock.sleep(100) }
+        return true
+    }
+
     private fun button(f: Frame, xs: IntRange, ys: List<Int>) = ys.all { y -> (xs step 5).count { x ->
-        f[x, y].let { it.r < 70 && it.g in 35..85 && it.b in 85..150 && it.b - it.r in 55..105 } } >= xs.count() / 5 * 0.95 }
+        f[x, y].let { it.r < 70 && it.g in 35..85 && it.b in 85..150 && it.b - it.r in 42..105 } } >= xs.count() / 5 * 0.95 }
 
     /** On our hive pad after a respawn: true if the camera looks away, because then the back of the hive fills the bottom. */
     fun facesAway(f: Frame): Boolean {

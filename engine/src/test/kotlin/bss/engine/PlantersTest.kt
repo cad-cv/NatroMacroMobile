@@ -1,0 +1,153 @@
+// Planters: item names, boxes and messages against real pictures of the phone, and whole days of planting in the fake game.
+package bss.engine
+
+import java.io.File
+import javax.imageio.ImageIO
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PlantersTest {
+    private fun picture(name: String, x0: Int, y0: Int): Frame {
+        val part = ImageIO.read(javaClass.getResource("/planters/$name.png"))
+        val px = IntArray(960 * 540)
+        for (y in 0 until part.height) for (x in 0 until part.width) px[(y + y0) * 960 + x + x0] = part.getRGB(x, y)
+        return Frame(960, 540, px, 0)
+    }
+
+    @Test fun findsTheNamesInTheList() {
+        for ((name, expected) in listOf("list-bright" to listOf(181, 258, 412), "list-dim" to listOf(203, 280, 434), "list-planters" to listOf(236, 313, 390)))
+            assertEquals(name, expected, Titles.read(picture(name, 0, 165)).map { it.y })
+        fun planters(name: String) = Titles.read(picture(name, 0, 165)).map { Titles.match(it, Planters.TITLES) }
+        assertEquals(listOf(null, null, "Plastic Planter"), planters("list-dim"))
+        assertEquals(listOf("Candy Planter", "Red Clay Planter", "Blue Clay Planter"), planters("list-planters"))
+    }
+
+    /** All 58 names seen so far: a planter is read as itself, everything else as no planter. */
+    @Test fun readsEveryItemName() {
+        val names = javaClass.getResource("/planters/titles.txt")!!.readText().trim().lines()
+        val all = ImageIO.read(javaClass.getResource("/planters/titles.png")).raster
+        for ((i, name) in names.withIndex()) {
+            val title = Title(0, Array(24) { y -> DoubleArray(178) { x -> all.getSample(x, i * 27 + 2 + y, 0) / 255.0 } })
+            val scores = Planters.TITLES.map { Titles.score(title, it) to it }.sortedBy { it.first }
+            println("$name: ${scores.take(2).map { "%.2f %s".format(it.first, it.second) }}")
+            assertEquals(name, name.takeIf { it in Planters.TITLES }, Titles.match(title, Planters.TITLES))
+            if (name in Planters.TITLES) assertTrue("$name $scores", scores[0].first < 0.1 && scores[1].first > scores[0].first + 0.08)
+            else assertTrue("$name $scores", scores[0].first > 0.25)
+        }
+    }
+
+    @Test fun boxesAndSigns() {
+        for ((name, open) in listOf("question-place" to true, "question-early" to true, "question-none1" to false, "question-none2" to false))
+            assertEquals(name, open, Hud.question(picture(name, 250, 180)))
+        for (name in listOf("sign-harvest", "sign-harvest2")) assertTrue(name, Signs.prompt(picture(name, 300, 70)))
+        for (name in listOf("refused-none1", "refused-none2", "refused-none3")) assertEquals(name, false, Hud.refused(picture(name, 640, 430)))
+    }
+
+    @Test fun growTimesCoverEveryFieldAndPlanter() {
+        for (field in Field.all.keys) for (planter in Planters.CHOICES) assertTrue("$planter in $field", Planters.hours(field, planter) in 0.5..24.0)
+        assertEquals(5.34, Planters.hours("Blue Flower", "Tacky"), 0.0)
+        for (field in Field.all.keys) File(System.getProperty("natro"), "paths/gtp-${field.replace(" ", "").lowercase()}.ahk").let { assertTrue("$it", it.exists()) }
+    }
+
+    private val game = FakeBeeSwarm(FakeClock(20_000_000)).apply { settings += mapOf("PlanterMode" to "1", "FieldUntilMins1" to "10") }
+    private fun slot(n: Int, vararg cycles: Pair<String, String>, harvest: String = "Full") {
+        game.settings["MSlot${n}MaxCycle"] = "${cycles.size}"
+        cycles.forEachIndexed { i, (planter, field) -> game.settings += mapOf("MSlot${n}Cycle${i + 1}Planter" to planter, "MSlot${n}Cycle${i + 1}Field" to field, "MSlot${n}Cycle${i + 1}AutoFull" to harvest) }
+    }
+    private val told get() = game.statuses.filter { "lanter" in it }.joinToString("\n")
+
+    @Test fun placesWaitsAndHarvestsAllDay() {
+        game.garden.own("Plastic Planter", "Candy Planter", "Red Clay Planter")
+        slot(1, "Plastic" to "Pine Tree", "Candy" to "Rose")
+        slot(2, "Plastic" to "Clover")
+        slot(3, "Red Clay" to "Pepper")
+        game.play(24 * 60)
+        val planters = game.garden.items + game.garden.growing.values.map { it.planter }
+        assertTrue("${game.garden.harvests}\n$told", game.garden.harvests.size >= 10)
+        assertEquals(told, 0, game.garden.early)
+        assertEquals(1, planters.count { it == "Plastic Planter" })
+        assertTrue("${game.garden.harvests}", listOf("Plastic Planter in pinetree", "Candy Planter in rose", "Red Clay Planter in pepper").all { it in game.garden.harvests })
+        assertTrue("${game.honey}", game.honey >= 60)
+        assertEquals("$told\n${game.statuses.filter { "problem" in it }}", 1, game.joins)
+    }
+
+    @Test fun aMissingPlanterDoesNotStopTheRest() {
+        game.garden.own("Plastic Planter")
+        slot(1, "Hydroponic" to "Pine Tree")
+        slot(2, "Plastic" to "Rose")
+        game.play(180)
+        assertTrue(told, "the Hydroponic Planter is missing in the inventory" in game.statuses)
+        assertTrue(told, game.statuses.count { "missing" in it } in 2..3)
+        assertEquals(listOf("Plastic Planter in rose"), game.garden.harvests)
+        assertTrue(game.honey >= 8)
+    }
+
+    @Test fun answersNoWhileItIsStillGrowing() {
+        game.garden.own("Plastic Planter")
+        game.garden.slowness = 1.3
+        slot(1, "Plastic" to "Rose")
+        game.play(200)
+        assertTrue(told, game.statuses.any { "still growing" in it })
+        assertEquals(told, 0 to 1, game.garden.early to game.garden.harvests.size)
+    }
+
+    @Test fun aTimedPlanterIsHarvestedOnTimeEvenIfItGrows() {
+        game.garden.own("Candy Planter")
+        slot(1, "Candy" to "Rose", harvest = "Timed")
+        game.settings["MHarvestInterval"] = "1 hour"
+        game.play(150)
+        assertEquals(told, 2, game.garden.early)
+    }
+
+    @Test fun noticesAPlanterThatIsBackInTheInventory() {
+        game.garden.own("Plastic Planter")
+        slot(1, "Plastic" to "Rose")
+        game.settings += mapOf("PlanterName1" to "Plastic", "PlanterField1" to "Rose", "PlanterHarvestTime1" to "1")
+        game.play(30)
+        assertTrue(told, "the Plastic Planter is in the inventory, not in Rose" in game.statuses && "rose" in game.garden.growing)
+    }
+
+    @Test fun carriesOnWhenTheGameRefuses() {
+        game.garden.own("Plastic Planter")
+        for (f in listOf("stump", "clover", "cactus")) game.garden.growing[f] = FakeGarden.Growing("Tacky Planter", 0, Long.MAX_VALUE)
+        slot(1, "Plastic" to "Rose")
+        game.play(80)
+        assertTrue(told, game.statuses.count { "did not accept" in it } in 2..3)
+        assertEquals(null, game.settings["PlanterName1"].takeIf { it != "None" })
+        assertTrue(game.honey >= 4)
+    }
+
+    @Test fun dragsAgainWhenTheGameMissesOne() {
+        game.garden.own("Plastic Planter")
+        game.garden.ignoredDrags = 2
+        slot(1, "Plastic" to "Rose")
+        game.play(10)
+        assertTrue(told, "rose" in game.garden.growing)
+    }
+
+    /** Stopping and starting at any moment must neither lose a planter nor harvest one early. */
+    @Test fun stopAndStartAtAnyMoment() {
+        for (second in 20..110 step 3) {
+            val game = FakeBeeSwarm(FakeClock(20_000_000)).apply { settings += this@PlantersTest.game.settings }
+            game.garden.own("Plastic Planter")
+            game.settings += mapOf("MSlot1Cycle1Planter" to "Plastic", "MSlot1Cycle1Field" to "Rose")
+            var stop = false
+            val end = game.clock.now + second * 1_000_000_000L
+            try { game.play(10) { if (game.clock.now > end && !stop) { stop = true; throw InterruptedException() } } } catch (_: InterruptedException) { }
+            game.releaseAll()
+            game.clock.ticks.removeAt(game.clock.ticks.size - 1)
+            game.play(200)
+            assertEquals("$second: ${game.statuses}", 0 to 1, game.garden.early to game.garden.harvests.size)
+            assertEquals("$second: ${game.statuses}", 1, game.joins)
+        }
+    }
+
+    @Test fun survivesDisconnects() {
+        game.garden.own("Plastic Planter")
+        slot(1, "Plastic" to "Rose")
+        var next = game.clock.now + 47_000_000_000
+        game.play(600) { if (game.clock.now > next) { next += 611_000_000_000; game.garden.leave(); game.place = FakeBeeSwarm.Place.HOME } }
+        assertTrue(told, game.garden.harvests.size >= 3 && game.garden.early == 0)
+    }
+}

@@ -19,6 +19,7 @@ interface Session {
 class Macro(private val clock: Clock, private val input: Input, private val eyes: Eyes, private val session: Session, private val host: ScriptHost,
             private val vars: () -> Map<String, Any>) {
     private val travel = Travel(clock, input, eyes, session::status)
+    private val gardener = Gardener(clock, input, eyes, session, { run(it) }, ::findSign, ::recover)
     private var hive = 0
     private var fresh = false // just joined, so we stand at the spawn and own no hive
     private var turnBack = "" // camera turn to undo before any walk home
@@ -32,7 +33,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
             try {
                 if (failures >= 3 || !stillInGame()) { rejoin(); failures = 0 }
                 if (hive == 0) claim() else if (failures > 0) recover()
-                while (true) visit(Jobs.due(session.now(), lastBooster, session::setting) ?: break)
+                while (true) if (!gardener.work()) visit(Jobs.due(session.now(), lastBooster, session::setting) ?: break)
                 cycle(field())
                 fieldIndex++
                 failures = 0
@@ -116,8 +117,8 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
     private fun gather(field: Field): String {
         val pattern = session.script("patterns", field.pattern)
         val end = clock.ms() + (field.minutes * 60_000).toLong()
-        var fullest = 0.0
-        var lastGain = clock.ms()
+        var seen = -1.0
+        var lastChange = clock.ms()
         input.hold(TOOL_X, TOOL_Y, true)
         try {
             while (clock.ms() < end) {
@@ -125,8 +126,9 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
                 val f = eyes.clearFrame(clock)?.takeIf(Hud::visible) ?: throw Lost("the game is not on screen")
                 val bag = Hud.bag(f)
                 if (bag * 100 >= field.percent - 2) return "the bag is ${(bag * 100).toInt()}% full"
-                if (bag > fullest + 0.004) { fullest = bag; lastGain = clock.ms() }
-                if (clock.ms() - lastGain > NO_GAIN_MS) throw Lost("no pollen for ${NO_GAIN_MS / 60_000} minutes")
+                // Any change counts: bees that turn pollen into honey on the spot can keep the bag from filling.
+                if (kotlin.math.abs(bag - seen) > 0.004) { seen = bag; lastChange = clock.ms() }
+                if (clock.ms() - lastChange > NO_CHANGE_MS) throw Lost("no pollen for ${NO_CHANGE_MS / 60_000} minutes")
             }
         } finally { input.hold(TOOL_X, TOOL_Y, false) }
         return "gathered ${field.minutes.toInt()} minutes"
@@ -169,10 +171,10 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
 
     private fun rejoin() {
         hive = 0
-        repeat(JOIN_TRIES) {
+        for (patience in JOIN_MS) {
             session.status("joining the game")
             session.join()
-            val end = clock.ms() + JOIN_MS
+            val end = clock.ms() + patience
             clock.sleep(5000)
             while (clock.ms() < end) {
                 if (inGame()) { clock.sleep(4000); if (inGame()) { fresh = true; return } }
@@ -188,6 +190,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
     private fun stillInGame(): Boolean {
         val end = clock.ms() + PATIENCE_MS
         while (!inGame()) {
+            if (eyes.ageMs() < 5000 && eyes.frame()?.let(Hud::question) == true) { Hud.answer(input, yes = false); clock.sleep(500) } // stopped while placing a planter
             if (eyes.ageMs() < 5000 && eyes.frame()?.let { Hud.menu(it) || Hud.respawnQuestion(it) } == true) return true // stopped during a respawn; the next one goes on from here
             if (clock.ms() > end) return false; clock.sleep(250)
         }
@@ -209,9 +212,9 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
     private companion object {
         const val TOOL_X = 700
         const val TOOL_Y = 400
-        const val NO_GAIN_MS = 180_000L
-        const val JOIN_MS = 75_000L
-        const val JOIN_TRIES = 3
+        const val NO_CHANGE_MS = 300_000L
+        /** A join takes about 20 s. Roblox sometimes ignores the link and stays on its home screen. */
+        val JOIN_MS = listOf(45_000L, 75_000L, 120_000L)
         const val PATIENCE_MS = 8000L
     }
 }

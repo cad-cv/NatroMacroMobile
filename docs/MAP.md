@@ -10,6 +10,8 @@
 | `scripts/level3.py` | installs the dashboard app on the emulator and uses it |
 | `viewer/` | dashboard app for the host device: `ViewerActivity` (WebView + setup), `DashboardLink.parse` |
 | `third_party/natro/` | Natro's patterns, paths and license, unmodified (`COMMIT` says which version); packed into the daemon APK |
+| `scripts/natro_planters.py` | extracts Natro's grow times per field into `engine/src/main/resources/planters.txt` |
+| `scripts/letters.py` | cuts letter shapes out of real item names into `engine/src/main/resources/letters.txt` |
 | `scripts/natro_fields.py` | extracts Natro's field defaults and sizes into `engine/src/main/resources/fields.txt` |
 | `testtarget/` | fake game, flavors `one` and `two`; `TargetActivity` logs input, `SplashActivity` launches it |
 
@@ -24,14 +26,18 @@
 | `Speed.kt` | `Speed`, `Buffs`: Natro's movement speed formula |
 | `ScriptHost.kt` | walking by distance, waits out game freezes (`GameStalled`) |
 | `Signs.kt` | `Signs.read`: blue/red action signs; templates in `resources/signs/` |
-| `Hud.kt` | `Hud.visible` (is the game on screen), `Hud.bag` (fill of the pollen bar) |
+| `Hud.kt` | `Hud.visible` (is the game on screen), `Hud.bag` (fill of the pollen bar), menus, `question` (Yes/No box), `refused` (red message) |
 | `Options.kt` | `Options`: every setting with Natro's name, range and default; the dashboard draws itself from it |
 | `Jobs.kt` | `Jobs.due`: which dispenser or booster trip is next; `Macro.visit` makes it |
+| `Titles.kt` | `Titles.read`, `match`: item names in the inventory; shapes in `resources/letters.txt` |
+| `Inventory.kt` | `Inventory.find`, `take`: open, scroll, drag an item into the game |
+| `Planters.kt` | `Planters`: names, grow times; `Gardener.work`: one planter trip (place, harvest, or answer "No") |
 | `BuffReader.kt` | `BuffReader.read`: haste stacks and coconut haste; shapes in `resources/haste.txt`, `digits.txt` |
 | `Fields.kt` | `Field`: defaults, sprinkler walk, camera turns, pattern variables |
 | `Travel.kt` | `gotoCannon`, `findHive`, `respawn`, `claimHive` |
 | `Macro.kt` | `Macro.run`: the whole loop and its recovery; `Session` |
 
+`FakeBeeSwarm` and `FakeGarden` (tests) are a painted fake game for whole-loop tests in `MacroTest` and `PlantersTest`.
 Tests use strips of real screenshots in `engine/src/test/resources/` (cut so that no player names are in them).
 
 `daemon/src/main/kotlin/bss/daemon/`:

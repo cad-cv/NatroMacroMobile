@@ -1,0 +1,60 @@
+// The item list behind the egg icon: open it, scroll to an item by its name, drag the item into the game (nm_InventorySearch).
+package bss.engine
+
+class Inventory(private val clock: Clock, private val input: Input, private val eyes: Eyes) {
+    private fun titles() = eyes.clearFrame(clock)?.let(Titles::read) ?: emptyList()
+
+    fun close() { if (titles().isNotEmpty()) { input.click(ICON_X, ICON_Y); clock.sleep(500) } }
+
+    private fun open() {
+        repeat(3) {
+            if (titles().isNotEmpty()) return
+            input.click(ICON_X, ICON_Y)
+            val end = clock.ms() + 2500
+            while (clock.ms() < end) { clock.sleep(200); if (titles().isNotEmpty()) return }
+        }
+        throw Lost("the inventory did not open")
+    }
+
+    /** Scrolls from the end of the list to its top. Returns where [name] is on screen, or null if we do not have it. */
+    fun find(name: String): Int? {
+        open()
+        repeat(10) { input.wheel(WHEEL_X, WHEEL_Y, -10); clock.sleep(60) }
+        clock.sleep(700)
+        var before: List<Title>? = null
+        repeat(MAX_STEPS) {
+            val now = titles()
+            now.firstOrNull { it.y <= LOWEST && Titles.match(it, Planters.TITLES) == name }?.let { return it.y }
+            if (before?.let { same(it, now) } == true) return null
+            before = now
+            input.wheel(WHEEL_X, WHEEL_Y, 2)
+            clock.sleep(550)
+        }
+        return null
+    }
+
+    /** Drags [name] into the game until the game asks whether to place it. */
+    fun take(name: String): Take {
+        repeat(3) {
+            val y = find(name) ?: return Take.MISSING
+            input.drag(ITEM_X, y + 30, 480, 270, 700)
+            if (Hud.waitFor(eyes, clock, 2500, Hud::question)) return Take.ASKED
+        }
+        return Take.IGNORED
+    }
+
+    enum class Take { ASKED, MISSING, IGNORED }
+
+    private fun same(a: List<Title>, b: List<Title>) = a.isNotEmpty() && a.size == b.size && a.zip(b).all { (p, q) ->
+        p.y == q.y && p.ink.indices.sumOf { r -> p.ink[r].indices.sumOf { kotlin.math.abs(p.ink[r][it] - q.ink[r][it]) } } < 12 }
+
+    private companion object {
+        const val ICON_X = 24
+        const val ICON_Y = 141
+        const val ITEM_X = 20
+        const val WHEEL_X = 40 // over the icons, so that the pointer covers no name
+        const val WHEEL_Y = 350
+        const val LOWEST = 455 // below this, the icon is cut off
+        const val MAX_STEPS = 60
+    }
+}
