@@ -28,7 +28,8 @@
 | `Signs.kt` | `Signs.read`: blue/red action signs; templates in `resources/signs/` |
 | `Hud.kt` | `Hud.visible` (is the game on screen), `Hud.bag` (fill of the pollen bar), menus, `question` (Yes/No box), `refused` (red message) |
 | `Options.kt` | `Options`: every setting with Natro's name, range and default; the dashboard draws itself from it |
-| `Jobs.kt` | `Jobs.due`: which dispenser or booster trip is next; `Macro.visit` makes it |
+| `Jobs.kt` | `Jobs.due`: which dispenser or booster trip is next; `Macro.visit` makes it; `upcoming`: the list for the dashboard |
+| `Overview.kt` | `Overview`: step of the round from the status text, planters in the ground, when the bag is full enough (all for the dashboard) |
 | `Titles.kt` | `Titles.read`, `match`: item names in the inventory; shapes in `resources/letters.txt` |
 | `Inventory.kt` | `Inventory.find`, `take`: open, scroll, drag an item into the game |
 | `Planters.kt` | `Planters`: names, bonuses and grow times per field |
@@ -52,10 +53,15 @@ Tests use strips of real screenshots in `engine/src/test/resources/` (cut so tha
 | `Screen.kt` | virtual display `FLAGS`, `ImageReader`, `savePng` |
 | `Keyboard.kt` | `Keys`, `HidReport`, `Uhid`, `UhidKeyboard` (input A), `InjectKeyboard` (input B) |
 | `MacroRunner.kt` | runs scripts and the macro per instance, `Settings` (`/data/local/tmp/bss/config/<package>.ini`, Natro's names), `NatroFiles` |
-| `Web.kt` | dashboard server: `WebServer`, `readRequest`, `tailscaleAddress`, `Daemon.snapshot`; page in `src/main/resources/web/index.html` |
+| `Web.kt` | dashboard server: `WebServer`, `FILES` (what it serves), `readRequest`, `tailscaleAddress` |
+| `Snapshot.kt` | `/status`: `Daemon.snapshot`, `Gauges` (bag and nectar from a few screen rows, at most once a second) |
 | `Mouse.kt` | `move`, `click`, `drag`, `wheel`; touch variants |
 | `Shell.kt` | `Shell` (am, pm, pidof), `Stats` (RAM, temperature), `SentLog`, `sleepUntil` |
 | `Android.kt` | `prepareProcess`, `FakeContext`, `Hidden` (all reflection) |
+
+The dashboard page, `daemon/src/main/resources/web/`: `index.html`, `style.css` (colors as variables, light and dark), `app.js` (key, requests,
+`show` for the views, status loop, live pictures), `overview.js` (`drawClone`, `drawBand`), `settings.js` (tabs and forms over the `/settings` list),
+`control.js` (full-screen control: touches, wheel, keys). Font: `third_party/rubik/`.
 
 On the device: `/data/local/tmp/bss/` holds `bssd.apk`, `daemon.log` and `out/` (`sent.log`, `stats.log`, `shots/`).
 `out/` is wiped at every start.

@@ -1,249 +1,40 @@
 <!DOCTYPE html>
-<!-- Dashboard: live view, stats and controls per instance. Talks to Web.kt: /status, /frame, /cmd. -->
+<!-- Dashboard: overview, settings and full-screen control of both clones. Talks to Web.kt: /status, /frame, /settings, /cmd.
+     app.js (connection, views), overview.js, settings.js, control.js; look in style.css. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#14130f">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffc83a" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#3b2d08" media="(prefers-color-scheme: dark)">
 <title>BSS dashboard</title>
-<style>
-  :root { --bg:#14130f; --panel:#1f1d17; --line:#38342a; --text:#f3efe4; --dim:#a69f8d; --honey:#f5b82e; --bad:#ff7a66; --good:#7fd08a; }
-  * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.45 system-ui,sans-serif; }
-  header { display:flex; flex-wrap:wrap; gap:8px 20px; align-items:center; padding:12px 16px; border-bottom:1px solid var(--line); }
-  h1 { font-size:17px; margin:0; }
-  #system { color:var(--dim); font-variant-numeric:tabular-nums; flex:1 1 260px; }
-  main { display:grid; gap:16px; padding:16px; grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr)); }
-  main.focus { grid-template-columns:minmax(0,3fr) minmax(240px,1fr); align-items:start; }
-  main.focus .card.big { grid-row:1 / span 8; grid-column:1; }
-  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; overflow:hidden; min-width:0; }
-  .card.control { border-color:var(--honey); }
-  .top { display:flex; align-items:center; gap:10px; padding:10px 12px; }
-  .top b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; }
-  .state { font-weight:600; color:var(--good); } .state.off { color:var(--dim); } .state.bad { color:var(--bad); }
-  .view { position:relative; aspect-ratio:16/9; background:#000; }
-  .view img { width:100%; height:100%; display:block; object-fit:contain; user-select:none; -webkit-user-drag:none; }
-  .control .view { cursor:crosshair; touch-action:none; }
-  .note { position:absolute; inset:auto 0 0 0; padding:6px 12px; background:#000b; color:var(--bad); }
-  .note:empty { display:none; } .view:has(.note:not(:empty)) img { opacity:.45; }
-  dl { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:0; padding:10px 12px; }
-  dt { color:var(--dim); font-size:12px; } dd { margin:0; font-variant-numeric:tabular-nums; }
-  .buttons { display:flex; flex-wrap:wrap; gap:8px; padding:0 12px 12px; }
-  button { font:inherit; color:var(--text); background:#2c2920; border:1px solid var(--line); border-radius:7px; padding:7px 12px; min-height:38px; cursor:pointer; }
-  button:hover { border-color:var(--dim); } button:focus-visible, input:focus-visible { outline:2px solid var(--honey); outline-offset:2px; }
-  button[aria-pressed=true] { background:var(--honey); border-color:var(--honey); color:#1b1605; font-weight:600; }
-  .help { display:none; padding:0 12px 12px; color:var(--dim); font-size:13px; } .control .help { display:block; }
-  .pad { display:none; gap:6px; padding:0 12px 12px; flex-wrap:wrap; } .control .pad { display:flex; }
-  .pad button { min-width:46px; touch-action:none; user-select:none; -webkit-user-select:none; }
-  .settings { padding:0 12px 12px; display:grid; gap:10px; } .settings[hidden] { display:none; }
-  fieldset { border:1px solid var(--line); border-radius:8px; margin:0; padding:8px 12px 12px; display:grid; gap:8px 14px; grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr)); min-width:0; }
-  legend { padding:0 6px; font-weight:600; } .settings label { display:grid; gap:3px; font-size:13px; color:var(--dim); align-content:end; min-width:0; }
-  .settings select, .settings input { font:inherit; font-size:15px; width:100%; min-height:38px; padding:6px 8px; color:var(--text); background:#2c2920; border:1px solid var(--line); border-radius:7px; }
-  .settings :disabled { opacity:.5; } .settings .own { color:var(--honey); } select:focus-visible { outline:2px solid var(--honey); outline-offset:2px; }
-  .settings p { margin:0; font-size:13px; color:var(--dim); }
-  #message { position:fixed; left:16px; right:16px; bottom:16px; margin:auto; max-width:560px; padding:10px 14px; border-radius:8px; background:#4a1f18; border:1px solid var(--bad); }
-  #message:empty { display:none; }
-  #login { max-width:420px; margin:12vh auto; padding:0 16px; } #login input { font:inherit; width:100%; padding:10px; margin:10px 0; background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:7px; }
-  @media (max-width:800px) { main.focus { grid-template-columns:1fr; } main.focus .card.big { grid-row:auto; order:-1; } }
-</style>
+<link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<header><h1>BSS dashboard</h1><span id="system">Connecting…</span><button id="walkAll">Walk all</button><button id="stopAll">Stop all walking</button></header>
-<main id="cards"></main>
-<form id="login" hidden><label for="key">Dashboard key (from <code>scripts/bss.sh web</code>)</label><input id="key" autocomplete="off"><button>Connect</button></form>
+<header id="band">
+  <div class="wide">
+    <button id="back" class="link" hidden>Overview</button>
+    <div class="headline"><h1 id="title">Connecting…</h1><p id="sub"></p></div>
+    <p id="phone"></p>
+    <button id="all" class="onband" hidden>Stop both</button>
+    <div id="which" class="which" role="group" aria-label="Clone" hidden></div>
+    <button id="copy" class="link" hidden></button>
+  </div>
+</header>
+<main id="overview" class="wide"></main>
+<div id="settings" class="wide" hidden><nav id="tabs" aria-label="Groups of settings"></nav><main id="options"></main></div>
+<section id="control" aria-label="Control" hidden>
+  <div class="bar"><button id="again" class="go"></button><button id="leave">Leave it stopped</button><span id="controlled"></span><span id="held"></span></div>
+  <div class="stage"><img id="big" alt="Live view"></div>
+  <div class="pads"><div id="moves"></div><p>Click or drag on the picture, scroll to zoom, and type to press keys.</p><div id="actions"></div></div>
+</section>
+<form id="login" hidden><label for="key">Dashboard key (from <code>scripts/bss.sh web</code>)</label><input id="key" autocomplete="off"><button class="go">Connect</button></form>
 <div id="message" role="alert"></div>
-<script>
-'use strict';
-const $ = id => document.getElementById(id);
-// The key arrives after #, which browsers never send to a server; keep it here and take it out of the address bar.
-if (location.hash.length > 20) { localStorage.bssKey = location.hash.slice(1); history.replaceState(null, '', '/'); }
-let key = localStorage.bssKey || '', big = null, controlled = null;
-const cards = new Map();
-
-async function api(path, options = {}) {
-  const r = await fetch(path, { ...options, headers: { 'X-Token': key } });
-  if (r.status === 401) { showLogin(true); throw new Error('Wrong or missing key'); }
-  if (!r.ok) throw new Error(await r.text());
-  return r;
-}
-let messageTimer;
-function say(text) { $('message').textContent = text; clearTimeout(messageTimer); messageTimer = setTimeout(() => $('message').textContent = '', 6000); }
-const cmd = line => api('/cmd', { method: 'POST', body: line }).catch(e => say(e.message));
-function showLogin(on) { $('login').hidden = !on; $('cards').hidden = on; }
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-
-function el(tag, props = {}, ...children) { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; }
-
-function makeCard(id) {
-  const c = { id, seq: -1, frames: null, time: 0 };
-  const stat = name => { const dd = el('dd', { textContent: '–' }); return [el('div', {}, el('dt', { textContent: name }), dd), dd]; };
-  const [fpsBox, fps] = stat('fps'), [ramBox, ram] = stat('RAM'), [resBox, restarts] = stat('Restarts'), [keysBox, keys] = stat('Keys held');
-  Object.assign(c, { fps, ram, restarts, keys, name: el('b'), state: el('span', { className: 'state' }), img: el('img', { alt: `Live view of instance ${id}` }), note: el('div', { className: 'note' }) });
-  c.view = el('div', { className: 'view' }, c.img, c.note);
-  c.macro = el('button', { textContent: 'Start macro', onclick: () => { if (controlled === id) control(null); cmd(`macro ${id} ${c.macroOn ? 'off' : 'on'}`); } });
-  c.walk = el('button', { textContent: 'Walk', onclick: () => { if (controlled === id) control(null); cmd(`walk ${c.walking ? 'off' : 'on'} ${id}`); } });
-  c.enlarge = el('button', { textContent: 'Enlarge', onclick: () => { big = big === id ? null : id; layout(); } });
-  c.control = el('button', { textContent: 'Control', onclick: () => control(controlled === id ? null : id) });
-  const join = el('button', { textContent: 'Join server', onclick: () => {
-    const link = prompt('Restart this instance and join this server:', 'roblox://placeId=1537690962');
-    if (link) cmd(`join ${id} ${link.trim()}`);
-  } });
-  c.settings = el('div', { className: 'settings', hidden: true });
-  const settings = el('button', { textContent: 'Settings', onclick: () => { c.settings.hidden = !c.settings.hidden; settings.setAttribute('aria-pressed', !c.settings.hidden); if (!c.settings.hidden) showSettings(c); } });
-  const restart = el('button', { textContent: 'Restart', onclick: () => { if (confirm(`Close and restart instance ${id}? It leaves the game.`)) cmd(`restart ${id}`); } });
-  const pad = el('div', { className: 'pad' }, ...[['W','W'],['A','A'],['S','S'],['D','D'],['Space','SPACE'],['E','E'],['Camera ‹','COMMA'],['Camera ›','PERIOD'],['Zoom +','I'],['Zoom −','O']].map(([label, k]) => {
-    const b = el('button', { textContent: label });
-    b.onpointerdown = e => { e.preventDefault(); b.setPointerCapture(e.pointerId); press(id, k); };
-    b.onpointerup = b.onpointercancel = () => lift(k);
-    return b;
-  }));
-  c.root = el('section', { className: 'card' }, el('div', { className: 'top' }, c.name, c.state), c.view,
-    el('dl', {}, fpsBox, ramBox, resBox, keysBox), el('div', { className: 'buttons' }, c.macro, c.walk, c.control, c.enlarge, settings, join, restart), c.settings, pad,
-    el('div', { className: 'help', textContent: 'Click or drag on the picture, scroll to zoom, and type to press keys. Controlling an instance stops its walking.' }));
-  pointer(c);
-  $('cards').append(c.root);
-  cards.set(id, c);
-  stream(c);
-}
-
-// --- settings: the phone sends the list, so names, limits and defaults live in one place (Options.kt) ---
-async function showSettings(c) {
-  let s;
-  try { s = await (await api(`/settings?id=${c.id}`)).json(); } catch (e) { return say(e.message); }
-  const save = async (o, value) => {
-    try { await api('/cmd', { method: 'POST', body: value === '' ? `unset ${c.id} ${o.name}` : `set ${c.id} ${o.name} ${value}` }); }
-    catch (e) { say(e.message); }
-    showSettings(c); // a new field brings new defaults, and a refused value goes back
-  };
-  const groups = new Map();
-  for (const o of s.options) {
-    if (!groups.has(o.group)) groups.set(o.group, el('fieldset', {}, el('legend', { textContent: o.group })));
-    const names = { 0: 'No', 1: 'Yes' }, yesNo = o.choices.length === 2 && o.choices[0] === '0';
-    const input = o.choices.length
-      ? el('select', {}, ...o.choices.map(v => el('option', { value: v, textContent: yesNo ? names[v] : o.shown[o.choices.indexOf(v)] ?? v })))
-      : el('input', o.secret ? { type: 'password', autocomplete: 'off', placeholder: o.saved ? 'Saved (hidden)' : 'Not set: joins a public server' } : { type: 'number', min: o.min, max: o.max, step: 'any' });
-    input.value = o.value; input.disabled = !o.works;
-    if (o.saved && o.value !== o.default) input.classList.add('own');
-    input.onchange = () => { const v = input.value.trim(); if (v || !o.secret) save(o, v); };
-    const label = el('label', { textContent: o.label + (o.works ? '' : ' (not working yet)') }, input);
-    groups.get(o.group).append(label);
-    if (o.secret && o.saved) label.append(el('button', { type: 'button', textContent: 'Forget link', onclick: () => save(o, '') }));
-  }
-  const later = el('fieldset', {}, el('legend', { textContent: 'Not working yet' }), ...s.later.map(t => el('label', { textContent: t }, el('select', { disabled: true }, el('option', { textContent: 'Off' })))));
-  c.settings.replaceChildren(el('p', { textContent: 'Saved right away. A running macro uses changes from the next field on. Yellow: changed by you; empty a number to get the default back.' }), ...groups.values(), later);
-}
-
-// --- mouse on the picture ---
-function pointer(c) {
-  const at = e => { const r = c.img.getBoundingClientRect(); const f = (v, m) => Math.round(Math.min(Math.max(v, 0), 1) * (m - 1));
-    return [f((e.clientX - r.left) / r.width, 960), f((e.clientY - r.top) / r.height, 540)]; };
-  let start = null, wheel = 0, wheelAt, wheelTimer;
-  c.view.onpointerdown = e => { if (controlled !== c.id) return; e.preventDefault(); c.view.setPointerCapture(e.pointerId); start = { p: at(e), t: performance.now(), right: e.button === 2 }; };
-  c.view.onpointercancel = () => start = null;
-  c.view.onpointerup = e => {
-    if (!start) return;
-    const [x, y] = start.p, [x2, y2] = at(e), ms = Math.round(Math.min(Math.max(performance.now() - start.t, 100), 5000));
-    cmd(Math.hypot(x2 - x, y2 - y) < 6 ? `click ${c.id} ${x} ${y}${start.right ? ' right' : ''}` : `drag ${c.id} ${x} ${y} ${x2} ${y2} ${ms}`);
-    start = null;
-  };
-  c.view.oncontextmenu = e => { if (controlled === c.id) e.preventDefault(); };
-  c.view.addEventListener('wheel', e => {
-    if (controlled !== c.id) return;
-    e.preventDefault(); wheel += e.deltaY < 0 ? 1 : -1; wheelAt = at(e);
-    wheelTimer ??= setTimeout(() => { if (wheel) cmd(`wheel ${c.id} ${wheelAt[0]} ${wheelAt[1]} ${Math.max(-10, Math.min(10, wheel))}`); wheel = 0; wheelTimer = null; }, 120);
-  }, { passive: false });
-}
-
-// --- keys: repeated "hold" while pressed; the phone lets go by itself if we stop repeating ---
-const pressed = new Map();
-let keyQueue = Promise.resolve(), keysWaiting = 0; // one at a time, so a late "hold" can never overtake its "up"
-const keyCmd = line => { keysWaiting++; keyQueue = keyQueue.then(() => cmd(line)).finally(() => keysWaiting--); };
-const NAMES = { ' ':'SPACE', ',':'COMMA', '.':'PERIOD', '/':'SLASH', Shift:'SHIFT', Enter:'ENTER', Escape:'ESC', PageUp:'PGUP', PageDown:'PGDN', ArrowUp:'UP', ArrowDown:'DOWN', ArrowLeft:'LEFT', ArrowRight:'RIGHT' };
-const keyName = e => NAMES[e.key] || (/^[a-z0-9]$/i.test(e.key) ? e.key.toUpperCase() : null);
-function press(id, k) { if (pressed.has(k)) return; const hold = () => keyCmd(`hold ${id} ${k}`); hold(); pressed.set(k, { id, timer: setInterval(() => { if (keysWaiting < 2) hold(); }, 300) }); }
-function lift(k) { const p = pressed.get(k); if (!p) return; clearInterval(p.timer); pressed.delete(k); keyCmd(`key ${p.id} ${k} up`); }
-const liftAll = () => [...pressed.keys()].forEach(lift);
-addEventListener('keydown', e => { if (controlled === null || e.ctrlKey || e.metaKey || e.altKey || e.target.tagName === 'INPUT') return; const k = keyName(e); if (k) { e.preventDefault(); if (!e.repeat) press(controlled, k); } });
-addEventListener('keyup', e => { const k = keyName(e); if (k) lift(k); });
-addEventListener('blur', liftAll);
-
-function control(id) {
-  liftAll();
-  if (controlled !== null) cmd(`release ${controlled}`);
-  controlled = id;
-  if (id !== null) { cmd(`release ${id}`); big = id; document.activeElement?.blur(); }
-  layout();
-}
-function layout() {
-  $('cards').classList.toggle('focus', big !== null);
-  for (const c of cards.values()) {
-    c.root.classList.toggle('big', big === c.id); c.root.classList.toggle('control', controlled === c.id);
-    c.enlarge.setAttribute('aria-pressed', big === c.id); c.control.setAttribute('aria-pressed', controlled === c.id);
-  }
-}
-
-// --- live view: ask for the next frame only after the last one arrived, so a slow link just means fewer frames ---
-async function stream(c) {
-  while (true) {
-    if (document.hidden || !$('login').hidden) { await sleep(500); continue; }
-    const began = performance.now(), large = big === c.id || cards.size === 1;
-    try {
-      const r = await api(`/frame?id=${c.id}&w=${large ? 960 : 480}&after=${c.seq}`);
-      if (r.status === 200) {
-        c.seq = +r.headers.get('X-Frame');
-        const url = URL.createObjectURL(await r.blob()), old = c.img.src;
-        c.img.src = url; await c.img.decode().catch(() => {});
-        if (old) URL.revokeObjectURL(old);
-      }
-    } catch { await sleep(1500); c.seq = -1; }
-    await sleep(Math.max(0, (large ? 100 : 400) - (performance.now() - began)));
-  }
-}
-
-async function status() {
-  while (true) {
-    if (!document.hidden && $('login').hidden) try {
-      const s = await (await api('/status')).json(), now = performance.now();
-      $('system').textContent = describe(s.system);
-      for (const i of s.instances) {
-        if (!cards.has(i.id)) makeCard(i.id);
-        const c = cards.get(i.id);
-        c.name.textContent = `${i.id}  ${i.package}`; c.walking = i.walking; c.macroOn = !!i.macro;
-        if (c.frames !== null && i.frames >= c.frames) c.fps.textContent = Math.round((i.frames - c.frames) * 1000 / (now - c.time));
-        c.frames = i.frames; c.time = now;
-        c.ram.textContent = i.ramMb < 0 ? '–' : `${i.ramMb} MB`; c.ram.title = `${i.swapMb} MB more is swapped out`;
-        c.restarts.textContent = i.restarts; c.keys.textContent = i.keys.join(' + ') || 'none';
-        const frozen = i.frameAgeMs > 5000;
-        c.state.textContent = frozen ? 'No new frames' : controlled === i.id ? 'You control it' : i.macro ? 'Macro: ' + i.macro : i.walking ? 'Walking' : 'Idle';
-        c.state.className = 'state' + (frozen ? ' bad' : i.walking || controlled === i.id ? '' : ' off');
-        c.note.textContent = frozen ? `Picture is ${Math.round(i.frameAgeMs / 1000)} s old` : i.warnings.replaceAll('WARN:', '').replaceAll('-', ' ');
-        c.macro.textContent = i.macro ? 'Stop macro' : 'Start macro';
-        c.walk.textContent = i.walking ? 'Stop walking' : 'Walk';
-      }
-    } catch {
-      $('system').textContent = 'No connection to the worker phone. Retrying…';
-      for (const c of cards.values()) { // an old picture must never look live
-        c.state.textContent = 'No connection'; c.state.className = 'state bad'; c.note.textContent = 'This is the last picture received';
-        c.fps.textContent = '–'; c.frames = null;
-      }
-    }
-    await sleep(1500);
-  }
-}
-function describe(line) {
-  const v = Object.fromEntries(line.split(' ').map(p => p.split('=')));
-  const out = [];
-  if (v.ramFreeMb) out.push(`${v.ramFreeMb} MB RAM free`);
-  if (v.cpu) out.push(`CPU ${Math.round(v.cpu)} °C`);
-  if (v.battery) out.push(`battery ${Math.round(v.battery)} °C`);
-  if (+v.throttle > 0) out.push(`slowing down from heat (level ${v.throttle} of 6)`);
-  return out.join(' · ') || 'Connected';
-}
-$('walkAll').onclick = () => { control(null); cmd('walk on'); };
-$('stopAll').onclick = () => cmd('walk off');
-$('login').onsubmit = e => { e.preventDefault(); key = localStorage.bssKey = $('key').value.trim().split('#').pop(); showLogin(false); };
-if (!key) showLogin(true);
-status();
-</script>
+<script src="/app.js"></script>
+<script src="/overview.js"></script>
+<script src="/settings.js"></script>
+<script src="/control.js"></script>
+<script>start();</script>
 </body>
 </html>

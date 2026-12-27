@@ -18,6 +18,7 @@ class Instance(val id: Int, val pkg: String, opts: Options, sent: SentLog) : Aut
     }
     val mouse = Mouse(sent, id, screen.displayId)
     val macro = MacroRunner(this)
+    val gauges = Gauges(screen)
     @Volatile private var walker: Thread? = null
     val walking get() = walker?.isAlive == true
     @Volatile var health: Health? = null
@@ -39,6 +40,7 @@ class Instance(val id: Int, val pkg: String, opts: Options, sent: SentLog) : Aut
     private fun coldStart(open: () -> Unit) = synchronized(launching) {
         Shell.forceStop(pkg)
         launchedAt = System.nanoTime()
+        gauges.forget()
         open()
         launched = true
     }

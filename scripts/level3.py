@@ -65,6 +65,26 @@ def fill(link):
     tap(next(n for n in ui() if n[0].lower() == "connect"))
 
 
+def use():
+    """Settings and control, the way a finger would."""
+    tap(wait_text("Settings"))
+    check("settings open", wait_text("Copy to clone 2") and wait_text("Automatic (nectar)"))
+    tap(wait_text("Automatic (nectar)"))
+    check("a setting reaches the phone", wait_text("Which nectar comes first") and bss("set", "1", "PlanterMode").startswith("2"))
+    shot("5-settings")
+    bss("unset", "1", "PlanterMode")
+    tap(wait_text("Overview"))
+    tap(wait_text("Take control"))
+    check("control opens", wait_text("No key held") and wait_text("Jump"))
+    time.sleep(1)
+    shot("6-control")
+    x, y = wait_text("Jump")[1:3]
+    sh(f"input swipe {x} {y} {x} {y} 1500 & sleep 0.8; CLASSPATH=/data/local/tmp/bss/bssd.apk app_process / bss.daemon.MainKt status > /data/local/tmp/bss/held.txt; wait")
+    check("a button holds its key while it is pressed", "keys=SPACE" in sh("cat /data/local/tmp/bss/held.txt") and "SPACE" not in bss("status"))
+    tap(wait_text("Done"))
+    check("Done leads back to the overview", wait_text("Clone 2"))
+
+
 def main():
     apk = ROOT + "/viewer/build/outputs/apk/debug/viewer-debug.apk"
     subprocess.run(ADB + ["uninstall", "bss.viewer"], capture_output=True)  # start without a saved link
@@ -81,17 +101,18 @@ def main():
         fill("http://8.8.8.8:8720/#" + "a" * 32)
         check("a wrong link is refused", wait_text("not a dashboard link"))
         fill(link)
-        check("dashboard opens with both instances", wait_text("bss.testtarget.one") and wait_text("Stop all walking"))
+        check("dashboard opens with both instances", wait_text("Clone 1") and wait_text("Clone 2") and wait_text("Stop both"))
         time.sleep(3)
         shot("2-dashboard")
         check("keyboard closes after connecting", "mInputShown=true" not in sh("dumpsys input_method"))
-        tap(wait_text("Stop all walking"))
+        tap(wait_text("Stop both"))
         time.sleep(1)
         check("a button in the app reaches the daemon", bss("status").count("keys=-") == 2)
         sh("am force-stop bss.viewer; am start -W -n bss.viewer/.ViewerActivity")
-        check("the link is remembered", wait_text("bss.testtarget.one"))
+        check("the link is remembered", wait_text("Clone 1"))
+        use()
         bss("stop")
-        check("a lost connection is shown on every picture", wait_text("This is the last picture received"))
+        check("a lost connection is shown on every picture", wait_text("No connection") and wait_text("Last picture"))
         shot("3-lost")
         sh("input keyevent KEYCODE_BACK")
         check("Back opens the menu", wait_text("Change link"))

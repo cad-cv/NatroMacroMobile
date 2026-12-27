@@ -10,9 +10,15 @@
     <string name="reload">Reload</string>
     <string name="change_link">Change link</string>
     <string name="close">Close app</string>
-    <color name="background">#14130f</color>
-    <style name="App" parent="android:Theme.Material.NoActionBar">
+    <bool name="light">true</bool>
+    <color name="background">#ffffff</color>
+    <color name="problem">#b3261e</color>
+    <color name="icon_background">#14130f</color>
+    <!-- values-night has the dark parent. The page learns from it which look the device uses (prefers-color-scheme). -->
+    <style name="Base" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="App" parent="Base">
         <item name="android:windowBackground">@color/background</item>
-        <item name="android:colorAccent">#f5b82e</item>
+        <item name="android:windowLightStatusBar">@bool/light</item>
+        <item name="android:colorAccent">#b87d00</item>
     </style>
 </resources>

@@ -71,6 +71,10 @@ class NectarPlan(val order: List<Pair<String, Int>>, val planters: Set<String>, 
     }
 
     companion object {
+        /** The user's priorities with the lowest wanted percent; what is not set comes from the preset. */
+        fun order(setting: (String) -> String?): List<Pair<String, Int>> = Nectar.PRESETS.getValue(setting("nPreset") ?: "Blue").order
+            .mapIndexed { i, (name, least) -> (setting("n${i + 1}priority") ?: name) to (setting("n${i + 1}minPercent")?.toIntOrNull() ?: least) }
+            .takeWhile { it.first != "None" }.distinctBy { it.first }
         /** Natro harvests early when the nectar would run over. */
         fun overfull(level: Double, coming: Double) = level > 99 || level > 90 && level + coming > 110 || level + coming > 120
         /** 100% nectar lasts 24 hours, and a planter gives as much as it grew, times its bonus. */

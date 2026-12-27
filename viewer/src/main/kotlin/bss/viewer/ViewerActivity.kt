@@ -87,7 +87,7 @@ class ViewerActivity : Activity() {
             importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
         }
         addView(field)
-        problem = TextView(context).apply { setTextColor(0xFFFF7A66.toInt()); textSize = 15f; setPadding(0, (8 * dp).toInt(), 0, (8 * dp).toInt()) }
+        problem = TextView(context).apply { setTextColor(getColor(R.color.problem)); textSize = 15f; setPadding(0, (8 * dp).toInt(), 0, (8 * dp).toInt()) }
         addView(problem)
         addView(Button(context).apply {
             setText(R.string.connect)

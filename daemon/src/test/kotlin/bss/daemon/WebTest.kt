@@ -20,6 +20,13 @@ class WebTest {
             assertThrows(bad.take(40), IllegalStateException::class.java) { read(bad) }
     }
 
+    @Test fun everyFileOfThePageIsServed() {
+        fun text(path: String) = checkNotNull(javaClass.getResource(FILES.getValue(path).resource)) { path }.readText()
+        for (path in FILES.keys) text(path)
+        val used = Regex("(?:src=\"|href=\"|url\\()(/[\\w.]+)").findAll(text("/") + text("/style.css")).map { it.groupValues[1] }.toSet()
+        assertEquals(FILES.keys - "/", used)
+    }
+
     @Test fun addresses() {
         fun ip(a: Int, b: Int) = byteArrayOf(a.toByte(), b.toByte(), 1, 1)
         assertTrue(isTailscale(ip(100, 64)) && isTailscale(ip(100, 127)))

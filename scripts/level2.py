@@ -321,10 +321,12 @@ def http(path, body=None, key=None):
 def test_web(c):
     key = sh(f"cat {DIR}/web.key").strip()
     check("dashboard: page loads, everything else needs the key", http("/")[0] == 200 and b"BSS dashboard" in http("/")[2]
+          and all(http(f)[0] == 200 for f in ("/style.css", "/app.js", "/overview.js", "/settings.js", "/control.js", "/rubik.woff2"))
           and [http(p, b, k)[0] for p, b, k in (("/status", None, None), ("/frame?id=1", None, "x" * 32), ("/cmd", "release", ""))] == [401] * 3)
     check("dashboard: key file is private and not in the log", " -rw------- " in " " + sh(f"ls -l {DIR}/web.key") and key not in sh(f"cat {DIR}/daemon.log"))
     st = json.loads(http("/status", key=key)[2])["instances"]
-    check("dashboard: status lists both copies", [i["package"] for i in st] == [PKG[1], PKG[2]] and all(i["frames"] > 0 for i in st))
+    check("dashboard: status lists both copies", [i["package"] for i in st] == [PKG[1], PKG[2]] and all(i["frames"] > 0 for i in st)
+          and all(i["bag"] is None and i["step"] == -1 and i["nectar"] == [] for i in st))
     pics = {i: http(f"/frame?id={i}&w=480", key=key) for i in PKG}
     ims = {i: Image.open(io.BytesIO(p[2])).convert("RGB") for i, p in pics.items()}
     near = lambda a, b: all(abs(x - y) < 12 for x, y in zip(a, b))
@@ -339,6 +341,12 @@ def test_web(c):
     check("dashboard settings: the server link never comes back", o["ServerLink"]["saved"] and "hush" not in f'{o} {c("set 1")} {c("set 1 ServerLink")}')
     bad = [http("/cmd", b, key)[0] for b in ("set 1 FieldName1 Moon", "set 1 FieldUntilMins1 0", "set 1 Nope 1", "set 1 ServerLink https://evil.example/")]
     check("dashboard settings: bad values refused", bad == [400] * 4, str(bad))
+    was = {n: other[n]["value"] for n in ("FieldName1", "MoveSpeedNum")}
+    ok = [http("/cmd", b, key)[0] for b in ("set 1 MoveSpeedNum 31", "copy 1 2", "copy 1 1", "copy 1 9")]
+    o2 = names(2)
+    check("dashboard settings: copied to the other instance, but not speed and link", ok == [200, 200, 400, 400] and (o2["FieldName1"]["value"], o2["FieldUntilMins1"]["value"]) == ("Rose", "7")
+          and o2["MoveSpeedNum"]["value"] == was["MoveSpeedNum"] and o2["ServerLink"]["saved"] == other["ServerLink"]["saved"], str(ok))
+    for b in ("unset 1 MoveSpeedNum", "unset 2 FieldName1"): http("/cmd", b, key)
     for n in ("FieldName1", "ServerLink"): http("/cmd", f"unset 1 {n}", key)
     check("dashboard settings: back to defaults", names(1)["FieldUntilMins1"]["value"] == "10" and not names(1)["ServerLink"]["saved"])
     codes = [http("/cmd", b, key)[0] for b in ("click 1 200 100", "stop", "key 1 W down", "click 9 1 1", "shot 1")]

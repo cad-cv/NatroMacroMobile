@@ -1,9 +1,8 @@
 // The dashboard's HTTP server: a page, live JPEG frames, status JSON, and commands.
 // Entry point: WebServer(daemon, address). It must only ever listen on a private address, see tailscaleAddress().
-// Every request except the page itself needs the X-Token header; the page gets the token from the URL's #fragment.
+// Every request except the page and its files (FILES) needs the X-Token header; the page gets the token from the URL's #fragment.
 package bss.daemon
 
-import org.json.JSONObject
 import java.io.BufferedInputStream
 import java.io.File
 import java.io.InputStream
@@ -62,9 +61,16 @@ fun readRequest(input: InputStream): Request? {
     return Request(start[0], start[1].substringBefore('?'), query, headers["x-token"].orEmpty(), String(body))
 }
 
+class WebFile(val type: String, val resource: String)
+
+/** The page itself. It holds nothing secret, so it needs no key. */
+val FILES = mapOf("/" to WebFile("text/html; charset=utf-8", "/web/index.html"), "/style.css" to WebFile("text/css; charset=utf-8", "/web/style.css"),
+    "/rubik.woff2" to WebFile("font/woff2", "/rubik/rubik.woff2")) +
+    listOf("app.js", "overview.js", "settings.js", "control.js").associate { "/$it" to WebFile("text/javascript; charset=utf-8", "/web/$it") }
+
 class WebServer(private val daemon: Daemon, address: InetAddress) : AutoCloseable {
     private val token = loadToken()
-    private val page = checkNotNull(javaClass.getResourceAsStream("/web/index.html")) { "page missing" }.readBytes()
+    private val files = FILES.mapValues { (_, f) -> f.type to checkNotNull(javaClass.getResourceAsStream(f.resource)) { "${f.resource} is missing" }.readBytes() }
     private val server = ServerSocket(WEB_PORT, 16, address)
     private val slots = Semaphore(MAX_CONNECTIONS)
     private val leases = ConcurrentHashMap<Pair<Int, String>, Long>()
@@ -104,7 +110,7 @@ class WebServer(private val daemon: Daemon, address: InetAddress) : AutoCloseabl
         }
         fun text(code: Int, t: String) = send(code, "text/plain; charset=utf-8", t.toByteArray())
 
-        if (r.path == "/" && r.method == "GET") return send(200, "text/html; charset=utf-8", page)
+        if (r.method == "GET") files[r.path]?.let { (type, bytes) -> return send(200, type, bytes) }
         if (!MessageDigest.isEqual(r.token.toByteArray(), token.toByteArray())) return text(401, "wrong or missing key")
         try {
             when (r.method + r.path) {
@@ -158,7 +164,7 @@ class WebServer(private val daemon: Daemon, address: InetAddress) : AutoCloseabl
     private companion object {
         const val MAX_CONNECTIONS = 24
         const val LEASE_NS = 1_000_000_000L
-        val ALLOWED = setOf("walk", "tap", "key", "hold", "click", "drag", "wheel", "release", "restart", "join", "macro", "set", "unset")
+        val ALLOWED = setOf("walk", "tap", "key", "hold", "click", "drag", "wheel", "release", "restart", "join", "macro", "set", "unset", "copy")
 
         /** Kept across restarts, so a bookmark keeps working. Delete the file to get a new key. */
         fun loadToken(): String {
@@ -172,15 +178,3 @@ class WebServer(private val daemon: Daemon, address: InetAddress) : AutoCloseabl
         }
     }
 }
-
-/** Status for the dashboard. Uses cached health values: fetching them live would lock the window manager and delay keys. */
-fun Daemon.snapshot(): JSONObject = JSONObject()
-    .put("system", system)
-    .put("instances", org.json.JSONArray(all().map { i ->
-        val h = i.health
-        JSONObject().put("id", i.id).put("package", i.pkg).put("display", i.screen.displayId)
-            .put("frames", i.screen.frameCount).put("frameAgeMs", i.screen.frameAgeMs).put("walking", i.walking).put("macro", i.macro.status)
-            .put("keys", org.json.JSONArray(i.keyboard.heldKeys())).put("restarts", i.restarts)
-            .put("running", h?.pid != null).put("ramMb", h?.ramMb ?: -1).put("swapMb", h?.swapMb ?: -1)
-            .put("warnings", h?.warnings ?: "")
-    }))

@@ -61,3 +61,6 @@
 - "Stop Making Honey" stays on the sign after the bag is empty, while the hive balloon is converted. Waiting for it to go counted as a failure after
   5 minutes; three such failures would have left the game.
 - Nectar icons are 27 px high, filled from the bottom (y 106) in Natro's exact colors; the picture on them hides the middle, so only the edges are read.
+- On touch screens `:hover` stays on the button that was tapped last, which looks like "selected". Hover styles sit in `@media (hover:hover)`.
+- Level 2 on an emulator that has just booted: once both copies got one key 84 ms late, 4 s into the first walk. The repeat was 64/64.
+- With the F4 connected, always name the device: `SERIAL=emulator-5554 ./test.sh`, or `level2.py -s ...`. Without it a test could reach the F4.

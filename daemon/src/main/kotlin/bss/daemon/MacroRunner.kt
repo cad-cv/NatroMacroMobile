@@ -61,6 +61,11 @@ class Settings(pkg: String) {
 
     fun own(name: String): String? = values.getProperty(name)
 
+    /** Takes over the choices of another clone, but not what belongs to the account; see Options.copy. */
+    @Synchronized fun copyFrom(other: Settings) = change {
+        Options.copy(other::own).forEach { (name, value) -> if (value == null) values.remove(name) else values.setProperty(name, value) }
+    }
+
     private fun change(edit: () -> Unit) {
         edit()
         file.parentFile!!.mkdirs()
@@ -103,7 +108,9 @@ class MacroRunner(private val instance: Instance) {
     @Volatile private var thread: Thread? = null
     /** What the macro is doing, for the dashboard; "" when it is off. */
     @Volatile var status = ""
-        private set
+        private set(value) { if (value != field) statusAt = System.nanoTime(); field = value }
+    @Volatile private var statusAt = System.nanoTime()
+    val statusAgeS get() = (System.nanoTime() - statusAt) / 1_000_000_000
 
     /** Runs a script and waits for it. Every key is released at the end, whatever happens. */
     fun runNow(name: String, source: String): String {

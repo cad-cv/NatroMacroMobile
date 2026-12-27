@@ -59,9 +59,8 @@ class Gardener(private val clock: Clock, private val input: Input, private val e
     private fun automaticPlan(): NectarPlan {
         val now = session.now()
         val preset = Nectar.PRESETS.getValue(session.setting("nPreset") ?: "Blue")
-        val order = preset.order.mapIndexed { i, (name, least) -> (session.setting("n${i + 1}priority") ?: name) to (session.setting("n${i + 1}minPercent")?.toIntOrNull() ?: least) }
         fun chosen(name: String, default: Boolean) = session.setting(name)?.let { it == "1" } ?: default
-        return NectarPlan(order.takeWhile { it.first != "None" }.distinctBy { it.first },
+        return NectarPlan(NectarPlan.order(session::setting),
             Planters.CHOICES.filter { chosen(Planters.key(it) + "PlanterCheck", Planters.key(it) in Nectar.PLANTERS) && (missing[it] ?: 0) <= now }.toSet(),
             Field.all.keys.filter { chosen(it.replace(" ", "") + "FieldCheck", it.replace(" ", "") in preset.fields) && (taken[it] ?: 0) <= now }.toSet(),
             session.setting("MaxAllowedPlanters")?.toIntOrNull() ?: Planters.SLOTS)

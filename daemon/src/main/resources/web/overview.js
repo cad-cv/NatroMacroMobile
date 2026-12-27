@@ -1,0 +1,97 @@
+// Overview: the colored band on top, and per clone its picture, what it is doing, planters, nectar and next trips.
+// Entry points: addClone, drawClone, drawBand.
+'use strict';
+const STEPS = ['Travel', 'Gather', 'Go home', 'Make honey']; // as in Overview.kt
+const busy = i => !!i.macro || i.walking;
+const upper = s => s.charAt(0).toUpperCase() + s.slice(1);
+const span = s => { const m = Math.max(1, Math.round(s / 60)); return m < 60 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m / 60} h`; };
+const inTime = s => s <= 0 ? 'now' : `in ${span(s)}`;
+
+function addClone(id) {
+  const c = { id, seq: -1, fps: null, status: null, drawn: {} };
+  const button = (text, onclick, className = '') => el('button', { textContent: text, onclick, className });
+  c.img = el('img', { alt: `Live view of clone ${id}` });
+  c.note = el('div', { className: 'note' });
+  c.now = el('h2'); c.detail = el('p', { className: 'dim' });
+  c.toggle = button('Start', async () => { c.toggle.disabled = true; await cmd(busy(c.status) ? `release ${id}` : `macro ${id} on`); c.toggle.disabled = lost; });
+  c.health = el('p', { className: 'dim' });
+  c.more = el('div', { className: 'row more', hidden: true },
+    button('Join a server', () => { const link = prompt('Restart this clone and join this server:', 'roblox://placeId=1537690962'); if (link) cmd(`join ${id} ${link.trim()}`); }),
+    c.walk = button('Walking test', () => cmd(`walk ${c.status.walking ? 'off' : 'on'} ${id}`)),
+    button('Restart the game', () => { if (confirm(`Close and restart clone ${id}? It leaves the game.`)) cmd(`restart ${id}`); }, 'warn'), c.health);
+  const more = button('More', () => { c.more.hidden = !c.more.hidden; more.setAttribute('aria-expanded', !c.more.hidden); });
+  more.setAttribute('aria-expanded', false);
+  c.steps = STEPS.map(s => el('li', { textContent: s }));
+  c.planters = el('div'); c.nectar = el('div'); c.trips = el('div', { className: 'trips' });
+  c.take = button('Take control', () => show('control', id));
+  $('overview').append(el('section', { className: 'clone' },
+    el('div', { className: 'view' }, c.img, el('div', { className: 'name', textContent: `Clone ${id}` }), c.note, c.take),
+    el('div', { className: 'now' }, el('div', {}, c.now, c.detail), el('div', { className: 'row' }, c.toggle, button('Settings', () => show('settings', id)), more)),
+    c.more, el('ol', { className: 'steps', 'aria-label': 'Steps of one round' }, ...c.steps), el('div', { className: 'two' }, c.planters, c.nectar), c.trips));
+  clones.set(id, c);
+  stream(c);
+}
+
+const frozen = i => i.frameAgeMs > 5000;
+function saying(i) {
+  const bag = i.bag === null ? null : Math.round(i.bag * 100), since = i.macroAgeS >= 60 ? `For ${span(i.macroAgeS)}.` : '';
+  if (!i.macro) return i.walking ? ['Walking back and forth', 'The walking test runs until you stop it.'] : ['Stopped', i.planters.length ? 'Planters keep growing.' : ''];
+  if (i.step === 1 && bag !== null) return [upper(i.macro), `Bag ${bag} % full.` + (i.leaveAt ? ` Goes home at ${i.leaveAt} %.` : '')];
+  if (i.step === 3 && bag !== null) return [upper(i.macro), `Bag ${bag} % left.`];
+  return [upper(i.macro), since];
+}
+
+function drawClone(c) {
+  const i = c.status;
+  if (!i) return;
+  const [now, detail] = saying(i), active = busy(i), problem = /^problem /.test(i.macro);
+  c.now.textContent = lost && active ? `Was ${now.charAt(0).toLowerCase()}${now.slice(1)}` : now;
+  c.now.className = problem ? 'warn' : '';
+  c.detail.textContent = lost ? `Seen at ${seenAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.${active ? ' It may still be running.' : ''}` : detail;
+  const old = lost ? performance.now() - lastAt : frozen(i) ? i.frameAgeMs : 0;
+  c.note.textContent = old ? `Last picture, ${old < 90000 ? Math.round(old / 1000) + ' s' : span(old / 1000)} old` : upper(i.warnings.replaceAll('WARN:', '').replaceAll('-', ' ').trim());
+  c.toggle.textContent = active ? 'Stop' : 'Start';
+  c.toggle.className = active ? 'strong' : 'go';
+  c.walk.textContent = i.walking ? 'Stop the walking test' : 'Walking test';
+  c.take.hidden = lost; c.toggle.disabled = lost;
+  c.health.textContent = [i.package, c.fps === null || lost ? '' : `${c.fps} fps`, i.ramMb < 0 ? '' : `${i.ramMb} MB RAM`, i.restarts ? `restarted ${i.restarts} times by itself` : 'no restarts'].filter(Boolean).join(', ');
+  c.steps.forEach((li, n) => n === i.step ? li.setAttribute('aria-current', 'step') : li.removeAttribute('aria-current'));
+
+  const line = (a, b) => el('div', { className: 'line' }, el('span', { textContent: a }), el('b', { textContent: b }));
+  part(c, 'planters', i.planters.map(p => [p.name, p.field, p.left <= 0 ? 'ready' : inTime(p.left), p.grown]), rows => [el('h3', { textContent: 'Planters' }),
+    rows.length ? el('div', { className: 'list' }, ...rows.map(([name, field, when, grown]) => { const bar = el('i'); bar.style.width = `${grown}%`;
+      return el('div', {}, line(field, when), el('div', { className: 'track' }, bar), el('div', { className: 'dim small', textContent: name })); })) : el('p', { className: 'dim', textContent: 'None in the ground.' })]);
+  part(c, 'nectar', i.nectar.map(n => [n.name, Math.round(n.level), n.least]), rows => [el('h3', { textContent: 'Nectar' }),
+    ...rows.length ? [el('div', { className: 'list' }, ...rows.map(([name, level, least]) => { const bar = el('i'), track = el('div', { className: 'track' }, bar); bar.style.width = `${level}%`; bar.style.background = COLORS[name];
+      if (least !== null) { const u = el('u'); u.style.left = `${least}%`; track.append(u); }
+      return el('div', { className: 'nectar' }, el('span', { textContent: name }), track, el('b', { textContent: `${level}%` })); })),
+      ...rows.some(r => r[2] !== null) ? [el('p', { className: 'dim small', textContent: 'The line marks the level to keep.' })] : []]
+      : [el('p', { className: 'dim', textContent: 'Shown once the game is on screen.' })]]);
+  part(c, 'trips', i.trips.map(t => [t.name, inTime(t.left)]), rows => [el('h3', { textContent: 'Next trips' }),
+    ...rows.length ? rows.map(([name, when]) => line(name, when)) : [el('p', { className: 'dim', textContent: 'No dispensers or boosters are switched on.' })]]);
+}
+/** Draws a list again only when it changed. */
+function part(c, name, rows, draw) { const now = JSON.stringify(rows); if (c.drawn[name] !== now) { c.drawn[name] = now; c[name].replaceChildren(...draw(rows)); } }
+
+function drawBand() {
+  if (!$('login').hidden) return;
+  const all = last ? last.instances : [], on = all.filter(busy), off = all.filter(i => !busy(i)), stuck = all.filter(frozen);
+  const group = all.length === 2 ? 'Both clones' : 'All clones', it = i => `Clone ${i.id}`;
+  $('band').className = lost ? 'lost' : '';
+  $('title').textContent = lost ? 'No connection' : view === 'settings' ? 'Settings' : !last ? 'Connecting…' : stuck.length ? `${stuck.map(it).join(' and ')} shows no new pictures`
+    : !off.length ? `${group} are running` : !on.length ? `${group} are stopped` : `${off.map(it).join(' and ')} is stopped`;
+  const next = all.filter(i => i.macro).flatMap(i => [...i.trips.map(t => [t.left, `${it(i)} uses the ${t.name}`]), ...i.planters.map(p => [p.left, `${it(i)} harvests in ${p.field}`])]).sort((a, b) => a[0] - b[0])[0];
+  $('sub').textContent = lost ? 'Trying again. Is Tailscale on, on both phones?' : view === 'overview' && next ? next[0] <= 0 ? `Due now: ${next[1]}` : `Next: ${next[1]} ${inTime(next[0])}` : '';
+  $('phone').textContent = lost || !last || view !== 'overview' ? '' : describe(last.system);
+  $('all').hidden = lost || !all.length || view !== 'overview';
+  $('all').textContent = (on.length ? 'Stop ' : 'Start ') + (all.length === 2 ? 'both' : 'all');
+  $('all').onclick = async () => { if (on.length) return cmd('release'); for (const i of all) await cmd(`macro ${i.id} on`); };
+}
+function describe(line) {
+  const v = Object.fromEntries(line.split(' ').map(p => p.split('='))), out = [];
+  if (v.cpu) out.push(`CPU ${Math.round(v.cpu)} °C`);
+  if (v.battery) out.push(`battery ${Math.round(v.battery)} °C`);
+  if (v.ramFreeMb) out.push(`${(v.ramFreeMb / 1024).toFixed(1)} GB free`);
+  if (+v.throttle > 0) out.push(`slowing down from heat (level ${v.throttle} of 6)`);
+  return out.join(', ');
+}

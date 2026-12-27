@@ -90,6 +90,12 @@ object Options {
 
     fun find(name: String, own: (String) -> String?) = requireNotNull(all(own).firstOrNull { it.name.equals(name, true) }) { "unknown setting '$name'" }
 
+    /** These belong to the account, so they stay when settings are copied to another clone. */
+    private val PERSONAL = setOf("MoveSpeedNum", "HiveSlot", "HiveBees", "ServerLink")
+
+    /** What copying one clone's settings changes in another: a value to store, or null to go back to the default. */
+    fun copy(from: (String) -> String?): Map<String, String?> = all(from).filter { it.works && !it.secret && it.name !in PERSONAL }.associate { it.name to from(it.name) }
+
     /** Settings to forget when [name] changes: a new field or nectar preset brings its own defaults, as in Natro. */
     fun reset(name: String): List<String> = if (name == "nPreset") ofPreset else if (name.startsWith("FieldName")) FIELD.values.map { it + name.last() } else emptyList()
 

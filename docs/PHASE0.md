@@ -59,7 +59,8 @@ itself; **do not press the power button**, because the next macro key wakes the 
 
 Add `--web tailscale` to `start`, then `scripts/bss.sh web` prints the link. Open it on any device in the same Tailscale
 network. The part after `#` is the key: whoever has the link controls both accounts, so do not share it. For a new key,
-delete `/data/local/tmp/bss/web.key` and restart. "Control" stops that instance's walking and sends your clicks and keys.
+delete `/data/local/tmp/bss/web.key` and restart. "Take control" stops that clone's macro and walking and sends your taps and keys;
+when you leave, choose whether the macro starts again.
 
 As an app: install `viewer/build/outputs/apk/debug/viewer-debug.apk` on the host device (not the F4) and paste the same
 link once. Back opens a menu to reload or change the link.

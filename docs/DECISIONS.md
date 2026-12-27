@@ -39,3 +39,8 @@
   Levels are read at the hive before a planter is chosen. Left out: placing in the gather field ("sipping") and gathering in planter fields.
 - Differences from Natro there: nectars are sorted by number (Natro sorts them as text, so 9 comes after 80), and harvest times are only joined if
   they are within 10 minutes (Natro gives a new planter the earliest time of all, which can be minutes away).
+- 2026-12-27 New dashboard (design approved by the user): overview, settings in five tabs, full-screen control. It follows the device's light or dark setting.
+  `Overview.step` reads the step from the macro's status text; a new status text in `Macro` or `Gardener` needs a look there (`OverviewTest`).
+- Taps from the dashboard are sent as touches, like the macro's: a mouse click can switch Roblox to its other camera mode, and the macro may start again
+  right after. Right click and wheel are still the mouse.
+- `copy <from> <to>` takes over all choices except what belongs to the account (`Options.PERSONAL`: move speed, hive slot, bees, server link).
