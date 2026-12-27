@@ -7,7 +7,7 @@
 blue booster; settings on the dashboard. The early-harvest question and its answer "No" were only tried by hand.
 
 **Set on the phone now:** both clones gather in Pine Tree, `PlanterMode` 2 (automatic nectar), preset Blue, harvest every 2 hours (the user wants
-this; they tune the rest themselves). Glue Dispenser is on for clone 1 only. Four planters from the manual mode wait until they are fully grown.
+this; they tune the rest themselves). Glue Dispenser is on for clone 1 only. Five planters from the manual mode wait until they are fully grown.
 
 **Not proven yet:** the first harvest by the macro (clone 2, Plastic Planter in Pine Tree, due 02:24 phone time on 2026-12-27; then clone 1 at 02:51).
 PLAN.md asks for 10 full place, wait, harvest cycles, and a run of several hours. A balloon that needs over 10 minutes was only simulated.
