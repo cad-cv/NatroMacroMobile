@@ -31,7 +31,8 @@ class HidTest {
         val o = Options("a.one a.two --hold-ms 500 --inject --no-walk".split(" "))
         assertEquals(listOf("a.one", "a.two"), o.packages)
         assertEquals(500, o.holdMs)
-        for (bad in listOf("a.one", "a.one a.one", "a.one a.two --nope", "a.one a.two --out /sdcard", "a.one a.two --dpi x"))
+        assertEquals(listOf("a.one"), Options(listOf("a.one")).packages)
+        for (bad in listOf("a.one a.two a.three", "a.one a.one", "a.one a.two --nope", "a.one a.two --out /sdcard", "a.one a.two --dpi x"))
             assertThrows(bad, IllegalArgumentException::class.java) { Options(bad.split(" ")) }
     }
 }

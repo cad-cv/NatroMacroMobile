@@ -70,5 +70,9 @@ The user's settings for it: spot Upper Left, distance 7, camera Right 4, shift l
 again, both walked home and made honey. Honey during the round: clone 1 about 3.4 B, clone 2 about 0.73 B; no fair figure for Diamonds to compare with. The camera is inside the
 hedge much of the time (Kettle works along the walls), so pictures from the field are often dark.
 
+**Third account (in progress):** `start` accepts one package now. Tried on the user's own POCO X7 Pro (Android 15, HyperOS 2, not rooted, plain adb over wireless debugging):
+display, UHID keyboard and touch all work, Bee Swarm runs at 85-99 fps, 1.3 GB RAM, while the user uses the phone. Macro not run there yet. Next: the F4's dashboard shows the other
+daemon's account too (each daemon serves its own `/status`, `/frame`, `/cmd` and has its own key), start after a reboot, lower fps against heat.
+
 **Next step:** the glider's landing in `wf-pinetree.ahk`: film a miss from the cannon to the hive (`/frame`), compare with a good flight; low fps is suspected, not proven.
 `FieldReturnType` = Reset avoids the walk altogether. Then compare nectar with the picture in a darker session (GOTCHAS).

@@ -8,7 +8,7 @@ import android.os.Process
 import kotlin.system.exitProcess
 
 const val USAGE = """commands:
-  start <package1> <package2> [--no-walk] [--inject] [--hold-ms 2000] [--stagger 30] [--minutes 0]
+  start <package1> [<package2>] [--no-walk] [--inject] [--hold-ms 2000] [--stagger 30] [--minutes 0]
         [--width 960] [--height 540] [--dpi 220] [--out /data/local/tmp/bss/out]
         [--web tailscale|<private ip>]   dashboard for a browser; off unless given
   status | walk on|off [id] | release [id] | stop
@@ -54,8 +54,8 @@ class Options(args: List<String>) {
             }
             else -> { require(!a.startsWith("--")) { "unknown option $a" }; names += a }
         }
-        require(names.size == 2) { "start needs exactly two package names" }
-        require(names[0] != names[1]) { "the two package names must be different" }
+        require(names.size in 1..2) { "start needs one or two package names" }
+        require(names.distinct().size == names.size) { "the two package names must be different" }
         // The folder is wiped at start, so keep it somewhere harmless.
         require(Regex("/data/local/tmp/bss/[\\w-]+").matches(out)) { "--out must be a folder directly in /data/local/tmp/bss" }
         packages = names
