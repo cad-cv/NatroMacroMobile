@@ -15,6 +15,8 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
     var joins = 0
     var respawns = 0
     var sprinklers = 0
+    var shiftLock = false
+    private var slotAt = Long.MIN_VALUE / 2
     var missBlue = false // the way home ends beside the blue cannon, at a shop
     var shopped = 0
     var publicJoins = 0
@@ -94,7 +96,7 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
     override fun key(key: String, down: Boolean) {
         check(if (down) held.add(key) else held.remove(key)) { "$key twice" }
         if (!down) return
-        if (place == Place.FIELD && key == "1") sprinklers++
+        if (key == "SHIFT") shiftLock = !shiftLock
         if (place == Place.FIELD && key == "E" && !near) shopped++
         when {
             key == "ESC" -> { menu = !menu; question = false }
@@ -120,6 +122,7 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
     }
     override fun click(x: Int, y: Int) {
         if (ignoredTaps > 0) { ignoredTaps--; return }
+        if (x == Hud.SLOT_X && y == Hud.SLOT_Y) { if (place == Place.FIELD) sprinklers++; slotAt = clock.now; return }
         if (!menu && garden.click(x, y)) return
         if (menu && !question && y == 205) question = true
         else if (question && y == 349) { question = false; menu = false; respawns++; garden.field = ""; hideCannon = maxOf(0, hideCannon - 1); place = if (claimed) Place.HIVE else Place.SPAWN; converting = false; if (looked) { looked = false; earlyMachines-- }; heading = if (awayAfterRespawn) 4 else 0 }
@@ -142,6 +145,7 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
         if (garden.paint(px)) return Frame(960, 540, px, clock.now)
         for (x in 475..532) for (y in 33..60) px[y * 960 + x] = 0xFFF0F0F0.toInt()
         for (x in 533..717) for (y in 33..57) px[y * 960 + x] = if (x - 533 < bag * 185) 0xFF41FF86.toInt() else 0xFF6E6E6E.toInt()
+        if (clock.now - slotAt < 1_000_000_000) for (x in 285..300) for (y in 476..488) px[y * 960 + x] = -1
         val sign = when {
             place == Place.CANNON -> Sign.RED_CANNON
             place != Place.HIVE || !claimed && visitedSlot in takenHives -> null

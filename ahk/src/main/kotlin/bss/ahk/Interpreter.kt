@@ -38,6 +38,9 @@ class Interpreter(private val host: Host, variables: Map<String, Any>, tapHoldMs
         try {
             try { block(script.body, Frame(null)) } catch (_: ReturnValue) {}
             undoCamera()
+        } catch (e: Exception) { // ended from outside, such as by a planter's sign: the next script expects the usual camera
+            if (e !is InterruptedException) { timing.releaseAll(); undoCamera() }
+            throw e
         } finally {
             left = timing.releaseAll()
         }

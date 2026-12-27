@@ -23,7 +23,7 @@ class Option(val name: String, val label: String, val group: String, val default
 
 object Options {
     const val SLOTS = 3
-    val PATTERNS = listOf("Auryn", "CornerXSnake", "Diamonds", "e_lol", "Fork", "Lines", "Slimline", "Snake", "Squares", "Stationary", "SuperCat", "XSnake")
+    val PATTERNS = listOf("Auryn", "CornerXSnake", "Diamonds", "e_lol", "Fork", "Kettle", "Lines", "Slimline", "Snake", "Squares", "Stationary", "SuperCat", "XSnake")
     private val PLACES = listOf("Center", "Upper Left", "Upper", "Upper Right", "Right", "Lower Right", "Lower", "Lower Left", "Left")
     /** Shown greyed out, so that nobody waits for something that never happens. */
     val LATER = listOf("Glitter on planters", "Ant and Robo Pass", "Blender", "Honeystorm", "Quests", "Bug runs", "Bosses", "Memory match", "Stickers", "AI gather")
@@ -116,7 +116,7 @@ object Options {
             "invertFB" -> Option(name, "Swap forward and back", group, default, onOff)
             "invertLR" -> Option(name, "Swap left and right", group, default, onOff)
             "drift" -> Option(name, if (corner) "Field drift compensation (sprinkler spot Upper Left)" else "Field drift compensation (needs a field with a solid corner)", group, default, onOff, works = corner)
-            else -> Option(name, "Shift lock", group, default, onOff, works = false)
+            else -> Option(name, "Shift lock", group, default, onOff)
         }
     }
 }

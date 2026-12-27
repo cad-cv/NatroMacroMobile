@@ -60,5 +60,11 @@ before E, searches a few steps, else respawns.
 own join set the camera, so it stayed on Follow and all hives looked "taken" for three rounds. Now `Macro.run` sets it at its start too, and `NoHive` joins again after one round.
 Clone 1 had no permission for the private server (error 524) at 13:04 again and plays on a public one: ask the user about the server's permissions.
 
+**Sprinklers by touch (13:30):** since a reconnect at 12:59 clone 1's hotbar showed no "[One]" labels and ignored the key "1": four jumps, no sprinkler, no message. The macro
+now taps the first slot (`Macro.jumpAndPlace`) and checks that it goes dark (`Hud.slotUsed`), else tries again and says so in the log.
+
+**Kettle** (Pine Tree pattern by Dully176, the user's file) is in `third_party/natro/patterns`, written out; its 52 steps were compared with the original. Shift lock works as an option now.
+The user's settings for it: spot Upper Left, distance 7, camera Right 4, shift lock on, drift check off, size M, width 1, 10 minutes, 95%, walk home.
+
 **Next step:** the glider's landing in `wf-pinetree.ahk`: film a miss from the cannon to the hive (`/frame`), compare with a good flight; low fps is suspected, not proven.
 `FieldReturnType` = Reset avoids the walk altogether. Then compare nectar with the picture in a darker session (GOTCHAS).

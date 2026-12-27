@@ -64,7 +64,8 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         placeSprinklers(field)
         run(field.turn)
         turnBack = field.turnBack
-        val reason = gather(field)
+        if (field.shiftLock) press("SHIFT")
+        val reason = try { gather(field) } finally { if (field.shiftLock) press("SHIFT") } // it is a toggle
         run(turnBack)
         turnBack = ""
         session.status("$reason; going home")
@@ -103,7 +104,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         if (type == "None") return
         run(field.toSprinkler(setting("MoveSpeedNum", 28.0)))
         val steps = field.sprinklerSteps(type)
-        if (steps.isEmpty()) { run("Send \"{\" SC_1 \"}\"\nSleep 300"); return }
+        if (steps.isEmpty()) { if (!placeOne()) session.status("the sprinkler in the first slot did not react"); return }
         jumpAndPlace()
         for (step in steps.dropLast(1)) { run(step); jumpAndPlace() }
         run(steps.last())
@@ -111,12 +112,25 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
 
     /** nm_JumpSprinkler. The game refuses with a red message if the jump was too low or too high; then another height is tried. */
     private fun jumpAndPlace() {
-        for (delay in listOf(200, 150, 250)) {
-            run("Send \"{\" SC_Space \" down}\"\nSleep $delay\nSend \"{\" SC_1 \"}{\" SC_Space \" up}\"\nSleep ${1100 - delay}")
+        var reacted = false
+        for (delay in listOf(200L, 150L, 250L)) {
+            input.key("SPACE", true)
+            clock.sleep(delay - TAP_MS)
+            input.click(Hud.SLOT_X, Hud.SLOT_Y)
+            input.key("SPACE", false)
+            reacted = Hud.waitFor(eyes, clock, 800, Hud::slotUsed)
+            clock.sleep(600)
+            if (!reacted) continue
             if (eyes.clearFrame(clock)?.let(Hud::refused) != true) return
             clock.sleep(3000) // until the message is gone, or it would count for the next try too
         }
-        session.status("could not place a sprinkler")
+        session.status(if (reacted) "could not place a sprinkler" else "the sprinkler in the first slot did not react")
+    }
+
+    /** Taps the first slot of the hotbar; true if it was used. The key "1" does nothing in some sessions, where the slot shows no "[One]". */
+    private fun placeOne(): Boolean {
+        input.click(Hud.SLOT_X, Hud.SLOT_Y)
+        return Hud.waitFor(eyes, clock, 800, Hud::slotUsed)
     }
 
     /** One dispenser or booster: two tries, then it waits for its next turn. Starts and ends at the hive. */
@@ -308,6 +322,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
     }
 
     private companion object {
+        const val TAP_MS = 60L // the game acts when the finger lifts
         const val TOOL_X = 700
         const val TOOL_Y = 400
         const val CENTRE_MS = 90_000L // drift grows slowly; the way to the corner and back takes about five seconds

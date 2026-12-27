@@ -21,6 +21,16 @@ object Hud {
     fun refused(f: Frame) = (430..515).windowed(3, 2).any { rows -> rows.all { y -> (660..940 step 7).count { x ->
         f[x, y].let { it.r in 185..215 && it.g in 28..52 && it.b in 18..42 } } >= 39 } }
 
+    const val SLOT_X = 292
+    const val SLOT_Y = 482
+
+    /** The first slot of the hotbar goes dark with a white "0s" for about a second after its item was used, also if the game refuses it. */
+    fun slotUsed(f: Frame): Boolean {
+        val edge = (466..498 step 4).flatMap { y -> listOf(273, 276, 308, 311).map { x -> f[x, y] } }
+        return edge.count { maxOf(it.r, it.g, it.b) < 150 } >= edge.size * 0.6 &&
+            (472..492).sumOf { y -> (280..305).count { x -> f[x, y].let { minOf(it.r, it.g, it.b) > 215 } } } >= 25
+    }
+
     /** Looks every 100 ms, for at most [ms], until [what] is on screen. */
     fun waitFor(eyes: Eyes, clock: Clock, ms: Long, what: (Frame) -> Boolean): Boolean {
         val end = clock.ms() + ms

@@ -107,6 +107,13 @@ class MacroTest {
         assertTrue("${game.statuses}", game.joins == 2 && "making honey" in game.statuses)
     }
 
+    @Test fun gathersTheKettleWay() {
+        game.settings += mapOf("FieldPattern1" to "Kettle", "FieldPatternShift1" to "1", "FieldRotateDirection1" to "Right", "FieldRotateTimes1" to "4", "FieldUntilMins1" to "3")
+        var locked = 0
+        play(20) { if (game.shiftLock) { locked++; if (game.place == FakeBeeSwarm.Place.HIVE) error("shift lock stayed on") } }
+        assertTrue("${game.statuses}", game.honey >= 3 && locked > 0 && game.statuses.none { "problem" in it })
+    }
+
     @Test fun takesAnotherHive() {
         game.takenHives = setOf(3)
         play(10)

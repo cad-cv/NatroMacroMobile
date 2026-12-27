@@ -52,3 +52,4 @@
 - 2026-12-27 Drift is undone by walking into the field's solid corner and back by a fixed distance (every 90 s), not by Natro's search for the sprinkler: the user has
   Diamond sprinklers, whose teal posts are mostly hidden, and many tokens have the same colour. Only Pine Tree, Spider and Pineapple have such a corner.
 - 2026-12-27 With `PublicFallback` the private server gets two tries (45 and 75 s) at every join before a public one. The macro never leaves a public server just to go back.
+- 2026-12-27 Kettle is written out by hand: the original uses arrow functions, try/catch and rewrites its own file, which our AHK subset does not need otherwise.

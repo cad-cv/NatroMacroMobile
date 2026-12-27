@@ -7,6 +7,18 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class HudTest {
+    /** Cut from film: the first slot after the key, after a tap, and untouched. */
+    @Test fun seesThatTheSprinklerWasUsed() {
+        val files = java.io.File(javaClass.getResource("/slots")!!.toURI()).listFiles()!!
+        assertEquals(7, files.size)
+        for (f in files) {
+            val part = javax.imageio.ImageIO.read(f)
+            val px = IntArray(960 * 540)
+            for (y in 0 until part.height) for (x in 0 until part.width) px[(y + 440) * 960 + x + 262] = part.getRGB(x, y)
+            assertEquals(f.name, f.name.startsWith("used"), Hud.slotUsed(Frame(960, 540, px, 0)))
+        }
+    }
+
     private fun frame(f: File): Frame {
         val strip = ImageIO.read(f)
         val px = IntArray(960 * 540)

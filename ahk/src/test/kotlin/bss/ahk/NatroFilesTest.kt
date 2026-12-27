@@ -15,7 +15,7 @@ class NatroFilesTest {
 
     @Test fun allFilesParse() {
         val all = files("patterns") + files("paths")
-        assertEquals(103, all.size)
+        assertEquals(104, all.size) // Natro's and Kettle
         all.forEach { f -> try { Parser.parse(f.readText()) } catch (e: AhkError) { throw AssertionError("${f.name}: ${e.message}", e) } }
     }
 
