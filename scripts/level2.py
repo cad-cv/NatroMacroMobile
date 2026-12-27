@@ -168,6 +168,16 @@ def settings_on_phone(name):
     check(name, "com.android.settings" in f, f)
 
 
+def first_key(c):
+    """The first key an app ever gets is slow once (25-70 ms on the F4), so use it up here and show it."""
+    t = now()
+    for i in PKG:
+        c(f"tap {i} E 40")
+    time.sleep(0.4)
+    late = {i: round((keys(events(i, t))[0][0] - sent(i, t)[0][0]) / 1e6, 1) for i in PKG}
+    print(f"INFO  first key after launch took {late} ms (once per launch, not counted below)", flush=True)
+
+
 def test_displays(c):
     before = {i: shot(c, i) for i in PKG}
     st = c("status")
@@ -235,7 +245,9 @@ def test_mouse(c):
         ms = (d[-1]["t"] - d[0]["t"]) / 1e6 if d else 0
         check(f"mouse {i}: drag", [e["a"] for e in d if e["a"] != "MOVE"] == order and xs == sorted(xs) and xs[0] == 100
               and xs[-1] == 700 and d[-1]["y"] == 300 and sum(e["a"] == "MOVE" for e in d) >= 10 and abs(ms - 400) <= 40,
-              f"{sum(e['a'] == 'MOVE' for e in d)} moves over {ms:.0f} ms")
+              f"{sum(e['a'] == 'MOVE' for e in d)} moves over {ms:.0f} ms, "
+              f"x {xs[:1]}..{xs[-1:]}, backwards {[(a, b) for a, b in zip(xs, xs[1:]) if b < a]}, "
+              f"events {' '.join(e['a'] for e in d if e['a'] != 'MOVE')}")
         w = [e["v"] for e in rest if e["a"] == "SCROLL"]
         check(f"mouse {i}: wheel", w == [1, 1, 1, -1, -1], str(w))
         check(f"mouse {i}: is a real mouse and copy {other} saw nothing", {e["src"] for e in m} == {"mouse"} and not motions(other, t))
@@ -312,9 +324,11 @@ def main():
     try:
         start()
         c = Client()
+        first_key(c)
         test_displays(c); test_walk(c, "UHID", 8); test_taps(c, "UHID"); test_mouse(c); test_kill(c); test_link(c); test_stop(c)
         start("--inject")
         c = Client()
+        first_key(c)
         test_walk(c, "inject", 4); test_taps(c, "inject")
         c("walk on"); time.sleep(0.5)
         sh("pkill -9 -f bss.daemon.Main[K]t")
