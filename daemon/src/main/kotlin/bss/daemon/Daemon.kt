@@ -153,6 +153,8 @@ class Daemon(private val opts: Options) {
                 require(from !== to) { "copy needs two different instances" }
                 to.macro.settings.copyFrom(from.macro.settings)
             }
+            "choices" -> return inst().macro.settings.choices().toString()
+            "take" -> inst().macro.settings.take(Peers.decode(arg(2, "choices")))
             "unset" -> inst().macro.settings.choose(arg(2, "setting"), "")
             "strips" -> return inst().macro.saveStrips(java.io.File(shots.parentFile, "strips-${a[1]}.raw"))
             "respawn" -> return inst().macro.respawn()

@@ -57,6 +57,7 @@ Tests use strips of real screenshots in `engine/src/test/resources/` (cut so tha
 | `Keyboard.kt` | `Keys`, `HidReport`, `Uhid`, `UhidKeyboard` (input A), `InjectKeyboard` (input B) |
 | `MacroRunner.kt` | runs scripts and the macro per instance, `Settings` (`/data/local/tmp/bss/config/<package>.ini`, Natro's names), `NatroFiles` |
 | `Web.kt` | dashboard server: `WebServer`, `FILES` (what it serves), `readRequest`, `tailscaleAddress` |
+| `Peers.kt` | `Peers`, `Peer`: accounts on other phones, shown and controlled on this dashboard; tested by `test_peer` in `level2.py` |
 | `Snapshot.kt` | `/status`: `Daemon.snapshot`, `Gauges` (bag and nectar from a few screen rows, at most once a second) |
 | `Mouse.kt` | `move`, `click`, `drag`, `wheel`; touch variants |
 | `Shell.kt` | `Shell` (am, pm, pidof), `Stats` (RAM, temperature), `SentLog`, `sleepUntil` |

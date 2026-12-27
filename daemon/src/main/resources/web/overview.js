@@ -3,6 +3,7 @@
 'use strict';
 const STEPS = ['Travel', 'Gather', 'Go home', 'Make honey']; // as in Overview.kt
 const busy = i => !!i.macro || i.walking;
+const gone = i => lost || !!i.offline; // i.offline: an account on another phone that does not answer, see Peers.kt
 const upper = s => s.charAt(0).toUpperCase() + s.slice(1);
 const span = s => { const m = Math.max(1, Math.round(s / 60)); return m < 60 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m / 60} h`; };
 const inTime = s => s <= 0 ? 'now' : `in ${span(s)}`;
@@ -13,7 +14,7 @@ function addClone(id) {
   c.img = el('img', { alt: `Live view of clone ${id}` });
   c.note = el('div', { className: 'note' });
   c.now = el('h2'); c.detail = el('p', { className: 'dim' });
-  c.toggle = button('Start', async () => { c.toggle.disabled = true; await cmd(busy(c.status) ? `release ${id}` : `macro ${id} on`); c.toggle.disabled = lost; });
+  c.toggle = button('Start', async () => { c.toggle.disabled = true; await cmd(busy(c.status) ? `release ${id}` : `macro ${id} on`); c.toggle.disabled = gone(c.status); });
   c.health = el('p', { className: 'dim' });
   c.more = el('div', { className: 'row more', hidden: true },
     button('Join a server', () => { const link = prompt('Restart this clone and join this server:', 'roblox://placeId=1537690962'); if (link) cmd(`join ${id} ${link.trim()}`); }),
@@ -45,16 +46,16 @@ function drawClone(c) {
   const i = c.status;
   if (!i) return;
   const [now, detail] = saying(i), active = busy(i), problem = /^problem /.test(i.macro);
-  c.now.textContent = lost && active ? `Was ${now.charAt(0).toLowerCase()}${now.slice(1)}` : now;
+  c.now.textContent = gone(i) && active ? `Was ${now.charAt(0).toLowerCase()}${now.slice(1)}` : now;
   c.now.className = problem ? 'warn' : '';
-  c.detail.textContent = lost ? `Seen at ${seenAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.${active ? ' It may still be running.' : ''}` : detail;
+  c.detail.textContent = i.offline && !lost ? `Its phone does not answer.${active ? ' It may still be running.' : ''}` : lost ? `Seen at ${seenAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.${active ? ' It may still be running.' : ''}` : detail;
   const old = lost ? performance.now() - lastAt : frozen(i) ? i.frameAgeMs : 0;
   c.note.textContent = old ? `Last picture, ${old < 90000 ? Math.round(old / 1000) + ' s' : span(old / 1000)} old` : upper(i.warnings.replaceAll('WARN:', '').replaceAll('-', ' ').trim());
   c.toggle.textContent = active ? 'Stop' : 'Start';
   c.toggle.className = active ? 'strong' : 'go';
   c.walk.textContent = i.walking ? 'Stop the walking test' : 'Walking test';
-  c.take.hidden = lost; c.toggle.disabled = lost;
-  c.health.textContent = [i.package, c.fps === null || lost ? '' : `${c.fps} fps`, i.ramMb < 0 ? '' : `${i.ramMb} MB RAM`, i.restarts ? `restarted ${i.restarts} times by itself` : 'no restarts'].filter(Boolean).join(', ');
+  c.take.hidden = gone(i); c.toggle.disabled = gone(i);
+  c.health.textContent = [i.package, c.fps === null || gone(i) ? '' : `${c.fps} fps`, i.ramMb < 0 ? '' : `${i.ramMb} MB RAM`, i.restarts ? `restarted ${i.restarts} times by itself` : 'no restarts', i.system ? `its phone: ${describe(i.system)}` : ''].filter(Boolean).join(', ');
   c.steps.forEach((li, n) => n === i.step ? li.setAttribute('aria-current', 'step') : li.removeAttribute('aria-current'));
 
   const line = (a, b) => el('div', { className: 'line' }, el('span', { textContent: a }), el('b', { textContent: b }));
@@ -75,16 +76,16 @@ function part(c, name, rows, draw) { const now = JSON.stringify(rows); if (c.dra
 
 function drawBand() {
   if (!$('login').hidden) return;
-  const all = last ? last.instances : [], on = all.filter(busy), off = all.filter(i => !busy(i)), stuck = all.filter(frozen);
-  const group = all.length === 2 ? 'Both clones' : 'All clones', it = i => `Clone ${i.id}`;
+  const known = last ? last.instances : [], away = known.filter(i => i.offline), all = known.filter(i => !i.offline), on = all.filter(busy), off = all.filter(i => !busy(i)), stuck = all.filter(frozen);
+  const group = known.length === 2 ? 'Both clones' : 'All clones', it = i => `Clone ${i.id}`;
   $('band').className = lost ? 'lost' : '';
-  $('title').textContent = lost ? 'No connection' : view === 'settings' ? 'Settings' : !last ? 'Connecting…' : stuck.length ? `${stuck.map(it).join(' and ')} shows no new pictures`
+  $('title').textContent = lost ? 'No connection' : view === 'settings' ? 'Settings' : !last ? 'Connecting…' : away.length ? `${away.map(it).join(' and ')} ${away.length > 1 ? 'are' : 'is'} offline` : stuck.length ? `${stuck.map(it).join(' and ')} shows no new pictures`
     : !off.length ? `${group} are running` : !on.length ? `${group} are stopped` : `${off.map(it).join(' and ')} is stopped`;
   const next = all.filter(i => i.macro).flatMap(i => [...i.trips.map(t => [t.left, `${it(i)} uses the ${t.name}`]), ...i.planters.map(p => [p.left, `${it(i)} harvests in ${p.field}`])]).sort((a, b) => a[0] - b[0])[0];
   $('sub').textContent = lost ? 'Trying again. Is Tailscale on, on both phones?' : view === 'overview' && next ? next[0] <= 0 ? `Due now: ${next[1]}` : `Next: ${next[1]} ${inTime(next[0])}` : '';
   $('phone').textContent = lost || !last || view !== 'overview' ? '' : describe(last.system);
   $('all').hidden = lost || !all.length || view !== 'overview';
-  $('all').textContent = (on.length ? 'Stop ' : 'Start ') + (all.length === 2 ? 'both' : 'all');
+  $('all').textContent = (on.length ? 'Stop ' : 'Start ') + (known.length === 2 ? 'both' : 'all');
   $('all').onclick = async () => { if (on.length) return cmd('release'); for (const i of all) await cmd(`macro ${i.id} on`); };
 }
 function describe(line) {

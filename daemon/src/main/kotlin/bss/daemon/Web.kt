@@ -52,7 +52,7 @@ fun readRequest(input: InputStream): Request? {
         headers[l.substringBefore(':').lowercase()] = l.substringAfter(':').trim()
     }
     val length = headers["content-length"]?.let { it.toIntOrNull() ?: error("bad length") } ?: 0
-    check(length in 0..4096) { "body too large" }
+    check(length in 0..16_384) { "body too large" }
     val body = ByteArray(length)
     var n = 0
     while (n < length) n += input.read(body, n, length - n).also { check(it > 0) { "connection cut off" } }
@@ -73,6 +73,7 @@ class WebServer(private val daemon: Daemon, address: InetAddress) : AutoCloseabl
     private val files = FILES.mapValues { (_, f) -> f.type to checkNotNull(javaClass.getResourceAsStream(f.resource)) { "${f.resource} is missing" }.readBytes() }
     private val server = ServerSocket(WEB_PORT, 16, address)
     private val slots = Semaphore(MAX_CONNECTIONS)
+    private val peers = runCatching { Peers.load(daemon.all().size + 1) }.getOrElse { say("ERROR accounts on other phones not shown: ${it.message}"); Peers.NONE }
     private val leases = ConcurrentHashMap<Pair<Int, String>, Long>()
 
     init {
@@ -114,9 +115,12 @@ class WebServer(private val daemon: Daemon, address: InetAddress) : AutoCloseabl
         if (!MessageDigest.isEqual(r.token.toByteArray(), token.toByteArray())) return text(401, "wrong or missing key")
         try {
             when (r.method + r.path) {
-                "GET/status" -> send(200, "application/json", daemon.snapshot().toString().toByteArray())
-                "GET/settings" -> send(200, "application/json", daemon.instance(r.query["id"]).macro.settings.json().toString().toByteArray())
-                "GET/frame" -> {
+                "GET/status" -> send(200, "application/json", peers.addTo(daemon.snapshot()).toString().toByteArray())
+                "GET/settings" -> peers.find(r.query["id"])?.let { p -> p.ask("GET", "/settings?id=${p.there}").let { send(it.code, "application/json", it.body) } } ?: send(200, "application/json", daemon.instance(r.query["id"]).macro.settings.json().toString().toByteArray())
+                "GET/frame" -> peers.find(r.query["id"])?.let { p ->
+                    val f = p.ask("GET", "/frame?id=${p.there}&w=${r.query["w"]?.toIntOrNull() ?: 480}&after=${r.query["after"]?.toLongOrNull() ?: -1}")
+                    send(f.code, "image/jpeg", f.body, f.frame?.let { "X-Frame: $it\r\n" } ?: "")
+                } ?: run {
                     val screen = daemon.instance(r.query["id"]).screen
                     val after = r.query["after"]?.toLongOrNull() ?: -1
                     val end = System.nanoTime() + 5_000_000_000
@@ -130,7 +134,7 @@ class WebServer(private val daemon: Daemon, address: InetAddress) : AutoCloseabl
                     require(words[0] in ALLOWED) { "'${words[0]}' is not available from the dashboard" }
                     require(words[0] != "key" || words.last() == "up") { "use hold: it lets go by itself if the connection drops" }
                     if (words[0] in LOGGED) say("dashboard: ${words.take(2).joinToString(" ")}${if (words[0] == "macro") " ${words.last()}" else ""}") // never the join link
-                    text(200, if (words[0] == "hold") hold(words) else daemon.command(words))
+                    text(200, peers.command(words) { if (it[0] == "hold") hold(it) else daemon.command(it) })
                 }
                 else -> text(404, "not found")
             }
@@ -160,12 +164,12 @@ class WebServer(private val daemon: Daemon, address: InetAddress) : AutoCloseabl
         }
     }
 
-    override fun close() = server.close()
+    override fun close() { peers.close(); server.close() }
 
     private companion object {
         const val MAX_CONNECTIONS = 24
         const val LEASE_NS = 1_000_000_000L
-        val ALLOWED = setOf("walk", "tap", "key", "hold", "click", "drag", "wheel", "release", "restart", "join", "macro", "set", "unset", "copy")
+        val ALLOWED = setOf("walk", "tap", "key", "hold", "click", "drag", "wheel", "release", "restart", "join", "macro", "set", "unset", "copy", "choices", "take")
 
         /** Commands that explain later why a clone stopped or left the game. */
         val LOGGED = setOf("macro", "walk", "release", "restart", "join", "copy")

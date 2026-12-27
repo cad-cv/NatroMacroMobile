@@ -8,13 +8,15 @@ let tab = 'Planters', list = null, listOf = 0;
 
 async function openSettings() {
   $('which').replaceChildren(...[...clones.keys()].map(id => el('button', { textContent: `Clone ${id}`, 'aria-pressed': id === chosen, onclick: () => { chosen = id; openSettings(); } })));
-  const other = [...clones.keys()].find(id => id !== chosen);
-  $('copy').hidden = !other;
-  $('copy').textContent = `Copy to clone ${other}`;
-  $('copy').onclick = async () => {
-    if (!confirm(`Give clone ${other} the settings of clone ${chosen}? Its own move speed, hive and server link stay.`)) return;
-    if (await cmd(`copy ${chosen} ${other}`)) $('copy').textContent = `Copied to clone ${other}`;
-  };
+  const others = [...clones.keys()].filter(id => id !== chosen);
+  $('copy').hidden = !others.length;
+  $('copy').replaceChildren(...others.map(other => {
+    const b = el('button', { className: 'link', textContent: `Copy to clone ${other}`, onclick: async () => {
+      if (!confirm(`Give clone ${other} the settings of clone ${chosen}? Its own move speed, hive and server link stay.`)) return;
+      if (await cmd(`copy ${chosen} ${other}`)) b.textContent = `Copied to clone ${other}`;
+    } });
+    return b;
+  }));
   if (listOf !== chosen) { list = null; $('options').replaceChildren(); $('tabs').replaceChildren(); }
   await load();
 }

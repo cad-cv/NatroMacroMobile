@@ -85,3 +85,5 @@
 - Action signs slide in from above for a moment. A template cut from such a picture sits too high; align it with a resting sign that shares words.
 - A game joined by hand (or with Roblox's "Reconnect" button) comes up with the camera on Follow; the macro must check it at its start, not only after its own join.
 - Bee Swarm can start without hotbar keys (no "[One]" on the slots) although walking and jumping keys work. A tap on the slot always works; after use it is dark with "0s" for a second.
+- `HttpURLConnection` connects in `getOutputStream()` for a POST, so that call throws too when the other phone is off, not only `responseCode`.
+- Kettle needs Roblox's own "Shift Lock Switch" (menu, View & Controls) on; it is off on a fresh account and the key then does nothing.

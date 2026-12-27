@@ -66,6 +66,14 @@ class Settings(pkg: String) {
         Options.copy(other::own).forEach { (name, value) -> if (value == null) values.remove(name) else values.setProperty(name, value) }
     }
 
+    /** The same for a clone on another phone, see Peers: what copyFrom would take, and taking it. */
+    fun choices() = JSONObject(Options.copy(::own).filterValues { it != null })
+    @Synchronized fun take(from: JSONObject) {
+        val given = { name: String -> from.optString(name).ifEmpty { null } }
+        val checked = Options.copy(given).mapValues { (name, value) -> value?.let { Options.find(name, given).check(it) } }
+        change { checked.forEach { (name, value) -> if (value == null) values.remove(name) else values.setProperty(name, value) } }
+    }
+
     private fun change(edit: () -> Unit) {
         edit()
         file.parentFile!!.mkdirs()

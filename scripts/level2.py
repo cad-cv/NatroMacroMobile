@@ -318,13 +318,39 @@ def http(path, body=None, key=None):
         return e.code, e.headers, e.read()
 
 
+def test_peer():
+    """An account on another phone. Here the "other phone" is this same daemon: clone 3 is really copy 1, reached over HTTP."""
+    key = sh(f"cat {DIR}/web.key").strip()
+    status = lambda: json.loads(http("/status", key=key)[2])["instances"]
+    http("/status", key=key); wait("clone 3 to be seen", lambda: not status()[2]["offline"])
+    st, t = status(), now()
+    check("other phone: listed as clone 3, a phone that is off as clone 4", [(i["id"], i["package"], i["offline"]) for i in st[2:]] == [(3, PKG[1], False), (4, "", True)], str([(i["id"], i["offline"]) for i in st[2:]]))
+    f = http("/frame?id=3&w=480", key=key)
+    px = Image.open(io.BytesIO(f[2])).convert("RGB").getpixel((450, 250))
+    check("other phone: live picture", f[0] == 200 and int(f[1]["X-Frame"]) > 0 and all(abs(a - b) < 12 for a, b in zip(px, COLOR[1])))
+    names = lambda i: {o["name"]: o["value"] for o in json.loads(http(f"/settings?id={i}", None, key)[2])["options"]}
+    speed = names(3)["MoveSpeedNum"]
+    ok = [http("/cmd", b, key)[0] for b in ("set 2 FieldName1 Pine Tree", "set 2 FieldUntilMins1 9", "set 2 MoveSpeedNum 33", "copy 2 3", "click 3 210 100", "set 3 FieldName1 Moon", "click 4 1 1")]
+    check("other phone: commands and copied settings arrive, bad ones are refused", ok == [200] * 5 + [400] * 2
+          and (names(1)["FieldName1"], names(1)["FieldUntilMins1"], names(3)["MoveSpeedNum"]) == ("Pine Tree", "9", speed), str(ok))
+    http("/cmd", "set 1 FieldUntilMins1 8", key)
+    check("other phone: settings copied back", http("/cmd", "copy 3 2", key)[0] == 200 and names(2)["FieldUntilMins1"] == "8")
+    for b in ("unset 1 FieldName1", "unset 2 FieldName1", "unset 2 MoveSpeedNum"): http("/cmd", b, key)
+    http("/cmd", "hold 3 D", key); http("/cmd", "hold 2 A", key)
+    code, _, why = http("/cmd", "release", key)
+    time.sleep(.5)
+    check("other phone: click arrives", any(m["a"] == "DOWN" and m["x"] == 210 for m in motions(1, t)) and not motions(2, t))
+    check("other phone: Stop all reaches everyone although one phone is off, and says so", code == 400 and b"clone 4" in why
+          and [e[2:4] for i in PKG for e in keys(events(i, t))] == [("D", "down"), ("D", "up"), ("A", "down"), ("A", "up")], why.decode()[:80])
+
+
 def test_web(c):
     key = sh(f"cat {DIR}/web.key").strip()
     check("dashboard: page loads, everything else needs the key", http("/")[0] == 200 and b"BSS dashboard" in http("/")[2]
           and all(http(f)[0] == 200 for f in ("/style.css", "/app.js", "/overview.js", "/settings.js", "/control.js", "/rubik.woff2"))
           and [http(p, b, k)[0] for p, b, k in (("/status", None, None), ("/frame?id=1", None, "x" * 32), ("/cmd", "release", ""))] == [401] * 3)
     check("dashboard: key file is private and not in the log", " -rw------- " in " " + sh(f"ls -l {DIR}/web.key") and key not in sh(f"cat {DIR}/daemon.log"))
-    st = json.loads(http("/status", key=key)[2])["instances"]
+    st = json.loads(http("/status", key=key)[2])["instances"][:2]
     check("dashboard: status lists both copies", [i["package"] for i in st] == [PKG[1], PKG[2]] and all(i["frames"] > 0 for i in st)
           and all(i["bag"] is None and i["step"] == -1 and i["nectar"] == [] for i in st))
     pics = {i: http(f"/frame?id={i}&w=480", key=key) for i in PKG}
@@ -414,10 +440,13 @@ def main():
     PORT = int(adb("forward", "tcp:0", "localabstract:bssd"))
     WEB = int(adb("forward", "tcp:0", "tcp:8720"))
     try:
+        # Two accounts on "other phones": this same daemon, and an address where nobody answers.
+        sh(f"cd {DIR} && {{ [ -f peers ] && mv peers peers.mine; [ -s web.key ] || (umask 077; printf %s {'0123456789abcdef' * 2} > web.key); "
+           f"K=$(cat web.key); printf '127.0.0.1:8720 %s 1\\n127.0.0.1:9 %s 1\\n' $K $K > peers; }}")
         start("--web", "127.0.0.1")
         c = Client()
         first_key(c)
-        test_displays(c); test_walk(c, "UHID", 8); test_taps(c, "UHID"); test_mouse(c); test_kill(c); test_web(c); test_link(c); test_stop(c)
+        test_displays(c); test_walk(c, "UHID", 8); test_taps(c, "UHID"); test_mouse(c); test_kill(c); test_web(c); test_peer(); test_link(c); test_stop(c)
         start("--inject")
         c = Client()
         first_key(c)
@@ -427,6 +456,7 @@ def main():
         finish("daemon killed")
     finally:
         sh("pkill -9 -f bss.daemon.Main[K]t")
+        sh(f"cd {DIR} && rm -f peers; [ -f peers.mine ] && mv peers.mine peers")
         for p in (PORT, WEB):
             subprocess.run(ADB + ["forward", "--remove", f"tcp:{p}"], capture_output=True)
     bad = results.count(False)

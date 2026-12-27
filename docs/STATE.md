@@ -70,9 +70,10 @@ The user's settings for it: spot Upper Left, distance 7, camera Right 4, shift l
 again, both walked home and made honey. Honey during the round: clone 1 about 3.4 B, clone 2 about 0.73 B; no fair figure for Diamonds to compare with. The camera is inside the
 hedge much of the time (Kettle works along the walls), so pictures from the field are often dark.
 
-**Third account (in progress):** `start` accepts one package now. Tried on the user's own POCO X7 Pro (Android 15, HyperOS 2, not rooted, plain adb over wireless debugging):
-display, UHID keyboard and touch all work, Bee Swarm runs at 85-99 fps, 1.3 GB RAM, while the user uses the phone. Macro not run there yet. Next: the F4's dashboard shows the other
-daemon's account too (each daemon serves its own `/status`, `/frame`, `/cmd` and has its own key), start after a reboot, lower fps against heat.
+**Third account, on the user's own phone** (POCO X7 Pro, Android 15, HyperOS 2, not rooted, plain adb over wireless debugging; the user keeps using the phone): `start` accepts one package.
+Display, UHID keyboard and touch work; 80-100 fps, 1.2 GB RAM; warm (battery 38 C after 10 minutes), graphics set to manual level 1. Nothing caps Roblox's fps there either (`cmd game` is ignored).
+The F4's dashboard shows it as clone 3: `Peers.kt` reads `/data/local/tmp/bss/peers` (address, key, number; private, never in the repo) and passes requests on. After a reboot of the
+X7 its daemon must be started again over adb: `SERIAL=<address:port> scripts/bss.sh start com.roblox.client --no-walk --web tailscale`.
 
 **Next step:** the glider's landing in `wf-pinetree.ahk`: film a miss from the cannon to the hive (`/frame`), compare with a good flight; low fps is suspected, not proven.
 `FieldReturnType` = Reset avoids the walk altogether. Then compare nectar with the picture in a darker session (GOTCHAS).
