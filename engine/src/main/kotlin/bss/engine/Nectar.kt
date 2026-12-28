@@ -19,15 +19,24 @@ object Nectar {
     /** Some game sessions draw the icons in this one other shade. Strict, because an empty icon before the sky looks much like a darker one. */
     private const val DARKER = 0.927
     private const val ROWS = 27
+    private const val EXACT = 4 // the fill has one plain color; a scene behind the empty part can come within 8
+    private const val GAP = 6
 
     /** Percent of each nectar. The icon is filled from the bottom; without nectar there is no icon. */
     fun read(f: Frame): Map<String, Double> = COLORS.mapValues { (_, color) ->
         fun level(light: Double, tolerance: Int): Double? {
-            fun match(x: Int, y: Int) = f[x, y].let { maxOf(kotlin.math.abs(it.r - color.r * light), kotlin.math.abs(it.g - color.g * light), kotlin.math.abs(it.b - color.b * light)) <= tolerance }
+            fun match(x: Int, y: Int, tolerance: Int) = f[x, y].let { maxOf(kotlin.math.abs(it.r - color.r * light), kotlin.math.abs(it.g - color.g * light), kotlin.math.abs(it.b - color.b * light)) <= tolerance }
             // Only the edges of the icon: the picture on it covers the middle.
-            fun row(x: Int, y: Int) = (x..x + 2).all { match(it, y) } && (x + 23..x + 25).all { match(it, y) }
+            fun side(x: Int, y: Int, tolerance: Int) = (x..x + 2).all { match(it, y, tolerance) }
+            fun row(x: Int, y: Int) = side(x, y, tolerance) && side(x + 23, y, tolerance)
             val x = (0..700).firstOrNull { row(it, BOTTOM) && !row(it, BOTTOM + 1) } ?: return null
-            return (0 until ROWS).takeWhile { row(x, BOTTOM - it) }.size * 100.0 / ROWS
+            // The picture can touch one edge, or both in a few rows (the shine on the moon), so the fill goes on after a small gap.
+            var filled = 0
+            for (n in 0 until ROWS) {
+                if (side(x, BOTTOM - n, EXACT) || side(x + 23, BOTTOM - n, EXACT)) filled = n + 1
+                if (n + 1 - filled > GAP) break
+            }
+            return filled * 100.0 / ROWS
         }
         level(1.0, 8) ?: level(DARKER, 4) ?: 0.0
     }
