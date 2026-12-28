@@ -98,7 +98,7 @@ class TadSyncTest {
     }
 
     @Test fun theWayHomeFromBambooUsesAPortal() {
-        game.settings += mapOf("TadSync" to "Lead", "SyncPatternBamboo" to "DullyBambv2")
+        game.settings += mapOf("TadSync" to "Lead", "SyncPatternBamboo" to "CornerXSnake")
         game.boost = Boost("Bamboo", game.now() + 400)
         play(9)
         assertTrue("${game.statuses}", game.shopped > 0 && game.honey >= 1 && game.statuses.none { "cannon" in it || "problem" in it })

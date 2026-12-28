@@ -92,5 +92,7 @@ Last tests: PC tests and lint green, Level 3 16/16, Level 2 69/71 (only "phone i
 
 All of this is on all three accounts since 18:19 (backup `out/f4-before-glitter`). Tests: PC green, Level 3 16/16, Level 2 only key timing. Tried on clone 3 with `sync Bamboo 420` (18:09): lands in the corner, walks `bambalt2`, stays in the field. **Glitter** (`Glitter.kt`): clone 1, slot 5; only tested in the fake game so far, watch the first real one.
 
+Clones 1 and 2 reset instead of walking home (`FieldReturnType1` Reset, user, 18:30: the way from Pine Tree misses the blue cannon). `setups.txt` says Reset for the main patterns too; that part is NOT on the F4 yet.
+
 **Next step:** the glider's landing in `wf-pinetree.ahk`: film a miss from the cannon to the hive (`/frame`), compare with a good flight; low fps is suspected, not proven.
 `FieldReturnType` = Reset avoids the walk altogether. Then compare nectar with the picture in a darker session (GOTCHAS).
