@@ -94,5 +94,7 @@ All of this is on all three accounts since 18:19 (backup `out/f4-before-glitter`
 
 Clones 1 and 2 reset instead of walking home (`FieldReturnType1` Reset, user, 18:30: the way from Pine Tree misses the blue cannon). `setups.txt` says Reset for the main patterns too; on the F4 since 19:13 (backup `out/f4-before-reset`), not needed on the X7.
 
+Pine Tree boosts were not read until 20:50 ("Pine Tree Forest Boost", and a box of 18 rows): fixed in `Messages.kt`, build on the F4 (backup `out/f4-before-pine`); the X7 does not need it.
+
 **Next step:** the glider's landing in `wf-pinetree.ahk`: film a miss from the cannon to the hive (`/frame`), compare with a good flight; low fps is suspected, not proven.
 `FieldReturnType` = Reset avoids the walk altogether. Then compare nectar with the picture in a darker session (GOTCHAS).

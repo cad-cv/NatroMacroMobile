@@ -6,6 +6,7 @@ object Messages {
     private const val LEFT = 656
     private const val WIDTH = 290
     private const val ROWS = 17
+    private val KINDS = listOf("Field", "Forest", "Patch") // Pine Tree Forest, Pumpkin Patch; any field may have any of them
     private const val MATCH = 0.3
     private const val MARGIN = 0.04 // to the second best name
     private val ENDS = listOf(intArrayOf(657, 658, 659, 660), intArrayOf(938, 940, 942, 944)) // one is enough: a full hotbar covers the left one
@@ -19,7 +20,7 @@ object Messages {
             while (y >= 300) {
                 var n = 0
                 while (y - n >= 300 && end.all { box(f[it, y - n]) }) n++
-                if (n == ROWS) found += y - n + 1
+                if (n in ROWS..ROWS + 1) found += y - n + 1 // between two pixel rows the box looks one higher
                 y -= maxOf(n, 1)
             }
             found
@@ -45,6 +46,6 @@ object Messages {
         val ink = ink(f, top)
         val none = DoubleArray(WIDTH)
         val (seen, start) = listOf(ink, ink.drop(1).toTypedArray() + none, arrayOf(none) + ink.dropLast(1)).map { it to letters.score(it, "Activated", part = true) }.minBy { it.second }
-        return if (start > MATCH) null else Field.all.keys.map { it to letters.score(seen, "$it Field Boost", part = true) }.sortedBy { it.second }
+        return if (start > MATCH) null else Field.all.keys.map { it to KINDS.minOf { kind -> letters.score(seen, "$it $kind Boost", part = true) } }.sortedBy { it.second }
     }
 }
