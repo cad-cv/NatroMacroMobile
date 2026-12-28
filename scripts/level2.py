@@ -335,7 +335,7 @@ def test_peer():
           and (names(1)["FieldName1"], names(1)["FieldUntilMins1"], names(3)["MoveSpeedNum"]) == ("Pine Tree", "9", speed), str(ok))
     http("/cmd", "set 1 FieldUntilMins1 8", key)
     check("other phone: settings copied back", http("/cmd", "copy 3 2", key)[0] == 200 and names(2)["FieldUntilMins1"] == "8")
-    http("/cmd", "set 1 TadSync Follow", key)
+    http("/cmd", "set 1 TadSync Follow", key); http("/cmd", "unset 2 TadSync", key)
     said = http("/cmd", "sync BlueFlower 600", key)[0]; time.sleep(1.5)
     boost = [i.get("sync") for i in status()]; log = sh(f"grep 'tad sync' {DIR}/daemon.log")
     check("tad sync: a boosted field reaches the other phone once, shows only on accounts that take part, and a phone that is off is tried again",
