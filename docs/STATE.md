@@ -125,5 +125,6 @@ On both phones since 12:41 on 2026-12-28 (backups `out/f4-before-glass`, `out/x7
 **2026-12-28, after 13:25:** built and tested: sharper live picture for the clone looked at, honey fix for 11 digits, balloon every 8 minutes in a boost too (`ConvertBalloon=Every`, `ConvertMins=8` on all three clones).
 PC tests and lint pass; Level 3 27/27 (before the balloon change). To check on the phones: a balloon during a real boost, clone 3's honey in a report. Backups: `out/f4-before-balloon`, `out/x7-before-balloon`.
 
-**2026-12-28, 14:15:** built and tested on the PC, not on any phone yet: claiming walks from hive to hive, the Settings tab is checked before scrolling, `wf-pinetree-glide`. The F4 runs the 13:25 build (balloon every 8 minutes, sharper picture).
+**2026-12-28, 14:15:** built and tested on the PC, on the F4 since 14:18 (backup `out/f4-before-glide`), not on the X7: claiming walks from hive to hive, the Settings tab is checked before scrolling, `wf-pinetree-glide`. The F4 runs the 13:25 build (balloon every 8 minutes, sharper picture).
 The X7 stopped answering at 14:10 (debugging and daemon both off, phone online). **When it is back:** clone 3 still has the test values `ConvertMins=1` and `FieldReturnType1=Walk`; set 8, install, film some ways home, and only then the F4 (clone 1 walks home, no boost). Set `Reset` on clone 3 if the glide misses.
+**Next:** count clone 1's ways home on `wf-pinetree-glide`; if it works, clones 2 and 3 should walk too, because Reset loses the bag (GOTCHAS). Then `Macro.hop`: empty the bag before leaving for a boost.

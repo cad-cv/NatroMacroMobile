@@ -133,3 +133,5 @@
 - Clone 3's honey was "not read" for a whole hour (89 B): with 11 digits the first one is bigger and reaches the soft edge of Roblox's button (columns 284 and 285), which reads as empty. An 8 or 6 then scored 0.062 to 0.072, limit 0.06.
   Those columns are left out of the first digit now (`Honey.EDGE`): 0.01, and tinted screens are still refused.
 - After joining, the tap on "Settings" in Roblox's menu got lost while the game loaded; the macro then scrolled the People page down and up for 50 s looking for the camera row. It now taps until the white line is under "Settings" (`Camera.settingsTab`).
+- **A respawn from Roblox's menu loses the pollen in the bag** ("You died! Your bees must recover at the hive"). Clone 2, 2026-12-28 01:21: full bag of 93.7 M, two minutes later 2.8 M and only 41 M more honey; 14:15: 4.8 M to 0, no honey. Older notes that say a respawn keeps the pollen are wrong.
+  So `FieldReturnType` Reset throws every bag away, and so do a missed way home and `Macro.hop` (called to a boost).
