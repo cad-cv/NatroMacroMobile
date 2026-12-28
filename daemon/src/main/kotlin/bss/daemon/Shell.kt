@@ -42,7 +42,7 @@ object Shell {
         Only while the app is stopped: it restarts an app that is running. */
     fun noticeKeyboard(displayId: Int, dpi: Int) {
         run("wm", "density", "${dpi + 1}", "-d", "$displayId")
-        run("wm", "density", "reset", "-d", "$displayId")
+        run("wm", "density", "$dpi", "-d", "$displayId") // not "reset": that can bring the density of the phone's own screen
     }
 
     fun launch(component: String, displayId: Int) =

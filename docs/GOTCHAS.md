@@ -118,3 +118,6 @@
   failed tries a booster waits 20 minutes (`Job.retry`), and `LastBlueBoost` cannot be set with `set`; by hand: `respawn`, turn to the hive, `play <id> gtb-blue`, `tap <id> e 100`, then `sync <Field> 890`.
 - Android's pairing box closes when another app comes to the front, so the code has to be typed into a notification. Wireless debugging also asks once per Wi-Fi network, and opens no port until answered.
 - Apps built for Android 17 need `ACCESS_LOCAL_NETWORK` to reach private addresses; without it a connection just fails. libadb-android ends some streams with "Stream closed" instead of an end of file.
+- `wm density reset -d <id>` can give a virtual display the density of the phone's own screen (520 instead of 220 on the X7, 2026-12-28, 00:44; at other starts it was right). The game is then drawn far too big, the macro does not see it and joins
+  again and again. `Shell.noticeKeyboard` sets the number itself now. Seen in `mCurrentConfig` (`520dpi`) and at once in any picture.
+- The daemon runs without its dashboard if Tailscale is off at the start, and the F4 then shows the clone as offline. `up.sh` waits 30 s for Tailscale and otherwise says so.

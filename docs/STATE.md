@@ -103,7 +103,8 @@ Tests: PC and lint green, Level 2 69/71 (only "phone in use" key timing, as alwa
 **"Start BSS"** (second icon of the dashboard app, on the X7 since 23:36): Start all, this phone, worker phone. This phone over its own wireless debugging (paired once by code), the worker phone over adb port 5555.
 Tried on the emulator: pairing, start, start with wireless debugging off, both phones; Level 3 16/16. On the real phones only `up.sh` with the daemon already running. The user still has to pair the X7 and allow the app on the F4's screen.
 
-**Macro uptime** on the dashboard (`MacroRunner.uptimeS`, `uptimeS` in `/status`): built and tested, NOT on the phones yet; the user said to wait (2026-12-27, 23:55). Install it at the next restart, on both phones.
+**Macro uptime** on the dashboard (`MacroRunner.uptimeS`) and the density fix (GOTCHAS, `wm density reset`): on the X7 since 01:14 on 2026-12-28. NOT on the F4: the user said to wait. The F4's build from 22:57 still has the density bug,
+so a restart there can come up with the game drawn too big; install the new build at its next restart. "Start BSS" had its first real start on the X7 at 00:44.
 
 **Open:** a full bag is noticed only after a whole full lap; clone 2 (Kettle) lost 41, 57 and 80 s in three rounds. Idea: go home after about 10 s full in a row, but keep ignoring short capacity drops (clone 3). Offered to the user, not answered.
 
