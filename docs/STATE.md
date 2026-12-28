@@ -100,6 +100,9 @@ Pine Tree boosts were not read until 20:50 ("Pine Tree Forest Boost", and a box 
 planter times are estimates) and Roblox ignored keys. Both fixed (`SavedValues`, `Shell.noticeKeyboard`), on the X7 since 22:52 (clone 3 claimed a hive at 22:55) and on the F4 since 22:57 (backup `out/f4-before-keyboard`).
 Tests: PC and lint green, Level 2 69/71 (only "phone in use" key timing, as always on the emulator); Level 3 not run, the dashboard did not change.
 
+**"Start BSS"** (second icon of the dashboard app, on the X7 since 23:36): Start all, this phone, worker phone. This phone over its own wireless debugging (paired once by code), the worker phone over adb port 5555.
+Tried on the emulator: pairing, start, start with wireless debugging off, both phones; Level 3 16/16. On the real phones only `up.sh` with the daemon already running. The user still has to pair the X7 and allow the app on the F4's screen.
+
 **Open:** a full bag is noticed only after a whole full lap; clone 2 (Kettle) lost 41, 57 and 80 s in three rounds. Idea: go home after about 10 s full in a row, but keep ignoring short capacity drops (clone 3). Offered to the user, not answered.
 
 **Next step:** the glider's landing in `wf-pinetree.ahk`: film a miss from the cannon to the hive (`/frame`), compare with a good flight; low fps is suspected, not proven.

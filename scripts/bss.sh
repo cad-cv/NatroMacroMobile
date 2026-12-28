@@ -27,12 +27,14 @@ case "${1:-help}" in
   help|-h|--help) sed -n '2,10s/^# \{0,1\}//p' "$0" ;;
   push)
     as_shell "mkdir -p $DIR"
-    "${ADB[@]}" push daemon/build/outputs/apk/debug/daemon-debug.apk $DIR/bssd.apk ;;
+    "${ADB[@]}" push daemon/build/outputs/apk/debug/daemon-debug.apk $DIR/bssd.apk
+    "${ADB[@]}" push scripts/up.sh $DIR/up.sh ;;
   start)
     if as_shell "pgrep -f 'bss.daemon.Main[K]t start'" >/dev/null; then
       echo "already running; use: $0 stop" >&2; exit 1
     fi
     as_shell "cd $DIR; $(quote env CLASSPATH=$DIR/bssd.apk setsid nohup app_process / bss.daemon.MainKt "$@") > daemon.log 2>&1 < /dev/null &"
+    as_shell "echo $(quote "$*") > $DIR/start.args" # for up.sh and the "Start BSS" app
     sleep 3
     as_shell "cat $DIR/daemon.log" ;;
   log) as_shell "tail -n 40 -f $DIR/daemon.log" ;;

@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <!-- Only adb can give this. With it the app switches wireless debugging on after a reboot. -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions" />
     <!-- Plain http is fine here: the link may only point to a private address, and Tailscale encrypts the traffic. -->
     <application android:label="@string/app_name" android:icon="@drawable/icon" android:allowBackup="false" android:enableOnBackInvokedCallback="true"
         android:usesCleartextTraffic="true" android:theme="@style/App" tools:ignore="DataExtractionRules">
@@ -11,5 +15,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name=".StartActivity" android:exported="true" android:label="@string/start_name" android:icon="@drawable/icon_start"
+            android:taskAffinity="bss.viewer.start" android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|density">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <receiver android:name=".PairReceiver" android:exported="false" />
     </application>
 </manifest>

@@ -116,3 +116,5 @@
 - After a reboot the X7's wireless debugging has a new port; it can drop off Tailscale for some minutes too.
 - Clone 1 got stuck in the blue house on every booster trip (2026-12-27, 22:36-23:04): the user had changed gear, movespeed 28 instead of 32.2. Real value: the game's gear icon, Character Stats, Player, Movespeed. After two
   failed tries a booster waits 20 minutes (`Job.retry`), and `LastBlueBoost` cannot be set with `set`; by hand: `respawn`, turn to the hive, `play <id> gtb-blue`, `tap <id> e 100`, then `sync <Field> 890`.
+- Android's pairing box closes when another app comes to the front, so the code has to be typed into a notification. Wireless debugging also asks once per Wi-Fi network, and opens no port until answered.
+- Apps built for Android 17 need `ACCESS_LOCAL_NETWORK` to reach private addresses; without it a connection just fails. libadb-android ends some streams with "Stream closed" instead of an end of file.

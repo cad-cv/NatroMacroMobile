@@ -97,7 +97,10 @@ class ViewerActivity : Activity() {
                 else { prefs.edit().putString("link", link).apply(); open(link) }
             }
         })
+        addView(Button(context).apply { setText(R.string.start_phones); setOnClickListener { openStart() } })
     }
+
+    private fun openStart() = startActivity(android.content.Intent(this, StartActivity::class.java))
 
     private fun open(link: String) {
         failed = false
@@ -117,11 +120,12 @@ class ViewerActivity : Activity() {
 
     private fun backMenu() {
         if (setup.visibility == View.VISIBLE) return finish()
-        val items = arrayOf(getString(R.string.reload), getString(R.string.change_link), getString(R.string.close))
+        val items = arrayOf(getString(R.string.reload), getString(R.string.change_link), getString(R.string.start_phones), getString(R.string.close))
         AlertDialog.Builder(this).setItems(items) { _, i ->
             when (i) {
                 0 -> prefs.getString("link", null)?.let(::open)
                 1 -> showSetup(null)
+                2 -> openStart()
                 else -> finish()
             }
         }.show()
