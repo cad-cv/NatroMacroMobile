@@ -9,6 +9,7 @@ class Health(val pid: Int?, val ramMb: Long, val swapMb: Long, val warnings: Str
 
 class Instance(val id: Int, val pkg: String, opts: Options, sent: SentLog) : AutoCloseable {
     private val component = Shell.launcherActivity(pkg)
+    private val dpi = opts.dpi
     val screen = Screen(id, opts.width, opts.height, opts.dpi)
     val keyboard: Keyboard = try {
         if (opts.inject) InjectKeyboard(sent, id, screen.displayId)
@@ -43,6 +44,7 @@ class Instance(val id: Int, val pkg: String, opts: Options, sent: SentLog) : Aut
 
     private fun coldStart(open: () -> Unit) = synchronized(launching) {
         Shell.forceStop(pkg)
+        Shell.noticeKeyboard(screen.displayId, dpi)
         launchedAt = System.nanoTime()
         gauges.forget()
         absence.restarted()

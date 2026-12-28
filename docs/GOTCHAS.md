@@ -108,3 +108,9 @@
 - The F4's `grep` does not know `\|`: it finds nothing and says nothing. Use `grep -E "a|b"` in adb shell. A cut-off Level 2 run can leave a `peers` file on the emulator (a fake "Clone 4"); Level 3 removes it now.
 - Boost messages use the game's full field names: "Pine Tree Forest Boost", and "Patch" for some fields, not always "Field". Two Pine Tree boosts were missed on 2026-12-27 (19:29, 20:16).
 - Joining again within about 2 minutes gives "This file is still saving on the previous server" (kicked while loading); two of those in a row and `PublicFallback` puts the account on a public server, away from the others. After stopping the F4, wait 4 minutes before the macros start (2026-12-27, 20:48).
+- A reboot of the X7 (2026-12-27, 22:02) left clone 3's settings file full of zero bytes: no server link (so it joined a random public server), no field, no tad sync. It was renamed into place without being
+  forced onto the storage. `SavedValues` keeps a synced `.bak` now. Sign of it: `bss.sh set <id>` shows almost nothing. A clone without `ServerLink` joins public without any message.
+- X7, 2026-12-27 22:34: Roblox ignored every key (touches worked), so the character never left the spawn and all empty hives looked "taken". Keys did reach its window, but the display's configuration said
+  "no keyboard" (`-keyb/v/h`; good is `qwerty/v/v`). Android works that out only when the display changes, probably before our keyboard was ready on the busy phone. `Shell.noticeKeyboard` changes the density for a
+  moment before each start. Check: `dumpsys activity top | grep -A60 "ACTIVITY com.roblox" | grep mCurrentConfig`. Doing it while Roblox runs throws it back to its home screen.
+- After a reboot the X7's wireless debugging has a new port; it can drop off Tailscale for some minutes too.

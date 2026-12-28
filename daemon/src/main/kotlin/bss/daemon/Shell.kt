@@ -37,6 +37,14 @@ object Shell {
             .trim().lines().last().trim()
             .also { require(it.startsWith("$pkg/")) { "$pkg is not installed or has no launcher activity" } }
 
+    /** Android tells apps whether there is a keyboard, but works that out only when the display changes; on a busy phone that can
+        be before our keyboard is ready. Roblox then ignores every key. Changing the density for a moment makes Android look again.
+        Only while the app is stopped: it restarts an app that is running. */
+    fun noticeKeyboard(displayId: Int, dpi: Int) {
+        run("wm", "density", "${dpi + 1}", "-d", "$displayId")
+        run("wm", "density", "reset", "-d", "$displayId")
+    }
+
     fun launch(component: String, displayId: Int) =
         am("start", "--display", "$displayId", "-n", component)
 

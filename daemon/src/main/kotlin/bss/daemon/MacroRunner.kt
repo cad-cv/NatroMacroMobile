@@ -21,7 +21,6 @@ import bss.engine.Session
 import bss.engine.Speed
 import bss.engine.Travel
 import java.io.File
-import java.util.Properties
 import kotlin.concurrent.thread
 import org.json.JSONArray
 import org.json.JSONObject
@@ -42,8 +41,8 @@ object NatroFiles {
 
 /** Settings of one instance under Natro's own names, kept across restarts. */
 class Settings(pkg: String) {
-    private val file = File("/data/local/tmp/bss/config/$pkg.ini")
-    private val values = Properties().apply { if (file.exists()) file.reader().use(::load) }
+    private val saved = SavedValues(File("/data/local/tmp/bss/config/$pkg.ini"))
+    private val values = saved.load()
     operator fun get(name: String, default: String): String = values.getProperty(name) ?: default
     fun number(name: String, default: Double) = this[name, ""].toDoubleOrNull() ?: default
 
@@ -77,10 +76,7 @@ class Settings(pkg: String) {
 
     private fun change(edit: () -> Unit) {
         edit()
-        file.parentFile!!.mkdirs()
-        val tmp = File(file.path + ".tmp")
-        tmp.writer().use { values.store(it, null) }
-        check(tmp.renameTo(file)) { "cannot save the settings" }
+        saved.save(values)
     }
 
     /** For the dashboard. Secret values never leave the phone; "saved" only says that there is one. */

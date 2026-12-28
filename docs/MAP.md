@@ -61,13 +61,14 @@ Tests use strips of real screenshots in `engine/src/test/resources/` (cut so tha
 | `Screen.kt` | virtual display `FLAGS`, `ImageReader`, `savePng` |
 | `Keyboard.kt` | `Keys`, `HidReport`, `Uhid`, `UhidKeyboard` (input A), `InjectKeyboard` (input B) |
 | `MacroRunner.kt` | runs scripts and the macro per instance, `Settings` (`/data/local/tmp/bss/config/<package>.ini`, Natro's names), `NatroFiles` |
+| `SavedValues.kt` | `SavedValues.load/save`: the settings file and its synced backup `.bak`, used if a reboot wiped the file |
 | `Web.kt` | dashboard server: `WebServer`, `FILES` (what it serves), `readRequest`, `tailscaleAddress` |
 | `Peers.kt` | `Peers`, `Peer`: accounts on other phones, shown and controlled on this dashboard; tested by `test_peer` in `level2.py` |
 | `Sync.kt` | tad sync: the current boost for all clones; `Peers.tell` passes it on (command `sync <Field> <seconds>`) |
 | `Snapshot.kt` | `/status`: `Daemon.snapshot`, `Gauges` (bag and nectar from a few screen rows, at most once a second) |
 | `Mouse.kt` | `move`, `click`, `drag`, `wheel`; touch variants |
 | `daemon/.../Touch.kt` | `Touch` (several fingers), `Stick` (W A S D on the game's on-screen stick; `Input.stick`, setting `TouchWalk`) |
-| `Shell.kt` | `Shell` (am, pm, pidof), `Stats` (RAM, temperature), `SentLog`, `sleepUntil` |
+| `Shell.kt` | `Shell` (am, pm, pidof, `noticeKeyboard`), `Stats` (RAM, temperature), `SentLog`, `sleepUntil` |
 | `Android.kt` | `prepareProcess`, `FakeContext`, `Hidden` (all reflection) |
 
 The dashboard page, `daemon/src/main/resources/web/`: `index.html`, `style.css` (colors as variables, light and dark), `app.js` (key, requests,
