@@ -118,6 +118,9 @@ class MacroRunner(private val instance: Instance) {
     @Volatile var status = ""
         private set(value) { if (value != field) statusAt = System.nanoTime(); field = value }
     @Volatile private var statusAt = System.nanoTime()
+    @Volatile private var onSince = 0L
+    /** Seconds since the macro was switched on, or null while it is off. Rejoining the game does not start it again. */
+    val uptimeS get() = onSince.takeIf { it > 0 }?.let { (android.os.SystemClock.elapsedRealtime() - it) / 1000 }
     val statusAgeS get() = (System.nanoTime() - statusAt) / 1_000_000_000
 
     /** Runs a script and waits for it. Every key is released at the end, whatever happens. */
@@ -148,6 +151,8 @@ class MacroRunner(private val instance: Instance) {
             override fun boosted(boost: Boost) { Sync.set(boost) }
             override fun status(text: String) { status = text; say("[${instance.id}] macro: $text") }
         }
+        onSince = android.os.SystemClock.elapsedRealtime()
+        status = "starting" // until the macro has something to say
         thread = thread(name = "macro-${instance.id}", priority = Thread.MAX_PRIORITY) {
             try {
                 val host = host { say("[${instance.id}] macro: $it") }
@@ -158,6 +163,7 @@ class MacroRunner(private val instance: Instance) {
             } finally {
                 phone.releaseAll()
                 status = ""
+                onSince = 0
                 say("[${instance.id}] macro is off")
             }
         }

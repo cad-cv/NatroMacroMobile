@@ -85,6 +85,27 @@ def use():
     check("Done leads back to the overview", wait_text("Clone 2"))
 
 
+def seconds():
+    """What the uptime counter on the page says, or None if there is none."""
+    t = wait_text("Macro uptime", 6)
+    m = t and re.search(r"(\d+):(\d\d):(\d\d)", t[0])
+    return m and int(m[1]) * 3600 + int(m[2]) * 60 + int(m[3])
+
+
+def uptime():
+    check("no uptime while the macro is off", not [n for n in ui() if "Macro uptime" in n[0]])
+    bss("macro", "1", "on")
+    a, t = seconds(), time.time()
+    shot("7-uptime")
+    check("it does not say Stopped meanwhile", len([n for n in ui() if n[0] == "Stopped"]) <= 1)  # clone 2 is stopped
+    time.sleep(4)
+    b, passed = seconds(), time.time() - t
+    check("the uptime counts", a is not None and b is not None and abs(b - a - passed) <= 3, f"{a} to {b} in {passed:.0f} s")
+    bss("macro", "1", "off")
+    time.sleep(2)
+    check("the uptime goes away when the macro stops", not [n for n in ui() if "Macro uptime" in n[0]])
+
+
 def main():
     apk = ROOT + "/viewer/build/outputs/apk/debug/viewer-debug.apk"
     subprocess.run(ADB + ["uninstall", "bss.viewer"], capture_output=True)  # start without a saved link
@@ -111,6 +132,7 @@ def main():
         sh("am force-stop bss.viewer; am start -W -n bss.viewer/.ViewerActivity")
         check("the link is remembered", wait_text("Clone 1"))
         use()
+        uptime()
         bss("stop")
         check("a lost connection is shown on every picture", wait_text("No connection") and wait_text("Last picture"))
         shot("3-lost")

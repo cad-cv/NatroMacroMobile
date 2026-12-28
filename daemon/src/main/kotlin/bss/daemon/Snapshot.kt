@@ -56,7 +56,7 @@ private fun Instance.snapshot(): JSONObject {
     val names = least.keys + (Nectar.FIELDS.keys - least.keys)
     return JSONObject().put("id", id).put("package", pkg).put("display", screen.displayId)
         .put("frames", screen.frameCount).put("frameAgeMs", screen.frameAgeMs).put("walking", walking)
-        .put("macro", status).put("macroAgeS", macro.statusAgeS).put("step", Overview.step(status)).put("leaveAt", Overview.leaveAt(status, own) ?: JSONObject.NULL)
+        .put("macro", status).put("macroAgeS", macro.statusAgeS).put("uptimeS", macro.uptimeS ?: JSONObject.NULL).put("step", Overview.step(status)).put("leaveAt", Overview.leaveAt(status, own) ?: JSONObject.NULL)
         .put("bag", gauges.bag ?: JSONObject.NULL)
         .put("nectar", JSONArray(gauges.nectar?.let { levels -> names.map { JSONObject().put("name", it).put("level", levels[it] ?: 0.0).put("least", least[it] ?: JSONObject.NULL) } } ?: emptyList<Any>()))
         .put("planters", JSONArray(Overview.planters(now, own).map { JSONObject().put("name", it.planter).put("field", it.field).put("left", it.left).put("grown", it.grown) }))

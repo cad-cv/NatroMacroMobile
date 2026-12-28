@@ -6,6 +6,7 @@ const busy = i => !!i.macro || i.walking;
 const gone = i => lost || !!i.offline; // i.offline: an account on another phone that does not answer, see Peers.kt
 const upper = s => s.charAt(0).toUpperCase() + s.slice(1);
 const span = s => { const m = Math.max(1, Math.round(s / 60)); return m < 60 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m / 60} h`; };
+const clock = s => { const two = n => String(n).padStart(2, '0'), d = Math.floor(s / 86400); return `${d ? `${d} d ` : ''}${Math.floor(s / 3600) % 24}:${two(Math.floor(s / 60) % 60)}:${two(Math.floor(s) % 60)}`; };
 const inTime = s => s <= 0 ? 'now' : `in ${span(s)}`;
 
 function addClone(id) {
@@ -13,7 +14,7 @@ function addClone(id) {
   const button = (text, onclick, className = '') => el('button', { textContent: text, onclick, className });
   c.img = el('img', { alt: `Live view of clone ${id}` });
   c.note = el('div', { className: 'note' });
-  c.now = el('h2'); c.detail = el('p', { className: 'dim' });
+  c.now = el('h2'); c.detail = el('p', { className: 'dim' }); c.uptime = el('p', { className: 'dim uptime' });
   c.toggle = button('Start', async () => { c.toggle.disabled = true; await cmd(busy(c.status) ? `release ${id}` : `macro ${id} on`); c.toggle.disabled = gone(c.status); });
   c.health = el('p', { className: 'dim' });
   c.more = el('div', { className: 'row more', hidden: true },
@@ -27,7 +28,7 @@ function addClone(id) {
   c.take = button('Take control', () => show('control', id));
   $('overview').append(el('section', { className: 'clone' },
     el('div', { className: 'view' }, c.img, el('div', { className: 'name', textContent: `Clone ${id}` }), c.note, c.take),
-    el('div', { className: 'now' }, el('div', {}, c.now, c.detail), el('div', { className: 'row' }, c.toggle, button('Settings', () => show('settings', id)), more)),
+    el('div', { className: 'now' }, el('div', {}, c.now, c.detail, c.uptime), el('div', { className: 'row' }, c.toggle, button('Settings', () => show('settings', id)), more)),
     c.more, el('ol', { className: 'steps', 'aria-label': 'Steps of one round' }, ...c.steps), el('div', { className: 'two' }, c.planters, c.nectar), c.trips));
   clones.set(id, c);
   stream(c);
@@ -50,6 +51,8 @@ function drawClone(c) {
   c.now.textContent = gone(i) && active ? `Was ${now.charAt(0).toLowerCase()}${now.slice(1)}` : now;
   c.now.className = problem ? 'warn' : '';
   c.detail.textContent = i.offline && !lost ? `Its phone does not answer.${active ? ' It may still be running.' : ''}` : lost ? `Seen at ${seenAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.${active ? ' It may still be running.' : ''}` : detail;
+  c.uptime.hidden = !(i.uptimeS >= 0 && i.uptimeS !== null); // an account on a phone with an older version has none
+  if (!c.uptime.hidden) c.uptime.textContent = `Macro uptime ${clock(i.uptimeS)}`;
   const old = lost ? performance.now() - lastAt : frozen(i) ? i.frameAgeMs : 0;
   c.note.textContent = old ? `Last picture, ${old < 90000 ? Math.round(old / 1000) + ' s' : span(old / 1000)} old` : upper(i.warnings.replaceAll('WARN:', '').replaceAll('-', ' ').trim());
   c.toggle.textContent = active ? 'Stop' : 'Start';
