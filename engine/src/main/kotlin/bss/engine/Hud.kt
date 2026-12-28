@@ -23,12 +23,15 @@ object Hud {
 
     const val SLOT_X = 292
     const val SLOT_Y = 482
+    /** The middle of slot 1 to 7 of the hotbar. */
+    fun slotX(slot: Int) = SLOT_X + 62 * (slot - 1)
 
-    /** The first slot of the hotbar goes dark with a white "0s" for about a second after its item was used, also if the game refuses it. */
-    fun slotUsed(f: Frame): Boolean {
-        val edge = (466..498 step 4).flatMap { y -> listOf(273, 276, 308, 311).map { x -> f[x, y] } }
+    /** A slot of the hotbar goes dark with a white "0s" for about a second after its item was used, also if the game refuses it. */
+    fun slotUsed(f: Frame, slot: Int = 1): Boolean {
+        val dx = slotX(slot) - SLOT_X
+        val edge = (466..498 step 4).flatMap { y -> listOf(273, 276, 308, 311).map { x -> f[x + dx, y] } }
         return edge.count { maxOf(it.r, it.g, it.b) < 150 } >= edge.size * 0.6 &&
-            (472..492).sumOf { y -> (280..305).count { x -> f[x, y].let { minOf(it.r, it.g, it.b) > 215 } } } >= 25
+            (472..492).sumOf { y -> (280..305).count { x -> f[x + dx, y].let { minOf(it.r, it.g, it.b) > 215 } } } >= 25
     }
 
     /** Looks every 100 ms, for at most [ms], until [what] is on screen. */

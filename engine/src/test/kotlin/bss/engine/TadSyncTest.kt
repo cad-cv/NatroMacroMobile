@@ -66,6 +66,37 @@ class TadSyncTest {
         assertTrue("${game.statuses}", "could not read which field was boosted" in game.statuses && game.boost == null && fields().first() == "Pine Tree")
     }
 
+    @Test fun aGlitterExtendsTheBoostInTheField() {
+        game.settings += mapOf("TadSync" to "Lead", "GlitterSlot" to "5", "SyncPatternBamboo" to "bambalt1-v2")
+        val start = game.now()
+        game.boost = Boost("Bamboo", start + 300)
+        game.refuseGlitter = 1
+        var over = 0L
+        play(24) { if (over == 0L && "gathering in Pine Tree" in game.statuses) over = game.now() }
+        assertEquals("one, after a refused try: ${game.statuses}", 1 to 2, game.glitters.size to game.glitterTaps)
+        assertTrue("in the last minute: ${game.glitters[0] - start}", game.glitters[0] - start in 240..299)
+        assertTrue("then 15 more minutes: ${over - game.glitters[0]}", over - game.glitters[0] in 830..1000)
+        assertTrue("${game.statuses}", game.statuses.none { "problem" in it })
+    }
+
+    @Test fun makingHoneyWaitsForTheGlitter() {
+        game.settings += mapOf("TadSync" to "Lead", "GlitterSlot" to "5")
+        var left = 0L
+        play(24) { // the boost has 65 s left just as a full bag is being emptied
+            if (game.boost == null && game.converting && game.bag > 0.6) { game.bag = 1.0; left = game.now(); game.boost = Boost("Bamboo", left + 65) }
+            if (game.converting && game.glitters.isEmpty() && left != 0L) game.bag = maxOf(game.bag, 0.5)
+        }
+        assertTrue("from the hive in time: ${game.glitters.map { it - left }}", game.glitters.size == 1 && game.glitters[0] - left in 5..64)
+        assertEquals("then its own field until the next booster: ${game.statuses}", "Pine Tree", fields().last())
+    }
+
+    @Test fun onlyTheLeaderUsesGlitter() {
+        game.settings += mapOf("TadSync" to "Follow", "GlitterSlot" to "5")
+        game.boost = Boost("Bamboo", game.now() + 200)
+        play(6)
+        assertEquals(0, game.glitterTaps)
+    }
+
     @Test fun theWayHomeFromBambooUsesAPortal() {
         game.settings += mapOf("TadSync" to "Lead", "SyncPatternBamboo" to "DullyBambv2")
         game.boost = Boost("Bamboo", game.now() + 400)

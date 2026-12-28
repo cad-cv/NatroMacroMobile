@@ -50,6 +50,7 @@ object Options {
         (1..3).map { Option("FieldBooster$it", "Field booster $it", "Boost", "None", listOf("None") + Jobs.BOOST.keys) } +
         Option("FieldBoosterMins", "Minutes between boosters", "Boost", "15", (0..12).map { "${it * 5}" }) +
         Option("TadSync", "This account", "Tad sync", "Off", TadSync.ROLES, shown = listOf("Off", "Leads", "Follows")) +
+        Option("GlitterSlot", "Extend with glitter from hotbar slot (leader)", "Tad sync", "Off", listOf("Off") + (2..7).map { "$it" }) +
         Option("PlanterMode", "Planters", "Planters", "0", listOf("0", "1", "2"), shown = listOf("Off", "Manual", "Automatic (nectar)")) +
         Option("MGatherPlanterLoot", "Pick up the loot", "Planters", "1", listOf("0", "1"))
 
@@ -98,7 +99,7 @@ object Options {
     fun find(name: String, own: (String) -> String?) = requireNotNull(all(own).firstOrNull { it.name.equals(name, true) }) { "unknown setting '$name'" }
 
     /** These belong to the account, so they stay when settings are copied to another clone. */
-    private val PERSONAL = setOf("MoveSpeedNum", "HiveSlot", "HiveBees", "SprinklerType", "ServerLink", "TadSync")
+    private val PERSONAL = setOf("MoveSpeedNum", "HiveSlot", "HiveBees", "SprinklerType", "ServerLink", "TadSync", "GlitterSlot")
 
     /** What copying one clone's settings changes in another: a value to store, or null to go back to the default. */
     fun copy(from: (String) -> String?): Map<String, String?> = all(from).filter { it.works && !it.secret && it.name !in PERSONAL && !it.name.startsWith("SyncPattern") }.associate { it.name to from(it.name) }

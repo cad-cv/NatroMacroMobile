@@ -133,6 +133,7 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
     override fun click(x: Int, y: Int) {
         if (ignoredTaps > 0) { ignoredTaps--; return }
         if (x == Hud.SLOT_X && y == Hud.SLOT_Y) { if (place == Place.FIELD) sprinklers++; slotAt = clock.now; return }
+        if (x == Hud.slotX(5) && y == Hud.SLOT_Y) { glitterTaps++; if (place == Place.FIELD && refuseGlitter-- <= 0) { glitters += now(); glitterAt = clock.now } else refusedAt = clock.now; return }
         if (!menu && garden.click(x, y)) return
         if (x == Camera.MENU_X && y == Camera.MENU_Y) { menu = !menu; question = false }
         else if (menu && !question && y == 205) question = true
@@ -146,6 +147,11 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
     var dips = false // the capacity drops for 3 of every 5 seconds in the field, and the bag looks full
     var health = 1.0 // below 1 the game shows the health bar; at 0 we are back at the spawn without the bag
     var stick = false
+    val glitters = ArrayList<Long>() // slot 5
+    var glitterTaps = 0
+    var refuseGlitter = 0
+    private var glitterAt = Long.MIN_VALUE / 2
+    private var refusedAt = Long.MIN_VALUE / 2
     var dropped = false // the game let go of the fingers and ignores them until they are pressed again
     var walkedByTouch = false
     override fun stick(on: Boolean) { check(!on || holding); if (on && !stick) dropped = false; stick = on }
@@ -167,6 +173,8 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
         for (x in 533..717) for (y in 33..57) px[y * 960 + x] = if (x - 533 < (if (place == Place.FIELD && dips && clock.now / 1_000_000_000 % 5 < 3) 1.0 else bag) * 185) 0xFF41FF86.toInt() else 0xFF6E6E6E.toInt()
         if (health < 1) for (y in 36..56) for (x in 762..940) px[y * 960 + x] = when (x) { in 772..931 -> if (x - 774 < health * 157) 0xFFEC8F08.toInt() else 0xFF737676.toInt(); in 932..936 -> 0xFF141414.toInt(); else -> 0xFFB4C2C4.toInt() }
         if (clock.now - slotAt < 1_000_000_000) for (x in 285..300) for (y in 476..488) px[y * 960 + x] = -1
+        if (clock.now - glitterAt < 840_000_000_000 || clock.now - refusedAt < 1_000_000_000) for (x in 533..548) for (y in 476..488) px[y * 960 + x] = -1
+        else for (x in 517..563) for (y in 460..505) px[y * 960 + x] = 0xFFE0E8E4.toInt()
         if (boostMessage != "" && place == Place.MACHINE && usedAt >= 0 && machine.startsWith("gtb")) for (y in 0 until 160) for (x in 0 until 320) px[(380 + y) * 960 + 640 + x] = message.getRGB(x, y)
         val sign = when {
             place == Place.CANNON -> Sign.RED_CANNON

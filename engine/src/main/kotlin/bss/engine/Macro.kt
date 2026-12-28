@@ -31,6 +31,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
     private val camera = Camera(clock, input, eyes, session::status)
     private val inventory = Inventory(clock, input, eyes)
     private val gardener = Gardener(clock, input, eyes, session, inventory, { run(it) }, ::findSign, ::recover)
+    private val glitter = Glitter(clock, input, eyes, session)
     private var hive = 0
     private var fresh = false // just joined, so we stand at the spawn and own no hive
     private var turnBack = "" // camera turn to undo before any walk home
@@ -66,7 +67,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
     }
 
     /** Tad sync: the boost to farm, if this account takes part and enough of it is left. */
-    private fun called(): Boost? = if (TadSync.role(session::setting) == "Off") null else session.boost()?.takeIf { it.until - session.now() >= TadSync.WORTH }
+    private fun called(): Boost? = if (TadSync.role(session::setting) == "Off") null else session.boost()?.takeIf(glitter::worth)
 
     /** [until]: farm a boosted field to the end of its boost instead of the field's own time. */
     private fun cycle(field: Field, until: Long? = null) {
@@ -75,6 +76,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         session.status("gathering in ${field.name}")
         gathered = true
         gardener.here = field.name
+        glitter.use(field.name)
         placeSprinklers(field)
         run(field.turn)
         turnBack = field.turnBack
@@ -113,6 +115,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         Hud.waitFor(eyes, clock, 6000) { f -> field = Messages.boosted(f); field != null }
         val f = field ?: return session.status("could not read which field was boosted")
         session.status("$f is boosted; everyone farms there")
+        glitter.restart()
         session.boosted(Boost(f, at + TadSync.SECONDS))
     }
 
@@ -231,7 +234,8 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
     private fun gather(field: Field, until: Long?): String {
         val pattern = session.script("patterns", field.pattern)
         val health = Health()
-        val end = clock.ms() + if (until != null) (until - session.now()) * 1000 else (field.minutes * 60_000).toLong()
+        val end = clock.ms() + (field.minutes * 60_000).toLong()
+        fun goesOn() = if (until == null) clock.ms() < end else session.now() < (session.boost()?.takeIf { it.field == field.name }?.until ?: until) // a glitter moves the end
         fun leave() = called()?.takeIf { it.field != field.name }?.let { throw Called(it.field) }
         var seen = -1.0
         val recenter = field.recenter()
@@ -240,7 +244,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         // Shift lock needs the keyboard. Without the camera on Classic a walk by touch would be a curve.
         val byTouch = touchWalk() && steady && !field.shiftLock
         try {
-            while (clock.ms() < end) {
+            while (goesOn()) {
                 leave()
                 // Again for every lap: a key from the trip that arrives late (GOTCHAS) makes the game drop the fingers.
                 if (byTouch) tool(false, true)
@@ -251,7 +255,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
                     var looked = clock.ms()
                     host.watch = {
                         if (planter && eyes.frame()?.let(Signs::prompt) == true) throw Passing()
-                        if (eyes.frame()?.let { Hud.visible(it) && health.died(it, clock.ms()) } == true) throw Died()
+                        eyes.frame()?.takeIf(Hud::visible)?.let { if (health.died(it, clock.ms())) throw Died(); glitter.look(it, field.name) }
                         if (clock.ms() - looked >= 1000) { leave(); looked = clock.ms(); eyes.frame()?.takeIf(Hud::visible)?.let { low = minOf(low, Hud.bag(it)) } }
                     }
                     run(pattern, field.patternVars())
@@ -293,7 +297,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         session.status("making honey")
         val balloon = called() == null && balloonIsDue() // a balloon can take ten minutes; a boost does not wait
         if (called() == null) gathered = false
-        if (!emptied(5 * 60_000) { bag, signs -> bag == 0.0 && (!balloon || Sign.MAKE_HONEY !in signs) }) throw Lost("the bag did not empty in 5 minutes")
+        if (!emptied(5 * 60_000) { bag, signs -> glitter.due() != null || bag == 0.0 && (!balloon || Sign.MAKE_HONEY !in signs) }) throw Lost("the bag did not empty in 5 minutes")
         if (!balloon) return
         if (travel.sees(Sign.STOP_MAKING)) session.status("making honey from the balloon")
         // The game goes on converting the balloon in the hive. A big one can take longer than this; the rest waits for the next round.
