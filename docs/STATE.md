@@ -135,3 +135,7 @@ Not seen yet: the app's job after a real reboot of the X7. The first hive was cl
 On the F4 too since about 14:55 (backup `out/f4-before-keepalive`), with the new boot module script. Clone 1 on `wf-pinetree-glide`: 3 of 3 trips home. Asked the user: clone 2 from Reset to Walk?
 Clone 1 was stopped from the dashboard at 14:55 and 14:58 (its account is in use on another device, error 276): leave it off until the user starts it.
 Clone 1 (user, 2026-12-28 15:32): Festive Planter in Blue Flower, not to be harvested before it is full. The macro does not know that planter; `BlueFlowerFieldCheck=0` on clone 1 keeps its own planters out of the field. Set it back (`unset 1 BlueFlowerFieldCheck`) once the user has harvested it.
+
+**2026-12-28, 15:39:** the dashboard's port opens itself again (`Port.kt`), "Start BSS" also tests it. On the X7 since 15:39 (backup `out/x7-before-port`), tried there with a real Tailscale reconnect. Not on the F4 yet: it can lose its dashboard the same way.
+Clone 3 missed its hive once on the glide way home (15:37:47, 1 miss).
+PC tests and lint green, Level 3 27/27 on this build.

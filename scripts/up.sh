@@ -47,6 +47,12 @@ all() { id=0; for word in $(cat start.args); do case "$word" in --*) break ;; es
 if running; then
   if works; then
     [ "$MODE" = button ] && switch_on "$on"
+    if [ "$MODE" = button ]; then case "$(cat start.args)" in *"--web tailscale"*) # the daemon opens its port again by itself within seconds
+      n=0
+      until ip=$(ip -4 -o addr | grep -E ' (tun|tailscale)[0-9]* ' | grep -oE 'inet 100[.][0-9.]*' | cut -c6- | head -n 1); [ -n "$ip" ] && nc -z -w 2 "$ip" 8720 2>/dev/null; do
+        n=$((n+1)); [ $n -ge 12 ] && { echo "ERROR the macro works, but the dashboard cannot reach it: connect Tailscale on this phone"; exit 1; }; sleep 1
+      done ;;
+    esac; fi
     echo "OK it is running and works"; exit 0
   fi
   echo "it was stuck; replacing it"

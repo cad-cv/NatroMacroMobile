@@ -63,6 +63,8 @@ Tests use strips of real screenshots in `engine/src/test/resources/` (cut so tha
 |---|---|
 | `Main.kt` | `main`, `Options`, `USAGE`, client side `send` |
 | `Daemon.kt` | `Daemon.run`, `command` (every command), `tick` (10 s log + PNG), socket `bssd` |
+| `Port.kt` | `Port`: the dashboard's listening port, opens itself again |
+| `Alive.kt` | `Android.lost`, `giveUp`: Android restarted under the daemon; `Wanted`: file `on`, the macros that should be on |
 | `Instance.kt` | one clone: `launch`, `startWalk`, `reviveIfDead`, `report`, `close` |
 | `Screen.kt` | virtual display `FLAGS`, `ImageReader`, `savePng` |
 | `Keyboard.kt` | `Keys`, `HidReport`, `Uhid`, `UhidKeyboard` (input A), `InjectKeyboard` (input B) |

@@ -61,9 +61,7 @@ class Daemon(private val opts: Options) {
     private fun startWeb() {
         if (opts.web.isEmpty()) return
         try {
-            val address = if (opts.web == "tailscale") tailscaleAddress() else java.net.InetAddress.getByName(opts.web)
-            web = WebServer(this, address)
-            say("dashboard on ${address.hostAddress}:$WEB_PORT; get the link with: scripts/bss.sh web")
+            web = WebServer(this) { if (opts.web == "tailscale") tailscaleAddress() else java.net.InetAddress.getByName(opts.web) }
         } catch (e: Exception) {
             say("ERROR dashboard not started: ${e.message}")
         }

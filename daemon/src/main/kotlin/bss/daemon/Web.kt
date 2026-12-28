@@ -1,5 +1,5 @@
 // The dashboard's HTTP server: a page, live JPEG frames, status JSON, and commands.
-// Entry point: WebServer(daemon, address). It must only ever listen on a private address, see tailscaleAddress().
+// Entry point: WebServer(daemon, address); the port itself is in Port.kt. It must only ever listen on a private address, see tailscaleAddress().
 // Every request except the page and its files (FILES) needs the X-Token header; the page gets the token from the URL's #fragment.
 package bss.daemon
 
@@ -9,7 +9,6 @@ import java.io.InputStream
 import java.net.Inet4Address
 import java.net.InetAddress
 import java.net.NetworkInterface
-import java.net.ServerSocket
 import java.net.Socket
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -68,10 +67,10 @@ val FILES = mapOf("/" to WebFile("text/html; charset=utf-8", "/web/index.html"),
     "/rubik.woff2" to WebFile("font/woff2", "/rubik/rubik.woff2")) +
     listOf("app.js", "overview.js", "settings.js", "reports.js", "control.js").associate { "/$it" to WebFile("text/javascript; charset=utf-8", "/web/$it") }
 
-class WebServer(private val daemon: Daemon, address: InetAddress) : AutoCloseable {
+class WebServer(private val daemon: Daemon, address: () -> InetAddress) : AutoCloseable {
     private val token = loadToken()
     private val files = FILES.mapValues { (_, f) -> f.type to checkNotNull(javaClass.getResourceAsStream(f.resource)) { "${f.resource} is missing" }.readBytes() }
-    private val server = ServerSocket(WEB_PORT, 16, address)
+    private val port = Port(WEB_PORT, address)
     private val slots = Semaphore(MAX_CONNECTIONS)
     private val peers = runCatching { Peers.load(daemon.all().size + 1) }.getOrElse { say("ERROR accounts on other phones not shown: ${it.message}"); Peers.NONE }
     private val leases = ConcurrentHashMap<Pair<Int, String>, Long>()
@@ -79,10 +78,11 @@ class WebServer(private val daemon: Daemon, address: InetAddress) : AutoCloseabl
     init {
         Sync.tell = peers::tell
         thread(isDaemon = true, name = "web") {
-            while (!server.isClosed) runCatching { accept(server.accept()) }
+            while (!port.isClosed) port.accept()?.let { runCatching { accept(it) } }
         }
+        thread(isDaemon = true, name = "web-port") { port.watch(5000, ::say) }
         thread(isDaemon = true, name = "web-leases") {
-            while (!server.isClosed) { Thread.sleep(50); expireLeases() }
+            while (!port.isClosed) { Thread.sleep(50); expireLeases() }
         }
     }
 
@@ -178,7 +178,7 @@ class WebServer(private val daemon: Daemon, address: InetAddress) : AutoCloseabl
         }
     }
 
-    override fun close() { Sync.tell = {}; peers.close(); server.close() }
+    override fun close() { Sync.tell = {}; peers.close(); port.close() }
 
     private companion object {
         const val MAX_CONNECTIONS = 24
