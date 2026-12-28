@@ -90,7 +90,7 @@ Last tests: PC tests and lint green, Level 3 16/16, Level 2 69/71 (only "phone i
 
 **DullySetupv2** (the user's zip, 2026-12-28) is in as patterns for boosted fields: clone 1 `DullyBambv2`/`DullyBFF`, clone 2 `bambalt1-v2`/`bffalt1-ver2`, clone 3 `bambalt2`/`bffalt2`. Pine Tree keeps the user's own choices (Kettle, ActualPineSkirtTrim).
 
-Tried on clone 3 with `sync Bamboo 420` (18:09): lands in the corner, walks `bambalt2`, stays in the field. **Glitter** (`Glitter.kt`): clone 1, slot 5; only tested in the fake game so far, watch the first real one.
+All of this is on all three accounts since 18:19 (backup `out/f4-before-glitter`). Tests: PC green, Level 3 16/16, Level 2 only key timing. Tried on clone 3 with `sync Bamboo 420` (18:09): lands in the corner, walks `bambalt2`, stays in the field. **Glitter** (`Glitter.kt`): clone 1, slot 5; only tested in the fake game so far, watch the first real one.
 
 **Next step:** the glider's landing in `wf-pinetree.ahk`: film a miss from the cannon to the hive (`/frame`), compare with a good flight; low fps is suspected, not proven.
 `FieldReturnType` = Reset avoids the walk altogether. Then compare nectar with the picture in a darker session (GOTCHAS).

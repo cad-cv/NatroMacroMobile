@@ -91,7 +91,7 @@ def main():
     r = subprocess.run(ADB + ["install", apk], capture_output=True, text=True)
     check("app installs", "Success" in r.stdout, r.stderr.strip())
     subprocess.run(ADB + ["push", ROOT + "/daemon/build/outputs/apk/debug/daemon-debug.apk", "/data/local/tmp/bss/bssd.apk"], capture_output=True)
-    sh("logcat -c; rm -f /sdcard/Android/data/bss.testtarget.*/files/events.log; input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard")
+    sh("logcat -c; rm -f /data/local/tmp/bss/peers /sdcard/Android/data/bss.testtarget.*/files/events.log; input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard")
     bss("start", "bss.testtarget.one", "bss.testtarget.two", "--stagger", "0", "--web", "127.0.0.1")
     try:
         link = bss("web").strip()
