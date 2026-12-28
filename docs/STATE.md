@@ -82,9 +82,11 @@ Runs ActualPineSkirt with the user's settings (120 minutes, Reset). Battery 42 C
 The phone's screen timeout was set to never on the user's request (was 60000 ms: `settings put system screen_off_timeout 60000`).
 The bag only counts as full if it looked full for a whole lap (Clone 3 is an alt that should fill as slowly as possible; its capacity drops from 302M to 37M for a moment when it steps off the field or into the corner).
 Clone 3 still left Pine Tree through the back left corner (16 of 222 pictures, 15:51-16:30). New: pattern `ActualPineSkirtTrim` (2 tiles less back, 1 less right), late haste and freezes are taken out of the walked distance. Installed 16:37, and since 17:13 with `BuffReader.fading` (haste icon followed to its end): 2 of 57 pictures at the field's edge, none on the snow (17:20-17:30, 33 fps).
-**Tad sync (user's wish, 2026-12-28), built and tested, NOT installed on either phone:** waits for the user's yes, because the F4's accounts must rejoin. Plan: clone 1 `TadSync` Lead, clones 2 and 3 Follow; then watch the
-first real boost (log: "is boosted; everyone farms there", "tad sync: clone 3's phone knows"). Only Blue Flower and Bamboo messages were seen for real. The new build must be on both phones.
-Last tests: PC tests and lint green, Level 3 16/16, Level 2 67/71 (only "phone in use" key timing, the same wait as above); one earlier run also failed "mouse 2: drag" by 7 px, not seen again.
+**Tad sync** is installed on both phones (2026-12-28, 17:36 F4, 17:41 X7): clone 1 `TadSync` Lead, clones 2 and 3 Follow. First real boost 17:38 (Bamboo): read correctly, all three farmed it.
+Only Blue Flower and Bamboo messages were seen for real. That first boost showed three bugs, fixed the same evening: nectar levels far too low (a full Comforting icon read 15-30%; `Nectar.read`),
+a character killed by Rhino Beetles went on "gathering" at the spawn (`Health.kt`, read from the health bar), and keys delayed by the X7 made the game drop the touch stick for good (pressed again every lap now).
+Clone 3's bag does not matter (user): restart it at any time. Clones 1 and 2: not during a boost.
+Last tests: PC tests and lint green, Level 3 16/16, Level 2 69/71 (only "phone in use" key timing, as always on the emulator).
 
 **Next step:** the glider's landing in `wf-pinetree.ahk`: film a miss from the cannon to the hive (`/frame`), compare with a good flight; low fps is suspected, not proven.
 `FieldReturnType` = Reset avoids the walk altogether. Then compare nectar with the picture in a darker session (GOTCHAS).

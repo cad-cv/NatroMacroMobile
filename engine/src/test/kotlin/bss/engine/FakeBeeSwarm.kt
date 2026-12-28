@@ -50,6 +50,7 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
             if (place != Place.FIELD) near = false else if (held.any { it in "WASD" }) near = clock.now / 1_000_000_000 % 5 == 0L
             if (clock.now > claimedAt) { claimedAt = Long.MAX_VALUE; claimed = true }
             if (place == Place.FIELD && holding) bag = minOf(1.0, bag + ns / 1e9 * 0.012)
+            if (health <= 0) { health = 1.0; bag = 0.0; place = Place.SPAWN; garden.field = "" }
             if (place != Place.HIVE) converting = false
             if (converting) if (bag > 0) { bag = maxOf(0.0, bag - ns / 1e9 * 0.1); if (bag == 0.0) honey++ } else { balloon -= ns / 1e9; balloonTime += ns / 1e9 }
             if (bag == 0.0 && balloon <= 0) converting = false
@@ -142,9 +143,11 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
     var classic = false // the menu shows the camera setting, on Classic
     private val cameraRow by lazy { javax.imageio.ImageIO.read(javaClass.getResource("/camera/classic-english.png")) }
     var dips = false // the capacity drops for 3 of every 5 seconds in the field, and the bag looks full
+    var health = 1.0 // below 1 the game shows the health bar; at 0 we are back at the spawn without the bag
     var stick = false
+    var dropped = false // the game let go of the fingers and ignores them until they are pressed again
     var walkedByTouch = false
-    override fun stick(on: Boolean) { check(!on || holding); stick = on }
+    override fun stick(on: Boolean) { check(!on || holding); if (on && !stick) dropped = false; stick = on }
     override fun releaseAll() { held.clear(); holding = false; stick = false }
     override fun ageMs() = garden.ageMs
 
@@ -161,6 +164,7 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
         if (garden.paint(px)) return Frame(960, 540, px, clock.now)
         for (x in 475..532) for (y in 33..60) px[y * 960 + x] = 0xFFF0F0F0.toInt()
         for (x in 533..717) for (y in 33..57) px[y * 960 + x] = if (x - 533 < (if (place == Place.FIELD && dips && clock.now / 1_000_000_000 % 5 < 3) 1.0 else bag) * 185) 0xFF41FF86.toInt() else 0xFF6E6E6E.toInt()
+        if (health < 1) for (y in 36..56) for (x in 762..940) px[y * 960 + x] = when (x) { in 772..931 -> if (x - 774 < health * 157) 0xFFEC8F08.toInt() else 0xFF737676.toInt(); in 932..936 -> 0xFF141414.toInt(); else -> 0xFFB4C2C4.toInt() }
         if (clock.now - slotAt < 1_000_000_000) for (x in 285..300) for (y in 476..488) px[y * 960 + x] = -1
         if (boostMessage != "" && place == Place.MACHINE && usedAt >= 0 && machine.startsWith("gtb")) for (y in 0 until 160) for (x in 0 until 320) px[(380 + y) * 960 + 640 + x] = message.getRGB(x, y)
         val sign = when {

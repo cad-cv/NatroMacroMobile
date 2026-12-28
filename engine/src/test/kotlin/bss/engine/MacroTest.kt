@@ -233,6 +233,18 @@ class MacroTest {
         assertEquals("${game.statuses}", 0, game.statuses.count { "problem" in it })
     }
 
+    @Test fun pressesTheStickAgainAfterTheGameDroppedIt() {
+        game.settings += mapOf("TouchWalk" to "1", "FieldUntilMins1" to "10")
+        game.classic = true
+        var from = 0L; var longest = 0L; var drops = 0
+        play(9) {
+            if (game.stick && !game.dropped && game.now() - from > 60 && drops < 4) { game.dropped = true; from = game.now(); drops++ }
+            if (game.dropped) longest = maxOf(longest, game.now() - from)
+        }
+        assertTrue("$drops drops, longest $longest s", drops == 4 && longest in 1..45)
+        assertTrue("${game.statuses}", game.statuses.none { "problem" in it })
+    }
+
     @Test fun staysWhenTheBagOnlyLooksFull() {
         play(15)
         val calm = game.honey

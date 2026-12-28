@@ -83,6 +83,10 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
             turnBack = "" // a respawn turns the camera back
             session.status("${e.field} is boosted; going there")
             null
+        } catch (_: Died) {
+            turnBack = ""
+            session.status("died in ${field.name}; going back")
+            clock.sleep(6000).let { null } // the game puts us at the spawn first
         } finally { if (field.shiftLock) press("SHIFT") } // it is a toggle
         if (reason == null) return hop()
         run(turnBack)
@@ -226,6 +230,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
 
     private fun gather(field: Field, until: Long?): String {
         val pattern = session.script("patterns", field.pattern)
+        val health = Health()
         val end = clock.ms() + if (until != null) (until - session.now()) * 1000 else (field.minutes * 60_000).toLong()
         fun leave() = called()?.takeIf { it.field != field.name }?.let { throw Called(it.field) }
         var seen = -1.0
@@ -234,22 +239,22 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         var lastChange = clock.ms()
         // Shift lock needs the keyboard. Without the camera on Classic a walk by touch would be a curve.
         val byTouch = touchWalk() && steady && !field.shiftLock
-        tool(true, byTouch)
         try {
             while (clock.ms() < end) {
                 leave()
+                // Again for every lap: a key from the trip that arrives late (GOTCHAS) makes the game drop the fingers.
+                if (byTouch) tool(false, true)
+                tool(true, byTouch)
                 var low = 1.0 // the emptiest the bag looked during this lap
                 try {
                     val planter = gardener.looksFor(field.name)
                     var looked = clock.ms()
                     host.watch = {
                         if (planter && eyes.frame()?.let(Signs::prompt) == true) throw Passing()
+                        if (eyes.frame()?.let { Hud.visible(it) && health.died(it, clock.ms()) } == true) throw Died()
                         if (clock.ms() - looked >= 1000) { leave(); looked = clock.ms(); eyes.frame()?.takeIf(Hud::visible)?.let { low = minOf(low, Hud.bag(it)) } }
                     }
                     run(pattern, field.patternVars())
-                } catch (e: Called) {
-                    host.letGo()
-                    throw e
                 } catch (_: Passing) {
                     host.watch = null
                     host.letGo()
@@ -259,6 +264,9 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
                     if (ours) gardener.loot()
                     session.status("gathering in ${field.name}")
                     centred = 0
+                } catch (e: Exception) {
+                    if (e is Called || e is Died) host.letGo()
+                    throw e
                 } finally { host.watch = null }
                 if (recenter != null && clock.ms() - centred > CENTRE_MS) { run(recenter); centred = clock.ms() }
                 val f = eyes.clearFrame(clock)?.takeIf(Hud::visible) ?: throw Lost("the game is not on screen")

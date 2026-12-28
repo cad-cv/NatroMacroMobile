@@ -101,3 +101,6 @@
 - Frames from the dashboard are JPEG: the clear haste reader needs exact greys and finds nothing in them.
 - Message boxes at the bottom right are 17 rows high and see-through; the text sits one row higher or lower, and the hotbar covers their left end on accounts with full slots. Match the name anywhere in the box.
 - `PlantersTest.stopAndStartAtAnyMoment` plays 31 games; side by side they no longer hold up the whole run for a minute.
+- Nectar icons: the shine on the moon reaches both edges of the icon in a few rows, so "stop at the first row that does not match" read a full icon as 15-30%. Allow a gap of 6 rows; the fill is one plain color (tolerance 4).
+- A character that dies in a field comes back at the spawn while the pattern runs on; the bag is too small a part to notice. The health bar only shows while hurt: gone after being low means dead.
+- On the X7 late keys come one per 5 s while someone holds the recent-apps gesture (logcat: "Excessive delay in interceptKeyBeforeQueueing"). A key that arrives during a walk by touch makes the game ignore the fingers until they are pressed again.

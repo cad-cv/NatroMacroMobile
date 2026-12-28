@@ -60,3 +60,4 @@
   So the leader must run on a phone that has the others in its peers file (the F4). Both ways round is safe: a boost that is known already is not passed on.
 - The boosted field is read from the game's message (`Activated "Bamboo Field Boost"`), not from the buff icon: letters cover all 17 fields, icons would need a picture of each.
 - A follower that is called away respawns and keeps its pollen if the bag is under half full; dispensers, planters and the hive balloon wait until the boost is over.
+- After a death the macro goes straight back to the field (`Macro.hop`), and it does not count as a problem: three deaths in a row must not cause a new join.

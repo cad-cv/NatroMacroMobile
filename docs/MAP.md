@@ -27,6 +27,7 @@
 | `Speed.kt` | `Speed`, `Buffs`: Natro's movement speed formula |
 | `ScriptHost.kt` | walking by distance, waits out game freezes (`GameStalled`); `watch` looks around during a walk, `letGo` |
 | `Signs.kt` | `Signs.read`: blue/red action signs; templates in `resources/signs/` |
+| `Health.kt` | `Health.read` (health bar at the top right, only there while hurt), `Health.died` (a low bar vanished); `Died` ends a pattern |
 | `Hud.kt` | `Hud.visible` (is the game on screen), `Hud.bag` (fill of the pollen bar), menus, `question` (Yes/No box), `refused` (red message) |
 | `Options.kt` | `Options`: every setting with Natro's name, range and default; the dashboard draws itself from it |
 | `Jobs.kt` | `Jobs.due`: which dispenser or booster trip is next; `Macro.visit` makes it; `upcoming`: the list for the dashboard |
