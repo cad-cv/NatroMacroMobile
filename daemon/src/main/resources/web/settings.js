@@ -56,7 +56,7 @@ function drawSettings() {
       else if (plain.length) out.push(section(group, rows()));
     }
   }
-  if (tab === 'Tad sync') out.push(el('p', { className: 'dim', textContent: 'One account leads. After it uses its field booster (Boost tab), it farms the boosted field for the 15 minutes the boost lasts, and every account that follows goes there too. Then all go back to their own fields.' }));
+  if (tab === 'Tad sync') out.splice(1, 0, el('p', { className: 'dim', textContent: 'One account leads. After it uses its field booster (Boost tab), it farms the boosted field for the 15 minutes the boost lasts, and every account that follows goes there too. Then all go back to their own fields.' }));
   const off = all.filter(o => !o.works && tabOf(o.group) === tab).map(o => o.label);
   const later = [...new Set(off), ...tab === 'General' ? list.later : []];
   out.push(...after, el('p', { className: 'dim', textContent: 'Changes save right away. A running macro uses them from the next field on.' + (later.length ? ` Not working yet: ${later.join(', ')}.` : '') }));

@@ -49,7 +49,7 @@ object Options {
         Jobs.COLLECT.map { (check, job) -> Option(check, job.title, "Collect", "0", listOf("0", "1")) } +
         (1..3).map { Option("FieldBooster$it", "Field booster $it", "Boost", "None", listOf("None") + Jobs.BOOST.keys) } +
         Option("FieldBoosterMins", "Minutes between boosters", "Boost", "15", (0..12).map { "${it * 5}" }) +
-        Option("TadSync", "This account", "Tad sync", "Off", TadSync.ROLES, shown = listOf("Off", "Leads: uses the booster, picks the field", "Follows to the boosted field")) +
+        Option("TadSync", "This account", "Tad sync", "Off", TadSync.ROLES, shown = listOf("Off", "Leads", "Follows")) +
         Option("PlanterMode", "Planters", "Planters", "0", listOf("0", "1", "2"), shown = listOf("Off", "Manual", "Automatic (nectar)")) +
         Option("MGatherPlanterLoot", "Pick up the loot", "Planters", "1", listOf("0", "1"))
 
