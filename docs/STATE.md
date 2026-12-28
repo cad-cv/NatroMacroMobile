@@ -103,11 +103,10 @@ Tests: PC and lint green, Level 2 69/71 (only "phone in use" key timing, as alwa
 **"Start BSS"** (second icon of the dashboard app, on the X7 since 23:36): Start all, this phone, worker phone. This phone over its own wireless debugging (paired once by code), the worker phone over adb port 5555.
 Tried on the emulator: pairing, start, start with wireless debugging off, both phones; Level 3 16/16. On the real phones only `up.sh` with the daemon already running. The user still has to pair the X7 and allow the app on the F4's screen.
 
-**Macro uptime** on the dashboard (`MacroRunner.uptimeS`) and the density fix (GOTCHAS, `wm density reset`): on the X7 since 01:14 on 2026-12-28. NOT on the F4: the user said to wait. The F4's build from 22:57 still has the density bug,
-so a restart there can come up with the game drawn too big; install the new build at its next restart. "Start BSS" had its first real start on the X7 at 00:44.
+**Macro uptime** on the dashboard (`MacroRunner.uptimeS`) and the density fix (GOTCHAS, `wm density reset`): on the X7 since 01:14 on 2026-12-28, on the F4 since 02:38. The user allows installs there, but never while clone 1 has a field boost. "Start BSS" had its first real start on the X7 at 00:44.
 
 **Discord and hourly report** (2026-12-28): settings tab "Discord" (webhook link, hourly report, messages None/Problems/All, name), command `report <id> [send]`. Honey, bag, buffs, nectar, planters and
-time shares as in Natro's StatMonitor. Layout follows the user's Natro pictures since the second build, on the X7 since 02:12 on 2026-12-28 (backup from before the feature: `out/x7-before-report`). NOT on the F4 (the user said to wait with installs there).
+time shares as in Natro's StatMonitor. Layout follows the user's Natro pictures since the second build, on the X7 since 02:12 on 2026-12-28 (backup from before the feature: `out/x7-before-report`). On the F4 since 02:38 (backup `out/f4-before-report`), together with the density fix and macro uptime.
 No webhook link was set yet, so no report has reached a real channel; sending was tried with a fake Discord (`scripts/test_report.py`, 6/6). Never seen in a real picture: honey of 13 digits, white boost,
 bear, jelly bean share, guiding, festive mark, tide, mondo and reindeer icons (matched with Natro's art only).
 Tests: PC, lint and `test_report.py` green on the second build; Levels 2 and 3 only on the first one: Level 3 20/20, Level 2 67/71 and 68/71 (only "phone in use" key timing, 21 to 40 ms, as always on the emulator).
@@ -116,3 +115,6 @@ Tests: PC, lint and `test_report.py` green on the second build; Levels 2 and 3 o
 
 **Next step:** the glider's landing in `wf-pinetree.ahk`: film a miss from the cannon to the hive (`/frame`), compare with a good flight; low fps is suspected, not proven.
 `FieldReturnType` = Reset avoids the walk altogether. Then compare nectar with the picture in a darker session (GOTCHAS).
+
+**X7's battery ran empty at 02:28 on 2026-12-28** with the macro on; at the next start it said "the system has been destroyed" once. Afterwards verified boot was green and locked, clone 3's settings were complete.
+Macro on again at 02:34 (battery 6%, rising while plugged in). Its debugging port changes at every reboot. Offered, no answer yet: stop the macro below 20% on the X7 (not on the F4, whose reading is wrong).

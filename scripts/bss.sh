@@ -34,7 +34,7 @@ case "${1:-help}" in
       echo "already running; use: $0 stop" >&2; exit 1
     fi
     as_shell "cd $DIR; $(quote env CLASSPATH=$DIR/bssd.apk setsid nohup app_process / bss.daemon.MainKt "$@") > daemon.log 2>&1 < /dev/null &"
-    as_shell "echo $(quote "$*") > $DIR/start.args" # for up.sh and the "Start BSS" app
+    as_shell "echo $(quote "${*:2}") > $DIR/start.args" # for up.sh and the "Start BSS" app
     sleep 3
     as_shell "cat $DIR/daemon.log" ;;
   log) as_shell "tail -n 40 -f $DIR/daemon.log" ;;
