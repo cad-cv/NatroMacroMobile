@@ -39,6 +39,16 @@ class WalkTest {
         assertEquals(20.0, w.game.x, 0.6)
     }
 
+    @Test fun dullysPineTreePathsRunThrough() {
+        for (name in listOf("gtf-pinetree-dully", Field.named("Pine Tree").home)) {
+            val w = World()
+            val from = w.clock.now
+            w.run(File(System.getProperty("natro"), "paths/$name.ahk").readText())
+            assertTrue("$name: ${w.log} ${w.game.held}", w.log.isEmpty() && w.game.held.isEmpty())
+            assertTrue("$name took ${(w.clock.now - from) / 1e9} s", (w.clock.now - from) / 1e9 in 5.0..40.0)
+        }
+    }
+
     @Test fun everyPatternEndsWhereItShould() {
         for (f in File(System.getProperty("natro"), "patterns").listFiles()!!) {
             val calm = World(); val hasty = World()

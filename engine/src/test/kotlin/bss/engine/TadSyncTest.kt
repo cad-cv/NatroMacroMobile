@@ -128,6 +128,9 @@ class TadSyncTest {
         TadSync.field("Bamboo", own::get).let { assertEquals(listOf("bambalt2", "gtf-bamboo-dullyalt", 100, false, false), listOf(it.pattern, it.path, it.percent, it.shiftLock, it.walkBack)) }
         assertEquals("only in its own field", "bambalt2" to "gtf-blueflower", TadSync.field("Blue Flower", own::get).let { it.pattern to it.path })
         assertEquals("another sprinkler spot takes the usual way", "gtf-pinetree", Field.named("Pine Tree").with { if (it == "pattern") "Bowl" else null }.path)
+        val spot = mapOf("pattern" to "Kettle", "sprinkler" to "Center")
+        assertEquals("the corner way only for the spot it was made for", listOf("gtf-pinetree-dully", "gtf-pinetree"),
+            listOf("1", "7").map { d -> Field.named("Pine Tree").with { if (it == "distance") d else spot[it] }.path })
         assertEquals(9, Field.Setup.patterns.size)
         val natro = java.io.File(System.getProperty("natro"))
         for (p in Field.Setup.patterns) {

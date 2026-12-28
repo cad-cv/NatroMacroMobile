@@ -15,7 +15,7 @@ class NatroFilesTest {
 
     @Test fun allFilesParse() {
         val all = files("patterns") + files("paths")
-        assertEquals(121, all.size) // Natro's, Kettle, two of ActualPineSkirt, and nine patterns and six paths of DullySetupv2
+        assertEquals(123, all.size) // Natro's, Kettle, two of ActualPineSkirt, nine patterns and six paths of DullySetupv2, and his two for Pine Tree
         all.forEach { f -> try { Parser.parse(f.readText()) } catch (e: AhkError) { throw AssertionError("${f.name}: ${e.message}", e) } }
     }
 

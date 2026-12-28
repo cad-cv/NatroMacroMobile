@@ -77,3 +77,5 @@
   Two requests per clone overlap, so a long way to the phone does not halve the rate. Measured over Tailscale: 2.4 to 12-14 a second; the F4's games lose about 3 fps while someone watches.
 - 2026-12-28 The user wants the balloon every 8 minutes, in a boost too. `ConvertBalloon=Every` now does that by the clock: home from any field when `ConvertMins` have passed since the last one was finished.
   Exceptions: the glitter goes first, and in the last 150 s of a boost the clone stays. "Gather" still leaves the balloon until the boost is over.
+- 2026-12-28 Pine Tree uses two paths by Dully176 that the user sent: `wf-pinetree-dully` always (blue cannon, first person, no shift lock), `gtf-pinetree-dully` only with sprinkler Center, distance 1 (it ends in the corner).
+  Left out: his camera tilt (hive check). First person is 5 zoom steps in, then 4 out, so the zoom ends the same every time. Natro itself went back to a way home without a cannon (NatroMacroDev 599c2fc): the next thing to try if this misses.

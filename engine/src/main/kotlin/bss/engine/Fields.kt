@@ -6,7 +6,10 @@ import bss.ahk.NatroVars
 class Field(val name: String, private val length: Int, private val width: Int, private val values: Map<String, String>) {
     val file = name.replace(" ", "").lowercase()
     /** The script that goes there. A pattern with a way of its own starts where that ends, so another sprinkler spot takes Natro's way. */
-    val path get() = Setup.of(pattern, name)?.takeIf { spot == "Center" }?.path ?: "gtf-$file"
+    val path get() = Setup.of(pattern, name)?.takeIf { spot == "Center" }?.path
+        ?: if (name == "Pine Tree" && spot == "Center" && values["distance"] == "1") "gtf-pinetree-dully" else "gtf-$file"
+    /** The script that walks home. */
+    val home get() = if (name == "Pine Tree") "wf-pinetree-dully" else "wf-$file"
     val pattern get() = values.getValue("pattern")
     val minutes get() = values.getValue("gathertime").toDouble()
     val percent get() = values.getValue("percent").toInt()

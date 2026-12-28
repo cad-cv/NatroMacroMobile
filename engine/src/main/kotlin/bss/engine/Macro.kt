@@ -123,9 +123,9 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
     private fun walkHome(field: Field): Boolean {
         class NoCannon : Exception()
         if (field.name == "Pine Tree") host.beforeE = { if (!findBlueCannon()) throw NoCannon() } // others press E at a portal or have no such key
-        try { run(session.script("paths", "wf-${field.file}")) } catch (_: NoCannon) {
+        try { run(session.script("paths", field.home)) } catch (_: NoCannon) {
             host.letGo()
-            run("Send \"{\" SC_LShift \"}\"") // the path has just turned shift lock on
+            run("loop 4\nSend \"{\" ZoomOut \"}\"") // the path flies in first person
             session.status("could not find the blue cannon")
             return false
         } finally { host.beforeE = null }
