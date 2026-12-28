@@ -18,6 +18,7 @@ const val USAGE = """commands:
   play <id> <Natro pattern or path> | code <id> <AHK code> | macro <id> on|off | respawn <id> | claim <id> | halt <id>
   set <id> [<name> [<value>]] | unset <id> <name> | copy <from id> <to id>   settings
   sync <Field> <seconds>   tad sync: tell every account that this field is boosted
+  report <id> [send]   the hourly report so far as a picture; send also posts it to Discord
   join <id> <link> | restart <id> | shot <id>"""
 
 class Options(args: List<String>) {
@@ -65,7 +66,7 @@ class Options(args: List<String>) {
 
 fun main(args: Array<String>) {
     val code = try {
-        if (args.isEmpty()) { println(USAGE); 2 } else if (args[0] == "start") start(args.drop(1)) else send(args.joinToString(" "))
+        if (args.isEmpty()) { println(USAGE); 2 } else if (args[0] == "start") start(args.drop(1)) else if (args[0] == "demo-report") demoReport(args.getOrElse(1) { DEMO }, args.getOrNull(2)) else send(args.joinToString(" "))
     } catch (e: IllegalArgumentException) {
         System.err.println("ERR ${e.message}\n$USAGE"); 2
     } catch (e: Throwable) {

@@ -8,6 +8,7 @@ class Option(val name: String, val label: String, val group: String, val default
     /** The value as it is stored, or an error that says what is allowed. */
     fun check(value: String): String {
         require(works) { "$label is not working yet" }
+        if (name == "WebhookLink") return value.also { require(WEBHOOK.matches(it)) { "$label: paste the webhook link from Discord (https://discord.com/api/webhooks/...)" } }
         if (secret) return value.also { require(LINK.matches(it)) { "$label: paste a roblox.com or roblox:// link" } }
         if (choices.isNotEmpty()) return requireNotNull(choices.firstOrNull { it.equals(value, true) }) { "$label: choose ${choices.joinToString()}" }
         val n = value.toDoubleOrNull()
@@ -17,6 +18,7 @@ class Option(val name: String, val label: String, val group: String, val default
 
     private companion object {
         val LINK = Regex("(roblox://|https://(www\\.|web\\.)?roblox\\.com/)[\\w\\-./?=&%+:]+")
+        val WEBHOOK = Regex("https://(ptb\\.|canary\\.)?discord(app)?\\.com/api/(v\\d+/)?webhooks/\\d+/[\\w-]+")
         fun text(n: Double) = if (n % 1.0 == 0.0) "${n.toLong()}" else "$n"
     }
 }
@@ -51,6 +53,10 @@ object Options {
         Option("FieldBoosterMins", "Minutes between boosters", "Boost", "15", (0..12).map { "${it * 5}" }) +
         Option("TadSync", "This account", "Tad sync", "Off", TadSync.ROLES, shown = listOf("Off", "Leads", "Follows")) +
         Option("GlitterSlot", "Extend with glitter from hotbar slot (leader)", "Tad sync", "Off", listOf("Off") + (2..7).map { "$it" }) +
+        Option("WebhookLink", "Discord webhook link", "Discord", "", secret = true) +
+        Option("HourlyReport", "Send the hourly report", "Discord", "1", listOf("0", "1")) +
+        Option("DiscordMessages", "Send messages", "Discord", "Problems", listOf("None", "Problems", "All")) +
+        Option("DiscordName", "Name in Discord", "Discord", "Auto", listOf("Auto") + (1..9).map { "Clone $it" }) +
         Option("PlanterMode", "Planters", "Planters", "0", listOf("0", "1", "2"), shown = listOf("Off", "Manual", "Automatic (nectar)")) +
         Option("MGatherPlanterLoot", "Pick up the loot", "Planters", "1", listOf("0", "1"))
 
@@ -99,7 +105,10 @@ object Options {
     fun find(name: String, own: (String) -> String?) = requireNotNull(all(own).firstOrNull { it.name.equals(name, true) }) { "unknown setting '$name'" }
 
     /** These belong to the account, so they stay when settings are copied to another clone. */
-    private val PERSONAL = setOf("MoveSpeedNum", "HiveSlot", "HiveBees", "SprinklerType", "ServerLink", "TadSync", "GlitterSlot")
+    private val PERSONAL = setOf("MoveSpeedNum", "HiveSlot", "HiveBees", "SprinklerType", "ServerLink", "TadSync", "GlitterSlot", "WebhookLink", "DiscordName")
+
+    /** Values that must never be printed or leave the phone. */
+    fun secret(name: String) = general.any { it.secret && it.name.equals(name, true) }
 
     /** What copying one clone's settings changes in another: a value to store, or null to go back to the default. */
     fun copy(from: (String) -> String?): Map<String, String?> = all(from).filter { it.works && !it.secret && it.name !in PERSONAL && !it.name.startsWith("SyncPattern") }.associate { it.name to from(it.name) }

@@ -90,8 +90,8 @@ class Settings(pkg: String) {
     }
 
     fun command(a: List<String>): String = when (a.size) {
-        0 -> values.keys.map { "$it" }.sorted().joinToString("\n") { "$it=${if ("Server" in it) "<hidden>" else values["$it"]}" }
-        1 -> if ("Server" in a[0]) "<hidden>" else this[a[0], "(not set)"]
+        0 -> values.keys.map { "$it" }.sorted().joinToString("\n") { "$it=${if (Options.secret(it)) "<hidden>" else values["$it"]}" }
+        1 -> if (Options.secret(a[0])) "<hidden>" else this[a[0], "(not set)"]
         else -> { choose(a[0], a.drop(1).joinToString(" ")); "" }
     }
 }
@@ -119,6 +119,9 @@ class MacroRunner(private val instance: Instance) {
         private set(value) { if (value != field) statusAt = System.nanoTime(); field = value }
     @Volatile private var statusAt = System.nanoTime()
     @Volatile private var onSince = 0L
+    /** Collects the hourly report while the macro is on. */
+    @Volatile var reporter: Reporter? = null
+        private set
     /** Seconds since the macro was switched on, or null while it is off. Rejoining the game does not start it again. */
     val uptimeS get() = onSince.takeIf { it > 0 }?.let { (android.os.SystemClock.elapsedRealtime() - it) / 1000 }
     val statusAgeS get() = (System.nanoTime() - statusAt) / 1_000_000_000
@@ -141,6 +144,8 @@ class MacroRunner(private val instance: Instance) {
     fun start() = synchronized(this) {
         check(thread?.isAlive != true) { "instance ${instance.id} is busy; use: halt ${instance.id}" }
         instance.stopWalk()
+        val report = Reporter(instance)
+        reporter = report
         val session = object : Session {
             override fun setting(name: String) = settings[name, ""].ifEmpty { null }
             override fun save(name: String, value: String) { settings[name] = value }
@@ -149,7 +154,7 @@ class MacroRunner(private val instance: Instance) {
             override fun join(public: Boolean) = PUBLIC.let { instance.join(if (public) it else settings["ServerLink", it]) }
             override fun boost() = Sync.now()
             override fun boosted(boost: Boost) { Sync.set(boost) }
-            override fun status(text: String) { status = text; say("[${instance.id}] macro: $text") }
+            override fun status(text: String) { status = text; say("[${instance.id}] macro: $text"); report.status(text) }
         }
         onSince = android.os.SystemClock.elapsedRealtime()
         status = "starting" // until the macro has something to say
@@ -160,7 +165,9 @@ class MacroRunner(private val instance: Instance) {
             } catch (_: InterruptedException) {
             } catch (e: Throwable) {
                 say("[${instance.id}] ERROR macro stopped: $e")
+                report.status("problem: the macro stopped (${e.javaClass.simpleName})")
             } finally {
+                report.close()
                 phone.releaseAll()
                 status = ""
                 onSince = 0

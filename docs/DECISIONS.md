@@ -66,3 +66,6 @@
 - 2026-12-27: settings are written twice, the file itself as before and a backup forced onto the storage by its own thread. Forcing the main file would hold up the macro thread, which saves while it walks.
 - 2026-12-27: the start app is part of the dashboard app and brings its own adb client (libadb-android), so it needs neither root nor Shizuku. It never copies the PC's adb key; each phone's owner lets it in. One app starts all phones,
   since the F4 already starts itself at boot and keeps adb open on port 5555. A phone's list of accounts lives on that phone (`start.args`), not in the app.
+- 2026-12-28: hourly report after Natro's StatMonitor, drawn on the phone at a third of the size (2000x1933; the full size needs 140 MB). Every phone sends its own clones' reports; the webhook link stays in that phone's settings, is never
+  shown, copied or logged. Not ported: Pop Star (needs Natro's other script; bloat has its row), the numbers of blessing, bloat, tide and mondo (shown as ON), kills and quests (counts of this macro instead), bot token mode.
+- The honey counter is read through Roblox's button instead of hiding the button: Roblox offers no way to hide it. Fixed digit places in several sizes, not a search for gaps, because digits touch each other.

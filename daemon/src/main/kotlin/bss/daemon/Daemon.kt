@@ -162,6 +162,8 @@ class Daemon(private val opts: Options) {
             "claim" -> return inst().macro.claim()
             "macro" -> when (arg(2, "on|off")) { "on" -> inst().macro.start(); "off" -> inst().macro.halt(); else -> error("macro <id> on|off") }
             "halt" -> inst().macro.halt()
+            "report" -> return (inst().macro.reporter ?: error("the macro of clone ${a[1]} is off; the report needs it"))
+                .now(java.io.File(shots.parentFile, "report-${a[1]}.png"), send = a.getOrNull(2) == "send")
             "join" -> inst().join(arg(2, "link"))
             "restart" -> inst().launch()
             "shot" -> return (inst().shot(shots, "manual-${System.currentTimeMillis()}") ?: error("no frame yet")).path

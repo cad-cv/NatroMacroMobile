@@ -170,7 +170,7 @@ class WebServer(private val daemon: Daemon, address: InetAddress) : AutoCloseabl
     private companion object {
         const val MAX_CONNECTIONS = 24
         const val LEASE_NS = 1_000_000_000L
-        val ALLOWED = setOf("walk", "tap", "key", "hold", "click", "drag", "wheel", "release", "restart", "join", "macro", "set", "unset", "copy", "choices", "take", "sync")
+        val ALLOWED = setOf("walk", "tap", "key", "hold", "click", "drag", "wheel", "release", "restart", "join", "macro", "set", "unset", "copy", "choices", "take", "sync", "report")
 
         /** Commands that explain later why a clone stopped or left the game. */
         val LOGGED = setOf("macro", "walk", "release", "restart", "join", "copy")

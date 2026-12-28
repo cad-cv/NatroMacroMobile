@@ -1,0 +1,94 @@
+// Watches one clone while its macro runs and sends the hourly report and messages to Discord. Natro: the main loop of StatMonitor.ahk.
+// Entry points: Reporter.status (each new step of the macro), now (a report before the hour is over).
+package bss.daemon
+
+import bss.engine.BuffIcons
+import bss.engine.BuffReader
+import bss.engine.Frame
+import bss.engine.Honey
+import bss.engine.Hourly
+import bss.engine.Hud
+import bss.engine.Nectar
+import bss.engine.Overview
+import bss.engine.Report
+import java.io.File
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import kotlin.concurrent.thread
+
+class Reporter(private val instance: Instance) : AutoCloseable {
+    private val settings get() = instance.macro.settings
+    private val discord = Discord({ settings.own("WebhookLink") }, { settings["DiscordName", "Auto"].let { if (it == "Auto") "Clone ${instance.id}" else it } }) { say("[${instance.id}] $it") }
+    private val hourly = Hourly(seconds()) { it - Math.floorMod(it + offset(it), 3600L) }
+    @Volatile private var open = true
+    private var minute = -1L
+
+    private val watcher = thread(isDaemon = true, name = "report-${instance.id}", priority = Thread.MIN_PRIORITY) {
+        var greeted = false
+        while (open) {
+            runCatching {
+                if (hourly.over(seconds())) send()
+                look()
+                if (!greeted && hourly.current != null) { greeted = true; greet() }
+            }.onFailure { if (it !is InterruptedException) say("[${instance.id}] ERROR hourly report: $it") }
+            try { Thread.sleep(PERIOD_MS - System.currentTimeMillis() % PERIOD_MS) } catch (_: InterruptedException) { break }
+        }
+    }
+
+    /** Every new step of the macro. */
+    fun status(text: String) {
+        hourly.status(seconds(), text)
+        val bad = PROBLEMS.any(text::startsWith)
+        val wanted = when (settings["DiscordMessages", "Problems"]) { "All" -> true; "Problems" -> bad; else -> false }
+        if (wanted) discord.message("[${clock(seconds())}] ${text.replaceFirstChar(Char::uppercase)}", if (bad) Discord.BAD else Discord.COLOR)
+    }
+
+    /** Buffs and bag every six seconds, honey once a minute. Something in front of the bar costs one look, not the minute. */
+    private fun look() {
+        val now = seconds()
+        val f = picture() ?: return hourly.sample(now, null, null, null)
+        val buffs = buffs(f)
+        Thread.sleep(400)
+        val second = picture() ?: f
+        // An icon bounces when its number changes and cannot be recognized for a moment, so both looks count.
+        hourly.sample(now, Hud.bag(f), buffs?.let { a -> buffs(second)?.let { b -> (a.keys + b.keys).associateWith { maxOf(a[it] ?: 0, b[it] ?: 0) } } ?: a }, Nectar.read(f))
+        if (now / 60 == minute) return
+        val before = Honey.read(f) ?: return
+        val honey = Honey.read(second) ?: return
+        if (Honey.agree(before, honey)) { hourly.honey(now, honey); minute = now / 60 }
+    }
+
+    private fun picture() = if (instance.screen.frameAgeMs < 5000) instance.screen.strip(Honey.ROWS.first..107)?.takeIf(Hud::visible) else null
+    private fun buffs(f: Frame) = if (BuffReader.covered(f)) null else BuffIcons.read(f) + ("haste" to BuffReader.read(f).haste)
+
+    private fun greet() = hourly.current?.let { honey ->
+        if (settings["DiscordMessages", "Problems"] != "None") discord.message("**Macro is on**\nCurrent honey: **${Hourly.short(honey.toDouble())}**" +
+            (if (settings["HourlyReport", "1"] == "1") "\nThe first hourly report comes at the next full hour." else ""), Discord.COLOR)
+    }
+
+    private fun send() {
+        val report = hourly.finish(seconds())
+        if (settings["HourlyReport", "1"] != "1" || settings.own("WebhookLink") == null) return
+        discord.picture("[${clock(seconds()).take(5)}] Hourly Report", png(report))
+    }
+
+    /** The hour so far; the hour itself goes on. */
+    fun now(file: File, send: Boolean): String {
+        val png = png(hourly.finish(seconds(), next = false))
+        file.writeBytes(png)
+        if (send) discord.pictureNow("[${clock(seconds()).take(5)}] Report so far", png)
+        return file.path
+    }
+
+    private fun png(report: Report) = Chart(report, Overview.planters(seconds(), settings::own), settings::own, seconds()).png()
+    override fun close() { open = false; watcher.interrupt(); discord.close() }
+
+    companion object {
+        private const val PERIOD_MS = 6000L
+        private val PROBLEMS = listOf("problem", "died in ", "joining the game", "the game did not open", "the private server did not open", "waiting 5 minutes", "could not ")
+        fun seconds() = System.currentTimeMillis() / 1000
+        private fun offset(at: Long) = ZoneId.systemDefault().rules.getOffset(Instant.ofEpochSecond(at)).totalSeconds
+        fun clock(at: Long, pattern: String = "HH:mm:ss"): String = Instant.ofEpochSecond(at).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern(pattern, java.util.Locale.US))
+    }
+}

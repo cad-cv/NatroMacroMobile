@@ -15,6 +15,8 @@ object Nectar {
     fun of(field: String) = FIELDS.entries.firstOrNull { field in it.value }?.key
 
     private val COLORS = mapOf("Comforting" to 0x7E9EB3, "Motivating" to 0x937DB3, "Satisfying" to 0xB398A7, "Refreshing" to 0x78B375, "Invigorating" to 0xB35951)
+    /** With full opacity, for the report. */
+    fun color(name: String) = COLORS.getValue(name) or (0xff shl 24)
     private const val BOTTOM = 106
     /** Some game sessions draw the icons in this one other shade. Strict, because an empty icon before the sky looks much like a darker one. */
     private const val DARKER = 0.927

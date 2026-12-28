@@ -73,7 +73,8 @@ object BuffReader {
 
     private fun black(p: Int) = maxOf(p.r, p.g, p.b).let { it in 30..95 && it - minOf(p.r, p.g, p.b) <= 28 }
 
-    private fun stacks(f: Frame, x0: Int): Int {
+    /** The number on an icon, 1 without one. */
+    internal fun stacks(f: Frame, x0: Int): Int {
         val best = digits.mapValues { (_, rows) -> counter(f, x0, rows) }.maxBy { it.value }
         return if (best.value > COUNTER) best.key else 1
     }

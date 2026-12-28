@@ -1,7 +1,7 @@
 // Settings of one clone. The phone sends the list (Options.kt), so names, limits and defaults live in one place; this file only
 // arranges it: groups into tabs, and special forms for planters, nectar priorities and fields. Entry point: openSettings.
 'use strict';
-const TABS = { Planters: () => true, Fields: g => /^Field \d$/.test(g), Collect: g => g === 'Collect', Boost: g => g === 'Boost', 'Tad sync': g => g === 'Tad sync' || g === 'Pattern in a boosted field', General: g => g === 'General' };
+const TABS = { Planters: () => true, Fields: g => /^Field \d$/.test(g), Collect: g => g === 'Collect', Boost: g => g === 'Boost', 'Tad sync': g => g === 'Tad sync' || g === 'Pattern in a boosted field', Discord: g => g === 'Discord', General: g => g === 'General' };
 const tabOf = group => Object.keys(TABS).findLast(t => TABS[t](group)); // Planters takes whatever is left
 const MODES = ['Leave planters alone', 'You pick planter and field for each slot', 'Plants for the nectar you need most'];
 let tab = 'Planters', list = null, listOf = 0;
@@ -12,7 +12,7 @@ async function openSettings() {
   $('copy').hidden = !others.length;
   $('copy').replaceChildren(...others.map(other => {
     const b = el('button', { className: 'link', textContent: `Copy to clone ${other}`, onclick: async () => {
-      if (!confirm(`Give clone ${other} the settings of clone ${chosen}? Its own move speed, hive and server link stay.`)) return;
+      if (!confirm(`Give clone ${other} the settings of clone ${chosen}? Its own move speed, hive, server link and Discord link stay.`)) return;
       if (await cmd(`copy ${chosen} ${other}`)) b.textContent = `Copied to clone ${other}`;
     } });
     return b;
@@ -37,7 +37,7 @@ function drawSettings() {
   const all = list.options, get = name => all.find(o => o.name === name), text = o => o.shown[o.choices.indexOf(o.value)] ?? o.value;
   const collected = all.filter(o => o.group === 'Collect' && o.value === '1').length;
   const sums = { Planters: text(get('PlanterMode')) + (get('nPreset') ? `, ${get('nPreset').value}` : ''), Fields: [1, 2, 3].map(n => get(`FieldName${n}`)?.value).filter(v => v && v !== 'None').join(', '),
-    Collect: collected ? `${collected} on` : 'All off', Boost: [1, 2, 3].map(n => get(`FieldBooster${n}`).value).filter(v => v !== 'None').join(', ') || 'None', 'Tad sync': { Lead: 'Leads', Follow: 'Follows' }[get('TadSync')?.value] ?? 'Off', General: `Speed ${get('MoveSpeedNum').value}` };
+    Collect: collected ? `${collected} on` : 'All off', Boost: [1, 2, 3].map(n => get(`FieldBooster${n}`).value).filter(v => v !== 'None').join(', ') || 'None', 'Tad sync': { Lead: 'Leads', Follow: 'Follows' }[get('TadSync')?.value] ?? 'Off', Discord: get('WebhookLink')?.saved ? 'On' : 'Off', General: `Speed ${get('MoveSpeedNum').value}` };
   $('tabs').replaceChildren(...Object.keys(TABS).map(t => el('button', { 'aria-pressed': t === tab, onclick: () => { tab = t; drawSettings(); } }, t, el('span', { textContent: sums[t] }))));
 
   const groups = new Map();
@@ -57,6 +57,10 @@ function drawSettings() {
     }
   }
   if (tab === 'Tad sync') out.splice(1, 0, el('p', { className: 'dim', textContent: 'One account leads. After it uses its field booster (Boost tab), it farms the boosted field for the 15 minutes the boost lasts, and every account that follows goes there too. Then all go back to their own fields.' }));
+  if (tab === 'Discord') {
+    const test = el('button', { textContent: 'Send a report now', disabled: !get('WebhookLink')?.saved, onclick: async () => { test.disabled = true; if (await cmd(`report ${listOf} send`)) test.textContent = 'Sent'; test.disabled = false; } });
+    out.push(el('p', { className: 'dim', textContent: 'In Discord: channel settings, Integrations, Webhooks, New webhook, Copy link. The report comes at every full hour while the macro is on. "Problems" sends only what goes wrong; "All" sends every step.' }), test);
+  }
   const off = all.filter(o => !o.works && tabOf(o.group) === tab).map(o => o.label);
   const later = [...new Set(off), ...tab === 'General' ? list.later : []];
   out.push(...after, el('p', { className: 'dim', textContent: 'Changes save right away. A running macro uses them from the next field on.' + (later.length ? ` Not working yet: ${later.join(', ')}.` : '') }));
@@ -87,7 +91,8 @@ function row(o) {
 }
 
 function secret(o) {
-  const input = el('input', { id: `o-${o.name}`, type: 'password', autocomplete: 'off', placeholder: o.saved ? 'Saved (hidden)' : 'Not set: joins a public server', onchange: () => { if (input.value.trim()) save([o.name, input.value.trim()]); } });
+  const webhook = o.name === 'WebhookLink';
+  const input = el('input', { id: `o-${o.name}`, type: 'password', autocomplete: 'off', placeholder: o.saved ? 'Saved (hidden)' : webhook ? 'Not set: nothing is sent' : 'Not set: joins a public server', onchange: () => { if (input.value.trim()) save([o.name, input.value.trim()]); } });
   return section(o.label, el('label', { htmlFor: input.id, className: 'dim', textContent: 'Stays on the worker phone and is never shown again.' }), input, ...o.saved ? [el('button', { textContent: 'Forget link', onclick: () => save([o.name, '']) })] : []);
 }
 
