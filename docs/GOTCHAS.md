@@ -142,3 +142,4 @@
 - HyperOS: without "Autostart" (`appops set <package> 10008 allow`) an app gets no boot or update broadcast ("process is not permitted to auto start"). `Starter.keepRight` sets it over adb.
 - up.sh: `a || b &` puts a second shell in the background that holds adb's connection open, so the app would wait for ever; use `if`.
 - When Tailscale reconnects, Android kills the dashboard's listening port for good. `accept()` then failed at once for ever (one core at 100%) and clone 3 looked offline while it farmed. `Port.kt` tests its port every 5 s and opens it again (10 s on the X7).
+- The last slot of a full hotbar hides "Act" of `Activated "... Field Boost"` while that message is the newest one (rows 500 to 516); newer messages push it up and free. Clone 1's Blue Flower boost x 3 was missed at 15:34 on 2026-12-28. `Messages` looks for "vated" now.

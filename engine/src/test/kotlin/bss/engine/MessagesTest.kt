@@ -13,7 +13,7 @@ class MessagesTest {
         for (y in 0 until im.height) for (x in 0 until im.width) px[(380 + y) * 960 + 640 + x] = im.getRGB(x, y) } }
 
     @Test fun realBoosts() {
-        for ((file, field) in listOf("blue-flower" to "Blue Flower", "bamboo-1" to "Bamboo", "bamboo-2" to "Bamboo", "pine-tree-1" to "Pine Tree", "pine-tree-2" to "Pine Tree")) assertEquals(file, field, Messages.boosted(real(file)))
+        for ((file, field) in listOf("blue-flower" to "Blue Flower", "blue-flower-covered" to "Blue Flower", "bamboo-1" to "Bamboo", "bamboo-2" to "Bamboo", "pine-tree-1" to "Pine Tree", "pine-tree-2" to "Pine Tree")) assertEquals(file, field, Messages.boosted(real(file)))
     }
 
     /** Everything else the game says there is not a boost, "Activated "Red Boost"" included. */
@@ -24,14 +24,19 @@ class MessagesTest {
         assertEquals(null, Messages.boosted(frame { }))
     }
 
-    /** Messages for fields we have no picture of, put together from the real letters. */
-    @Test fun everyFieldIsTold() {
+    /** Messages for fields we have no picture of, put together from the real letters. The last slot of a full hotbar hides the beginning of the newest message:
+        on 2026-12-28 at 15:34 a Blue Flower boost, already times 3, was missed for that. */
+    @Test fun everyFieldIsTold() { told(covered = false); told(covered = true) }
+
+    private fun told(covered: Boolean) {
         val shapes = javaClass.getResource("/message_letters.txt")!!.readText().lines().drop(1).filter { it.isNotEmpty() }.chunked(18).groupBy({ it[0][0] }, { it.drop(1) })
         for (field in Field.all.keys) for (variant in 0..11) {
+            val text = "Activated  $field ${listOf("Field", "Forest", "Patch")[variant / 4]} Boost"
+            val width = text.sumOf { c -> if (c == ' ') 4 else shapes.getValue(c).let { it[variant % it.size] }[0].length + variant % 2 } + 32 // the end is: " x 3
             val f = frame { px ->
                 for (y in 400 until 417) for (x in 656 until 946) px[y * 960 + x] = 0xFF2458A5.toInt()
-                var x = 672
-                for (c in "Activated  $field ${listOf("Field", "Forest", "Patch")[variant / 4]} Boost") {
+                var x = if (covered) 801 - width / 2 else 672 // the game centers it
+                for (c in text) {
                     if (c == ' ') { x += 4; continue }
                     val shape = shapes.getValue(c).let { it[variant % it.size] }
                     for (y in 0 until 17) for (i in shape[y].indices) { val v = shape[y][i].digitToInt(16) / 15.0
@@ -39,8 +44,12 @@ class MessagesTest {
                     x += shape[0].length + if (variant % 2 == 0) 0 else 1
                 }
                 check(x < 942) { "$field is too long" }
+                if (covered) { // the slot, and the red "AUTO: OFF" under it
+                    for (y in 400..408) for (i in 656..692) px[y * 960 + i] = 0xFFB4B4B4.toInt()
+                    for (y in 412..416) for (i in 656..686) px[y * 960 + i] = 0xFF785078.toInt()
+                }
             }
-            assertEquals("$field $variant", field, Messages.boosted(f))
+            assertEquals("$field $variant ${if (covered) "covered" else ""}", field, Messages.boosted(f))
             val (best, second) = Messages.scores(f, 400)!!
             assertTrue("$field: ${best.second} against ${second.first} ${second.second}", second.second - best.second > 0.04)
         }
@@ -48,7 +57,7 @@ class MessagesTest {
 
     @Test fun showScores() { // the margins, for docs and for setting MATCH
         val out = File("build/message-scores.txt").printWriter()
-        for ((file, top) in listOf("blue-flower" to 473, "bamboo-1" to 500, "bamboo-2" to 474, "pine-tree-1" to 473, "pine-tree-2" to 500)) out.println("$file ${Messages.scores(real(file), top)?.take(3)?.joinToString { "%s %.3f".format(it.first, it.second) }}")
+        for ((file, top) in listOf("blue-flower" to 473, "blue-flower-covered" to 500, "bamboo-1" to 500, "bamboo-2" to 474, "pine-tree-1" to 473, "pine-tree-2" to 500)) out.println("$file ${Messages.scores(real(file), top)?.take(3)?.joinToString { "%s %.3f".format(it.first, it.second) }}")
         out.close()
     }
 }

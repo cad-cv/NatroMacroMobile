@@ -7,6 +7,7 @@ object Messages {
     private const val WIDTH = 290
     private const val ROWS = 17
     private val KINDS = listOf("Field", "Forest", "Patch") // Pine Tree Forest, Pumpkin Patch; any field may have any of them
+    private const val WORD = "vated" // of "Activated": a full hotbar covers its beginning while the message is the newest one. Real ones up to 0.17, others from 0.42
     private const val MATCH = 0.3
     private const val MARGIN = 0.04 // to the second best name
     private val ENDS = listOf(intArrayOf(657, 658, 659, 660), intArrayOf(938, 940, 942, 944)) // one is enough: a full hotbar covers the left one
@@ -41,11 +42,11 @@ object Messages {
 
     private fun name(f: Frame, top: Int): String? = scores(f, top)?.takeIf { it[0].second < MATCH && it[1].second - it[0].second > MARGIN }?.get(0)?.first
 
-    /** How well each field fits the message whose first row is [top], best first; null if it does not say "Activated". The text can sit a row higher or lower. */
+    /** How well each field fits the message whose first row is [top], best first; null if it does not say "...vated". The text can sit a row higher or lower. */
     internal fun scores(f: Frame, top: Int): List<Pair<String, Double>>? {
         val ink = ink(f, top)
         val none = DoubleArray(WIDTH)
-        val (seen, start) = listOf(ink, ink.drop(1).toTypedArray() + none, arrayOf(none) + ink.dropLast(1)).map { it to letters.score(it, "Activated", part = true) }.minBy { it.second }
+        val (seen, start) = listOf(ink, ink.drop(1).toTypedArray() + none, arrayOf(none) + ink.dropLast(1)).map { it to letters.score(it, WORD, part = true) }.minBy { it.second }
         return if (start > MATCH) null else Field.all.keys.map { it to KINDS.minOf { kind -> letters.score(seen, "$it $kind Boost", part = true) } }.sortedBy { it.second }
     }
 }

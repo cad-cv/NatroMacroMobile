@@ -139,3 +139,10 @@ Clone 1 (user, 2026-12-28 15:32): Festive Planter in Blue Flower, not to be harv
 **2026-12-28, 15:39:** the dashboard's port opens itself again (`Port.kt`), "Start BSS" also tests it. On the X7 since 15:39 (backup `out/x7-before-port`), tried there with a real Tailscale reconnect. Not on the F4 yet: it can lose its dashboard the same way.
 Clone 3 missed its hive once on the glide way home (15:37:47, 1 miss).
 PC tests and lint green, Level 3 27/27 on this build.
+
+**2026-12-28, 16:09: hourly reports are whole hours** (`Hourly.kt`): 60 minutes in the game without a break, from 0 after a restart or a disconnect; Discord gets nothing for a cut hour. On the X7 since 16:09 (backup `out/x7-before-fullhour`);
+seen there: the hour began at 16:09:44 with the first honey after joining. No whole report in the real channel yet, the first is due about 17:10.
+
+**Boost message under a full hotbar** (`Messages.kt`, GOTCHAS): fixed after clone 1 missed a Blue Flower boost x 3 at 15:34. Not on the X7 (clone 3 only follows, it reads messages just for glitter).
+Ways home on `wf-pinetree-glide` so far: clone 1 6 of 6, clone 3 5 of 8 ("our hive did not show up"; it then respawns, as with Reset).
+Tests on this build: PC and lint green, Level 3 27/27, `test_report.py` 6/6.
