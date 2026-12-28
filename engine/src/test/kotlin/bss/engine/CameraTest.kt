@@ -34,6 +34,14 @@ class CameraTest {
         assertNull(Camera.read(game))
     }
 
+    @Test fun knowsWhichTabIsOpen() {
+        fun tab(name: String) = ImageIO.read(javaClass.getResource("/camera/tab-$name.png")).let { p ->
+            Frame(960, 540, IntArray(960 * 540) { i -> if (i / 960 in 146..159) p.getRGB(i % 960, i / 960 - 146) else 0 }, 0) }
+        assertTrue(Camera.settingsTab(tab("settings")))
+        assertFalse(Camera.settingsTab(tab("people")))
+        assertFalse(Camera.settingsTab(game))
+    }
+
     /** Roblox with its menu: [rows] drags until the camera row shows; [mode] 0 Default, 1 Classic, 2 Follow. */
     private inner class Roblox(var mode: Int, val rows: Int, val opens: Boolean = true, val flings: Boolean = false, var missTabs: Int = 0) : Input, Eyes {
         var open = false
@@ -43,7 +51,7 @@ class CameraTest {
             if (x == 306 && missTabs-- <= 0) tab = true
             if (open && shown && y in 360..368) { if (x == 417 && mode > 0) mode--; if (x == 879 && mode < 2) mode++ }
         }
-        override fun drag(x1: Int, y1: Int, x2: Int, y2: Int, ms: Long) { check(open); if (!tab) return; if (y2 < y1) drags++ else ups++ }
+        override fun drag(x1: Int, y1: Int, x2: Int, y2: Int, ms: Long) { check(open); check(tab) { "scrolled the wrong page" }; if (y2 < y1) drags++ else ups++ }
         private var ups = 0
         private var tab = false
         private val shown get() = if (flings) ups in 2..3 else drags >= rows // flings: went past the row on the way down
@@ -52,8 +60,9 @@ class CameraTest {
         override fun hold(x: Int, y: Int, down: Boolean) = Unit
         override fun releaseAll() = Unit
         override fun ageMs() = 0L
-        override fun frame() = if (!open) game else if (!shown) menu("other-rows") else menu(if (mode == 1) "classic" else "follow").also { f ->
-            if (mode == 0) for (y in 350..380) for (x in 560..740) f.pixels[y * 960 + x] = 0xFF141618.toInt() }
+        override fun frame() = if (!open) game else menu(if (!shown) "other-rows" else if (mode == 1) "classic" else "follow").also { f ->
+            for (y in 150..156) for (x in 46..393) f.pixels[y * 960 + x] = if (y in 152..154 && x in (if (tab) 221..393 else 46..217)) -1 else 0xFF141618.toInt()
+            if (shown && mode == 0) for (y in 350..380) for (x in 560..740) f.pixels[y * 960 + x] = 0xFF141618.toInt() }
     }
 
     @Test fun setsClassicAndClosesTheMenu() {
@@ -73,7 +82,7 @@ class CameraTest {
     }
 
     @Test fun tapsTheTabAgain() {
-        val r = Roblox(2, 4, missTabs = 1)
+        val r = Roblox(2, 4, missTabs = 4)
         assertTrue(Camera(FakeClock(), r, r) { }.setClassic())
         assertEquals(1, r.mode)
     }

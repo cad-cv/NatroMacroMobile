@@ -125,7 +125,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         if (field.name == "Pine Tree") host.beforeE = { if (!findBlueCannon()) throw NoCannon() } // others press E at a portal or have no such key
         try { run(session.script("paths", field.home)) } catch (_: NoCannon) {
             host.letGo()
-            run("loop 4\nSend \"{\" ZoomOut \"}\"") // the path flies in first person
+            run("loop 4\nSend \"{\" ZoomOut \"}\"\nSend \"{\" RotRight \" 3}\"") // Dully's path has zoomed in and turned; a respawn leaves both
             session.status("could not find the blue cannon")
             return false
         } finally { host.beforeE = null }

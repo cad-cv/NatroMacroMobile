@@ -114,11 +114,18 @@ class MacroTest {
         assertTrue("${game.statuses}", game.honey >= 3 && locked > 0 && game.statuses.none { "problem" in it })
     }
 
-    @Test fun takesAnotherHive() {
-        game.takenHives = setOf(3)
-        play(10)
-        assertEquals("1", game.settings["HiveSlot"])
-        assertTrue(game.honey >= 1)
+    /** Preferred is 3: first to the near end of the row (2, 1), then back and on to 4, 5, 6. */
+    @Test fun walksOnToTheNextFreeHive() {
+        for ((taken, ours) in listOf(setOf(3) to "2", setOf(3, 2) to "1", setOf(3, 2, 1) to "4", setOf(1, 2, 3, 4, 5) to "6")) {
+            val game = FakeBeeSwarm(FakeClock(20_000_000))
+            game.takenHives = taken
+            var before = -1
+            play(10, game) { if (before < 0 && game.claimed) before = game.respawns }
+            assertEquals("$taken: ${game.statuses}", ours, game.settings["HiveSlot"])
+            assertEquals("no respawn on the way: ${game.statuses}", 0, before)
+            assertEquals("${game.statuses}", taken.size, game.statuses.count { "is taken" in it })
+            assertTrue("${game.statuses}", game.honey >= 1 && game.joins == 1)
+        }
     }
 
     @Test fun respawnsWhenTheCannonIsNotFound() {

@@ -132,3 +132,4 @@
 - Never start Level 3 twice at once: both runs use the same app and daemon, and the failures look like bugs in the page.
 - Clone 3's honey was "not read" for a whole hour (89 B): with 11 digits the first one is bigger and reaches the soft edge of Roblox's button (columns 284 and 285), which reads as empty. An 8 or 6 then scored 0.062 to 0.072, limit 0.06.
   Those columns are left out of the first digit now (`Honey.EDGE`): 0.01, and tinted screens are still refused.
+- After joining, the tap on "Settings" in Roblox's menu got lost while the game loaded; the macro then scrolled the People page down and up for 50 s looking for the camera row. It now taps until the white line is under "Settings" (`Camera.settingsTab`).

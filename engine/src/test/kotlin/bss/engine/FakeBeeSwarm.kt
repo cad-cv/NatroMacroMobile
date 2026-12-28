@@ -52,6 +52,7 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
             if (place == Place.FIELD && holding) bag = minOf(1.0, bag + ns / 1e9 * 0.012)
             if (health <= 0) { health = 1.0; bag = 0.0; place = Place.SPAWN; garden.field = "" }
             if (place != Place.HIVE) converting = false
+            else if (!claimed) for ((k, d) in listOf("A" to 1, "D" to -1)) if (k in held) along = (along + d * 7 * ns / 1e9 / 9.2).coerceIn(1.0, 6.0) // speed 28
             if (converting) if (bag > 0) { bag = maxOf(0.0, bag - ns / 1e9 * 0.1); if (bag == 0.0) honey++ } else { balloon -= ns / 1e9; balloonTime += ns / 1e9 }
             if (bag == 0.0 && balloon <= 0) converting = false
             if ("D" in held && place == Place.RAMP && clock.now > signAt) if (hideCannon > 0) signAt = Long.MAX_VALUE else place = Place.CANNON
@@ -86,7 +87,9 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
         else -> "nm_Walk(1, BackKey)"
     }
 
-    var visitedSlot = 0
+    private var along = 0.0 // where in the row of hives, in slots
+    val visitedSlot get() = Math.round(along).toInt()
+    private val besideHive get() = kotlin.math.abs(along - visitedSlot) > 0.35
     private var machine = ""
     private var locked = false // the Glue Dispenser is behind a door that a gumdrop opens
     private var door = false
@@ -122,10 +125,10 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
             key == "E" && place == Place.MACHINE && machine != "" && usedAt < 0 && stepsOff == 0 -> { used += machine to now(); usedAt = clock.now }
             place == Place.MACHINE && stepsOff > 0 && key in "WASD" -> stepsOff--
             key == "E" && place == Place.CANNON -> place = Place.FIELD
-            key == "E" && place == Place.HIVE && !claimed && visitedSlot !in takenHives -> if (claimSeconds == 0) claimed = true else claimedAt = clock.now + claimSeconds * 1_000_000_000L
+            key == "E" && place == Place.HIVE && !claimed && !besideHive && visitedSlot !in takenHives -> if (claimSeconds == 0) claimed = true else claimedAt = clock.now + claimSeconds * 1_000_000_000L
             key == "E" && place == Place.HIVE && claimed && (bag > 0 || balloon > 0) -> converting = !converting
-            key == "W" && place == Place.SPAWN -> { visitedSlot = 3; place = Place.HIVE }
-            key == "D" && place == Place.SPAWN -> { visitedSlot = 1; place = Place.HIVE }
+            key == "W" && place == Place.SPAWN -> { along = 3.0; place = Place.HIVE }
+            key == "D" && place == Place.SPAWN -> { along = 1.0; place = Place.HIVE }
             key == "W" && place == Place.HIVE && claimed -> { place = Place.RAMP; signAt = clock.now + 1_000_000_000 }
             key == "S" && place == Place.FIELD && !holding && bag > 0 -> { place = Place.HIVE; balloon += balloonFill; garden.field = "" }
         }
@@ -178,7 +181,7 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
         if (boostMessage != "" && place == Place.MACHINE && usedAt >= 0 && machine.startsWith("gtb")) for (y in 0 until 160) for (x in 0 until 320) px[(380 + y) * 960 + 640 + x] = message.getRGB(x, y)
         val sign = when {
             place == Place.CANNON -> Sign.RED_CANNON
-            place != Place.HIVE || !claimed && visitedSlot in takenHives -> null
+            place != Place.HIVE || !claimed && (besideHive || visitedSlot in takenHives) -> null
             !claimed -> if (claimedAt == Long.MAX_VALUE) Sign.CLAIM_HIVE else null
             converting -> Sign.STOP_MAKING
             bag > 0 || balloon > 0 -> Sign.MAKE_HONEY

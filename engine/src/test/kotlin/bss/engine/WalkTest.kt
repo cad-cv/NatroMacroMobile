@@ -39,8 +39,8 @@ class WalkTest {
         assertEquals(20.0, w.game.x, 0.6)
     }
 
-    @Test fun dullysPineTreePathsRunThrough() {
-        for (name in listOf("gtf-pinetree-dully", Field.named("Pine Tree").home)) {
+    @Test fun thePineTreePathsRunThrough() {
+        for (name in listOf("gtf-pinetree-dully", "wf-pinetree-dully", Field.named("Pine Tree").home)) {
             val w = World()
             val from = w.clock.now
             w.run(File(System.getProperty("natro"), "paths/$name.ahk").readText())

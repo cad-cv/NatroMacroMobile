@@ -4,6 +4,7 @@ package bss.engine
 import bss.ahk.Interpreter
 import bss.ahk.NatroVars
 import bss.ahk.Parser
+import kotlin.math.abs
 
 open class Lost(message: String) : Exception(message)
 /** Every hive looked taken. With the camera on "Follow" the walks miss them all, and only a new join lets us set it for sure. */
@@ -100,21 +101,34 @@ class Travel(private val clock: Clock, private val input: Input, private val eye
         return eyes.clearFrame(clock)?.let { f -> Signs.read(f).any { it in HIVE_SIGNS } } == true
     }
 
-    /** Claims [preferred] or, if it is taken, the next free hive. Returns its number. */
+    /** Claims [preferred] or, if it is taken, walks along the hives to the next free one. Returns its number. */
     fun claimHive(host: ScriptHost, preferred: Int): Int {
-        var pressed = preferred // where E was pressed last; a claim can take effect much later
-        for (slot in listOf(preferred) + (1..6).filter { it != preferred }) {
-            if (spawnToHive(host, slot)) {
-                repeat(2) {
-                    if (sees(Sign.CLAIM_HIVE)) { pressed = slot; input.key("E", true); clock.sleep(100); input.key("E", false) }
-                    if (shows(4000) { f -> Signs.read(f).any { it in OUR_SIGNS } }) { log("hive $slot is ours"); return slot }
-                }
-            }
+        repeat(2) {
+            val pressed = claimInRow(host, preferred) { return it }
             respawn()
-            if (backAtHive(host)) { log("hive $pressed is ours after all"); return pressed } // the game was slow to say so
-            log("hive $slot is taken")
+            if (backAtHive(host)) return (pressed ?: preferred).also { log("hive $it is ours after all") } // the game was slow to say so
         }
         throw NoHive()
+    }
+
+    /** From the spawn to [first] and on from hive to hive, without a respawn. Null if none was free, or the number of one that did not answer. */
+    private inline fun claimInRow(host: ScriptHost, first: Int, ours: (Int) -> Unit): Int? {
+        var at = first
+        for (slot in row(first)) {
+            if (slot == first) spawnToHive(host, slot) else {
+                // A step back first, because some hives stick out further. Slot 3 is reached with one already.
+                if (at == first && first != 3) Interpreter(host, KEYS).run(Parser.parse("nm_Walk(1.5, BackKey)"))
+                Interpreter(host, KEYS).run(Parser.parse("nm_Walk(${"%.1f".format(java.util.Locale.ROOT, HIVE_TILES * abs(slot - at))}, ${if (slot > at) "LeftKey" else "RightKey"})"))
+            }
+            at = slot
+            if (!shows(1000) { Sign.CLAIM_HIVE in Signs.read(it) }) { log("hive $slot is taken"); continue }
+            repeat(2) {
+                if (sees(Sign.CLAIM_HIVE)) { input.key("E", true); clock.sleep(100); input.key("E", false) }
+                if (shows(4000) { f -> Signs.read(f).any { it in OUR_SIGNS } }) { log("hive $slot is ours"); ours(slot) }
+            }
+            return slot
+        }
+        return null
     }
 
     fun atHive() = eyes.clearFrame(clock)?.let { f -> Signs.read(f).any { it in OUR_SIGNS } } == true
@@ -124,6 +138,10 @@ class Travel(private val clock: Clock, private val input: Input, private val eye
         val OUR_SIGNS = setOf(Sign.COLLECT_POLLEN, Sign.MAKE_HONEY, Sign.STOP_MAKING)
         val HIVE_SIGNS = OUR_SIGNS + Sign.CLAIM_HIVE
         const val RESPAWN_MS = 7000L
+        const val HIVE_TILES = 9.2 // from one hive to the next (nm_claimHiveSlot)
+        /** Hive 1 is on the right, 6 on the left: first to the nearer end, then back and on to the other one. */
+        fun row(first: Int): List<Int> { val (right, left) = (first - 1 downTo 1).toList() to (first + 1..6).toList()
+            return listOf(first) + if (right.size <= left.size) right + left else left + right }
         val SLOT_MOVE = listOf(
             "nm_Walk(4, RightKey)\nnm_Walk(20, RightKey, FwdKey)",
             "nm_Walk(13, FwdKey, RightKey)\nnm_Walk(6, FwdKey)",

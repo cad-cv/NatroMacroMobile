@@ -2,9 +2,10 @@
 ; Flies in first person, so it needs no shift lock. His own HSleep is replaced by HyperSleep, and his camera tilt is left out (docs/DECISIONS.md).
 loop 5
     send("{" ZoomIn "}"), sleep(50)
-nm_Walk(15, LeftKey, FwdKey)
-nm_Walk(6, FwdKey)
-nm_Walk(6, LeftKey)
+; Into the corner with Natro's distances. Dully's (15 to both sides, 6 and 6) only reach it from the corner where his own patterns stand.
+nm_Walk(30, FwdKey)
+nm_Walk(25, LeftKey)
+nm_Walk(2, FwdKey)
 nm_Walk(23, BackKey, RightKey)
 nm_Walk(36, BackKey)
 nm_Walk(7, BackKey, RightKey)

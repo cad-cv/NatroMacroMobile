@@ -12,9 +12,10 @@ class Camera(private val clock: Clock, private val input: Input, private val eye
         input.click(MENU_X, MENU_Y)
         if (!shows(3000) { !Hud.visible(it) }) { log("could not open the menu to check the camera"); return false }
         clock.sleep(1000) // it slides in
-        // While the game still loads, the tap on the tab can get lost.
-        fun tab(): Row? { input.click(306, 119); clock.sleep(1000); return find() }
-        val done = choose(tab() ?: tab())
+        // While the game still loads, taps on the tab can get lost. Scrolling the wrong page for the row took 50 seconds.
+        for (i in 1..6) { input.click(306, 119); if (shows(1500, ::settingsTab)) break }
+        clock.sleep(500)
+        val done = choose(find())
         repeat(3) {
             if (shows(0, Hud::visible)) return done
             input.click(MENU_X, MENU_Y)
@@ -76,6 +77,9 @@ class Camera(private val clock: Clock, private val input: Input, private val eye
             val (name, left) = rows[0].split(" ")
             name to Word(left.toInt(), rows.drop(1).map { row -> DoubleArray(row.length) { row[it].digitToInt(16) / 15.0 } })
         }
+
+        /** The open tab of the menu has a white line below its name. */
+        fun settingsTab(f: Frame) = (230..385 step 5).all { x -> f[x, 153].let { minOf(it.r, it.g, it.b) > 200 } } && f[210, 153].r < 200
 
         /** The camera row of the open settings menu, or null if it is not on screen. */
         fun read(f: Frame): Row? {
