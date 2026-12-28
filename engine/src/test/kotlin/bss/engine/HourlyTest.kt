@@ -20,7 +20,7 @@ class HourlyTest {
 
     /** The first digit is under Roblox's button in all of them. The file name is the number, read by eye with the contrast turned up. */
     @Test fun readsTheHoneyUnderTheHeadphones() {
-        assertEquals(11, files("/honey").size)
+        assertEquals(13, files("/honey").size)
         for (f in files("/honey")) assertEquals(f.name, f.name.removeSuffix(".png").toLongOrNull(), Honey.read(frame(f, 262, 36)))
     }
 

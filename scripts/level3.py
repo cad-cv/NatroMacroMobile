@@ -111,7 +111,7 @@ def reports():
 
 def seconds():
     """What the uptime counter on the page says, or None if there is none."""
-    t = wait_text("Macro uptime", 6)
+    t = wait_text("Macro uptime")
     m = t and re.search(r"(\d+):(\d\d):(\d\d)", t[0])
     return m and int(m[1]) * 3600 + int(m[2]) * 60 + int(m[3])
 

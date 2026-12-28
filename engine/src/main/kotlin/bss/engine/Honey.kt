@@ -13,6 +13,7 @@ object Honey {
     private const val Y0 = 39
     private const val Y1 = 55
     private const val PILL = 283 // last column under Roblox's buttons
+    private val EDGE = 283.0..286.0 // the button's soft edge, a mix of both: tells nothing about the first digit
     private const val LEFT = 278.1
     private const val TOP = 41.6
     private const val DIGIT = 7.5 // width of a digit and a comma in a number of 12 digits
@@ -51,7 +52,8 @@ object Honey {
             for (i in 0 until digits) {
                 if (i > 0 && (digits - i) % 3 == 0) x += COMMA * size
                 val seen = cell(ink, x, TOP + dy, size)
-                val scores = shapes.map { s -> var e = 0.0; for (k in s.indices) { val d = s[k] - seen[k]; e += d * d }; e / s.size }
+                val clear = BooleanArray(GW) { i > 0 || x + (it + 0.5) * DIGIT * size / GW - 0.5 !in EDGE }
+                val scores = shapes.map { s -> var e = 0.0; var cells = 0; for (k in s.indices) if (clear[k % GW]) { val d = s[k] - seen[k]; e += d * d; cells++ }; e / cells }
                 val digit = scores.indices.minBy(scores::get)
                 sum += scores[digit]; worst = maxOf(worst, scores[digit]); n = n * 10 + digit
                 x += DIGIT * size

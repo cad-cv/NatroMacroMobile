@@ -130,3 +130,5 @@
 - Every start of the daemon empties `out/` on the phone. Anything to keep (the hourly reports) needs its own folder next to it.
 - `backdrop-filter` on every pane made the page so slow on the emulator (no graphics chip) that Level 3 missed its taps. Blur only what something scrolls under.
 - Never start Level 3 twice at once: both runs use the same app and daemon, and the failures look like bugs in the page.
+- Clone 3's honey was "not read" for a whole hour (89 B): with 11 digits the first one is bigger and reaches the soft edge of Roblox's button (columns 284 and 285), which reads as empty. An 8 or 6 then scored 0.062 to 0.072, limit 0.06.
+  Those columns are left out of the first digit now (`Honey.EDGE`): 0.01, and tinted screens are still refused.
