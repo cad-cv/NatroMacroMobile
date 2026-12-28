@@ -97,3 +97,5 @@
 - The bag can look full at a third: a capacity boost (x8 on the X7's account) ends the moment the character is off the field, and the one look per lap sent it home after 6 minutes. `Macro.gather` takes the emptiest look of the lap.
 - ActualPineSkirt lines itself up on the wall in front and the tree on the left. A few tiles too far back it misses the tree and walks out over the snow. Pictures off the field show a red bag (capacity 42M instead of 340M), which counts them.
 - A new haste is reported 0.3 s late (`BuffTracker`); at 10 stacks that was 2.6 tiles. `ScriptHost.walk` corrects it within the same leg.
+- A haste icon in its last two seconds is see-through: over blue bubbles it is not dark, so haste seemed to end 1 s early and one leg went 10 tiles too far. The counter stays readable; `BuffReader.fading` uses it. The old dark rule is only for one stack (it saw x1 on night ground).
+- Frames from the dashboard are JPEG: the clear haste reader needs exact greys and finds nothing in them.

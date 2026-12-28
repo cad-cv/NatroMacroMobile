@@ -14,7 +14,7 @@ class BuffReaderTest {
             val px = IntArray(960 * 540)
             for (y in 0 until strip.height) for (x in 0 until strip.width) px[(y + 78) * 960 + x] = strip.getRGB(x, y)
             val expected = Buffs(haste = f.name.substringBefore('-').toInt())
-            val ending = "last" in f.name || "gone" in f.name
+            val ending = if (listOf("last", "gone", "fading", "after").any { it in f.name }) maxOf(expected.haste, 1).let { if ("after" in f.name) 10 else it } else 0
             BuffReader.read(Frame(960, 540, px, 0), ending).let { if (it != expected) wrong += "${f.name} read as ${it.haste}" }
             val rows = px.copyOfRange(BuffReader.ROWS.first * 960, (BuffReader.ROWS.last + 1) * 960)
             assertEquals(f.name, false, BuffReader.covered(Frame(960, 540, px, 0)))
@@ -45,12 +45,6 @@ class BuffReaderTest {
 
     /** An icon that is used up counts for a moment after a clear one; grey rock in the same place does not. */
     @Test fun followsHasteToItsEnd() {
-        fun frame(name: String): Frame {
-            val strip = ImageIO.read(javaClass.getResource("/buffs/$name.png"))
-            val px = IntArray(960 * 540)
-            for (y in 0 until strip.height) for (x in 0 until strip.width) px[(y + 78) * 960 + x] = strip.getRGB(x, y)
-            return Frame(960, 540, px, 0)
-        }
         val clock = FakeClock()
         val tracker = BuffTracker(clock)
         assertEquals(0, tracker.read(frame("6-last2")).haste)
@@ -60,5 +54,20 @@ class BuffReaderTest {
         assertEquals(0, tracker.read(frame("0-gone1")).haste)
         clock.sleep(1500)
         assertEquals(0, tracker.read(frame("6-last2")).haste)
+    }
+
+    @Test fun followsHasteToItsEndOverBubbles() {
+        val clock = FakeClock()
+        val tracker = BuffTracker(clock)
+        assertEquals(10, tracker.read(frame("10-made")).haste)
+        for (n in 1..4) { clock.sleep(400); assertEquals("10-fading$n", 10, tracker.read(frame("10-fading$n")).haste) }
+        for (n in 1..2) assertEquals("0-after$n", 0, tracker.read(frame("0-after$n")).haste)
+    }
+
+    private fun frame(name: String): Frame {
+        val strip = ImageIO.read(javaClass.getResource("/buffs/$name.png"))
+        val px = IntArray(960 * 540)
+        for (y in 0 until strip.height) for (x in 0 until strip.width) px[(y + 78) * 960 + x] = strip.getRGB(x, y)
+        return Frame(960, 540, px, 0)
     }
 }
