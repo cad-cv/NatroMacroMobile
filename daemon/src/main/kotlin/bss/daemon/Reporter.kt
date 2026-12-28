@@ -21,7 +21,7 @@ import kotlin.concurrent.thread
 class Reporter(private val instance: Instance) : AutoCloseable {
     private val settings get() = instance.macro.settings
     private val discord = Discord({ settings.own("WebhookLink") }, { settings["DiscordName", "Auto"].let { if (it == "Auto") "Clone ${instance.id}" else it } }) { say("[${instance.id}] $it") }
-    private val hourly = Hourly(seconds()) { it - Math.floorMod(it + offset(it), 3600L) }
+    private val hourly = Hourly(seconds())
     @Volatile private var open = true
     private var minute = -1L
     private var hasPopStar = false
@@ -37,12 +37,13 @@ class Reporter(private val instance: Instance) : AutoCloseable {
             try { Thread.sleep(PERIOD_MS - System.currentTimeMillis() % PERIOD_MS) } catch (_: InterruptedException) { break }
         }
         // The macro was switched off: what there is of this hour is kept too, unless it is next to nothing.
-        runCatching { hourly.finish(seconds(), next = false).let { if (Doing.entries.sumOf(it::time) >= LEAST_S) keep(it, png(it)) } }.onFailure { say("[${instance.id}] ERROR last report: $it") }
+        runCatching { keepPart(hourly.finish(seconds(), next = false)) }.onFailure { say("[${instance.id}] ERROR last report: $it") }
     }
 
     /** Every new step of the macro. */
     fun status(text: String) {
-        hourly.status(seconds(), text)
+        // A disconnect starts the hour at 0 again; what there was stays on the dashboard only.
+        hourly.status(seconds(), text)?.let { thread(isDaemon = true, priority = Thread.MIN_PRIORITY) { runCatching { keepPart(it) }.onFailure { e -> say("[${instance.id}] ERROR report not kept: $e") } } }
         val bad = PROBLEMS.any(text::startsWith)
         val wanted = when (settings["DiscordMessages", "Problems"]) { "All" -> true; "Problems" -> bad; else -> false }
         if (wanted) discord.message("[${clock(seconds())}] ${text.replaceFirstChar(Char::uppercase)}", if (bad) Discord.BAD else Discord.COLOR)
@@ -75,7 +76,7 @@ class Reporter(private val instance: Instance) : AutoCloseable {
 
     private fun greet() = hourly.current?.let { honey ->
         if (settings["DiscordMessages", "Problems"] != "None") discord.message("**Macro is on**\nCurrent honey: **${Hourly.short(honey.toDouble())}**" +
-            (if (settings["HourlyReport", "1"] == "1") "\nThe first hourly report comes at the next full hour." else ""), Discord.COLOR)
+            (if (settings["HourlyReport", "1"] == "1") "\nThe first hourly report comes after one full hour in the game." else ""), Discord.COLOR)
     }
 
     private fun send() {
@@ -84,6 +85,9 @@ class Reporter(private val instance: Instance) : AutoCloseable {
         runCatching { keep(report, png) }.onFailure { say("[${instance.id}] ERROR report not kept: $it") }
         if (settings["HourlyReport", "1"] == "1" && settings.own("WebhookLink") != null) discord.picture("[${clock(seconds()).take(5)}] Hourly Report", png)
     }
+    private fun keepPart(r: Report) { if (Doing.entries.sumOf(r::time) >= LEAST_S) keep(r, png(r)) }
+    /** When the hour in progress began, for the dashboard. */
+    val since get() = hourly.start
     private fun keep(report: Report, png: ByteArray) = Reports.of(instance.pkg).save(seconds(), report, png)
 
     /** The hour so far as a picture, for the dashboard. */
@@ -105,7 +109,6 @@ class Reporter(private val instance: Instance) : AutoCloseable {
         private const val LEAST_S = 600
         private val PROBLEMS = listOf("problem", "died in ", "joining the game", "the game did not open", "the private server did not open", "waiting 5 minutes", "could not ")
         fun seconds() = System.currentTimeMillis() / 1000
-        private fun offset(at: Long) = ZoneId.systemDefault().rules.getOffset(Instant.ofEpochSecond(at)).totalSeconds
         fun clock(at: Long, pattern: String = "HH:mm:ss"): String = Instant.ofEpochSecond(at).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern(pattern, java.util.Locale.US))
     }
 }

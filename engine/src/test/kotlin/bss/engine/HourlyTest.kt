@@ -53,7 +53,6 @@ class HourlyTest {
         h.status(t0 + 2400, "harvested the Tacky Planter")
         h.status(t0 + 2500, "used the Glue Dispenser")
         h.status(t0 + 2600, "used the Blue Field Booster")
-        h.status(t0 + 2700, "joining the game"); h.status(t0 + 2800, "the game did not open"); h.status(t0 + 2801, "joining the game")
         h.honey(t0, 1_000_000_000); h.honey(t0 + 1800, 1_600_000_000); h.honey(t0 + 1860, 60_000_000) // a lost digit
         h.honey(t0 + 3599, 4_600_000_000)
         h.sample(t0 + 60, 0.5, mapOf("focus" to 10.0), null); h.sample(t0 + 66, null, null, null); h.sample(t0 + 1806, 0.1, emptyMap(), null)
@@ -65,7 +64,7 @@ class HourlyTest {
         assertEquals("all of it is in the graph", 3.6e9, r.perSecond.sum() * 60, 1.0)
         assertEquals(listOf(1800, 600, 1200), Doing.entries.map(r::time))
         assertEquals("a covered icon keeps its number", 10.0, r.mean("focus"), 0.0)
-        assertEquals(mapOf("Total Boss Kills" to 0, "Total Vic Kills" to 0, "Total Bug Kills" to 0, "Total Planters" to 1, "Quests Done" to 0, "Disconnects" to 1), r.stats.associate { it.name to it.total })
+        assertEquals(mapOf("Total Boss Kills" to 0, "Total Vic Kills" to 0, "Total Bug Kills" to 0, "Total Planters" to 1, "Quests Done" to 0, "Disconnects" to 0), r.stats.associate { it.name to it.total })
 
         h.honey(t0 + 7000, 5_600_000_000)
         val next = h.finish(t0 + 7200)
@@ -75,12 +74,36 @@ class HourlyTest {
         assertEquals("still busy with the last thing of the hour before", 3600, next.time(Doing.OTHER))
     }
 
+    /** The user wants whole hours only: after a restart or a disconnect the hour begins at 0. */
+    @Test fun aDisconnectStartsTheHourAgain() {
+        val h = Hourly(t0 + 1000)
+        assertNull(h.status(t0 + 1000, "joining the game"))
+        h.status(t0 + 1050, "claiming a hive")
+        assertNull(h.status(t0 + 1100, "making honey"))
+        assertEquals("in the game since then", t0 + 1100, h.start)
+        for (m in 0..30) h.honey(t0 + 1100 + m * 60, 1_000_000_000L + m * 10_000_000)
+        val part = h.status(t0 + 2960, "joining the game")!!
+        assertEquals(1860, Doing.entries.sumOf(part::time)); assertEquals(3e8, part.earned!!, 1.0)
+        assertNull("a second try", h.status(t0 + 3100, "joining the game"))
+        assertFalse("no report while it is away", h.over(t0 + 9000))
+        h.sample(t0 + 3200, 1.0, mapOf("focus" to 9.0), null)
+        h.status(t0 + 3500, "traveling to Pine Tree")
+        for (m in 0..60) h.honey(minOf(t0 + 3500 + m * 60, t0 + 7099), 2_000_000_000L + m * 10_000_000)
+        assertFalse(h.over(t0 + 7099)); assertTrue(h.over(t0 + 7100))
+        val r = h.finish(t0 + 7103)
+        assertEquals(t0 + 3500, r.start); assertEquals(3600, Doing.entries.sumOf(r::time)); assertEquals(6e8, r.earned!!, 1.0); assertEquals(61, r.known)
+        assertEquals("nothing from before", 0.0, r.mean("focus"), 0.0); assertEquals(1, r.stats.last().lately)
+        assertEquals("the session goes on", 1.6e9, r.sessionHoney!!, 1.0); assertEquals(6100L, r.sessionTimes.values.sum())
+        assertEquals("the next hour joins without a gap", t0 + 7100, h.start)
+        assertTrue("away for nine minutes is a gap in the graph of 12 hours", r.half.takeLast(26).any { it == null } && r.half.last() != null)
+    }
+
     @Test fun aLookInTheMiddleChangesNothing() {
         val h = Hourly(t0 + 600); h.honey(t0 + 660, 5_000_000_000); h.honey(t0 + 1200, 6_000_000_000)
         val a = h.finish(t0 + 1200, next = false)
         val b = h.finish(t0 + 1200, next = false)
         assertEquals(a.earned!!, b.earned!!, 0.0); assertEquals(600, a.sessionSeconds); assertEquals(600, a.time(Doing.OTHER))
-        val late = Hourly(t0 + 3400); late.honey(t0 + 3410, 1_000_000_000); late.honey(t0 + 3590, 1_000_001_000); late.finish(t0 + 3600); late.honey(t0 + 7100, 2_000_000_000)
+        val late = Hourly(t0); late.honey(t0 + 10, 1_000_000_000); late.honey(t0 + 190, 1_000_001_000); late.finish(t0 + 200); late.honey(t0 + 7100, 2_000_000_000)
         assertNull("nothing to compare with after 200 seconds", late.finish(t0 + 7200).change)
         assertNull("no honey was ever read", Hourly(t0).finish(t0 + 3600).earned)
     }

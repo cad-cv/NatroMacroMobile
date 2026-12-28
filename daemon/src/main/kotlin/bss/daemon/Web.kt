@@ -132,7 +132,7 @@ class WebServer(private val daemon: Daemon, address: () -> InetAddress) : AutoCl
                 }
                 // The hourly reports: a list of numbers, and the picture of one ("now": the hour so far).
                 "GET/reports" -> peers.find(r.query["id"])?.let { p -> p.ask("GET", "/reports?id=${p.there}").let { send(it.code, "application/json", it.body) } } ?: daemon.instance(r.query["id"]).let {
-                    send(200, "application/json", org.json.JSONObject().put("on", it.macro.status != "").put("list", Reports.of(it.pkg).list()).toString().toByteArray())
+                    send(200, "application/json", org.json.JSONObject().put("on", it.macro.status != "").put("since", it.macro.reporter?.since ?: 0).put("list", Reports.of(it.pkg).list()).toString().toByteArray())
                 }
                 "GET/report" -> {
                     val at = r.query["at"].orEmpty()

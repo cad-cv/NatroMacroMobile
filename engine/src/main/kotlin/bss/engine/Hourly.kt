@@ -21,19 +21,25 @@ class Report(val start: Long, val honey: List<Double>?, val known: Int, val perS
     fun mean(buff: String): Double = buffs[buff].orEmpty().filter { (at, _) -> spans.any { it.doing == Doing.GATHER && at * 6 in it.from..it.to } }.values.let { if (it.isEmpty()) 0.0 else it.average() }
 }
 
-/** [started]: when the macro was switched on, Unix seconds. [hour]: the start of the clock hour that a time lies in. */
-class Hourly(private val started: Long, private val hour: (Long) -> Long = { it - it % 3600 }) {
-    private var start = hour(started)
+/** [started]: when the macro was switched on, Unix seconds. An hour is 60 minutes in the game without a break: after a disconnect it begins at 0 again (user). */
+class Hourly(private val started: Long) {
+    /** When the hour in progress began. */
+    var start = started
+        private set
+    /** Out of the game; the next hour begins with the first step after joining. */
+    private var waiting = false
+    private var waitingSince = started
     private val honey = TreeMap<Int, Long>()
     private val bag = TreeMap<Int, Double>()
     private val buffs = HashMap<String, TreeMap<Int, Double>>()
-    private val doing = TreeMap<Int, Doing>().apply { put((started - start).toInt(), Doing.OTHER) }
+    private val doing = TreeMap<Int, Doing>().apply { put(0, Doing.OTHER) }
     private var nectar = emptyMap<String, Double>()
     private var joining = true
     private var first: Long? = null
     private var last: Long? = null
     /** Honey every four minutes of the last twelve hours. */
-    private val half = arrayOfNulls<Double>(181)
+    private var half = arrayOfNulls<Double>(181)
+    private var halfAt = started // the time of its last value
     private val counts = LinkedHashMap<String, Int>().apply { STATS.forEach { put(it, 0) } }
     private var countsBefore: Map<String, Int> = counts.toMap()
     private val times = Doing.entries.associateWith { 0L }.toMutableMap()
@@ -42,46 +48,71 @@ class Hourly(private val started: Long, private val hour: (Long) -> Long = { it 
 
     /** The last honey that was read. */
     val current get() = last
-    /** True once [now] lies in the next clock hour. */
-    fun over(now: Long) = hour(now) > start
+    /** True once the hour is full. */
+    @Synchronized fun over(now: Long) = !waiting && now >= start + 3600
     private fun at(now: Long) = (now - start).coerceIn(0, 3600).toInt()
 
-    /** Every new status text of the macro. */
-    @Synchronized fun status(now: Long, text: String) {
+    /** Every new status text of the macro. Returns the part of an hour that a disconnect has just cut off. */
+    @Synchronized fun status(now: Long, text: String): Report? {
+        var cut: Report? = null
+        if (text == "joining the game" && !waiting) {
+            if (!joining) cut = finish(now, next = false).also { r -> times.replaceAll { d, t -> t + r.time(d) }; countsBefore = counts.toMap(); half = moved(now, r.honey) }
+            waiting = true; waitingSince = if (joining) started else now
+            clear()
+        } else if (waiting && Overview.step(text) >= 0) {
+            waiting = false
+            times.merge(Doing.OTHER, now - waitingSince, Long::plus)
+            half = moved(now, null)
+            start = now
+        }
         val d = when (Overview.step(text)) { 1 -> Doing.GATHER; 3 -> Doing.CONVERT; else -> Doing.OTHER }
         if (doing.lastEntry()?.value != d) doing[at(now)] = d
         if (text.startsWith("harvested the ")) counts.merge("Total Planters", 1, Int::plus)
         // The first join after the start is none, and neither is a second try.
         if (text == "joining the game" && !joining) counts.merge("Disconnects", 1, Int::plus)
         if (text == "joining the game") joining = true else if (Overview.step(text) >= 0) joining = false
+        return cut
+    }
+
+    private fun clear() { listOf(doing, bag, honey).forEach { it.clear() }; buffs.values.forEach { it.clear() }; doing[0] = Doing.OTHER }
+
+    /** The 12 hours as they look at [to], with [line] for the minutes since [start]. Moves [halfAt] too. */
+    private fun moved(to: Long, line: List<Double>?): Array<Double?> {
+        val n = ((to - halfAt) / 240).coerceAtLeast(0)
+        val from = halfAt - start
+        halfAt += n * 240
+        val skip = minOf(n, 181).toInt()
+        return Array(181) { i -> if (i + skip <= 180) half[i + skip] else (from + (n - (180 - i)) * 240).takeIf { it >= 0 }?.let { line?.getOrNull((it / 60).toInt()) } }
     }
 
     /** [bag] from 0 to 1. What could not be seen is null; then the last value goes on. */
     @Synchronized fun sample(now: Long, bag: Double?, buffs: Map<String, Double>?, nectar: Map<String, Double>?) {
+        if (nectar != null) this.nectar = nectar
+        if (waiting) return
         if (bag != null) this.bag[at(now)] = bag
         val i = at(now) / 6
         for (name in CHARTED) {
             val row = this.buffs.getOrPut(name) { TreeMap() }
             row[i] = if (buffs != null) buffs[name] ?: 0.0 else row.lastEntry()?.value ?: 0.0
         }
-        if (nectar != null) this.nectar = nectar
     }
 
     @Synchronized fun honey(now: Long, value: Long) {
-        honey[(at(now) + 30) / 60] = value
+        if (!waiting) honey[(at(now) + 30) / 60] = value
         last = value
         if (first == null) { first = value; half[180] = value.toDouble() }
     }
 
     /** Closes the hour that ends at [now] and starts the next one. */
     @Synchronized fun finish(now: Long, next: Boolean = true): Report {
-        val end = at(now)
+        val end = if (waiting) 0 else at(now)
         // Natro drops misread values this way too.
         val good = honey.filterValues { it >= (honey.values.max() / 8) }
         val line = if (good.isEmpty()) null else fill(good, 60)
         val gradient = line?.let { l -> List(60) { (l[it + 1] - l[it]) / 60 } }.orEmpty()
-        val half = this.half.copyOf()
-        if (line != null) { for (i in 0..165) half[i] = this.half[i + 15]; for (i in 1..15) half[165 + i] = line[4 * i] } else { for (i in 0..165) half[i] = this.half[i + 15]; for (i in 166..180) half[i] = null }
+        val before = halfAt
+        val half = moved(start + 3600, line)
+        if (!next) halfAt = before
         val spans = doing.entries.toList().let { all -> all.mapIndexed { i, (from, d) -> Span(from, all.getOrNull(i + 1)?.key ?: end, d) }.filter { it.to > it.from } }
         val totals = times.mapValues { (d, t) -> t + spans.filter { it.doing == d }.sumOf { it.to - it.from } }
         val seconds = (now - started).coerceAtLeast(1)
@@ -92,11 +123,11 @@ class Hourly(private val started: Long, private val hour: (Long) -> Long = { it 
         val report = Report(start, line, good.size, gradient, half.toList(), TreeMap(bag), buffs.mapValues { TreeMap(it.value) }, spans, nectar,
             counts.map { (n, c) -> Stat(n, c, c - countsBefore.getValue(n)) }, seconds, sum, totals, average, change, earned >= earnedBefore)
         if (next) {
-            half.copyInto(this.half)
+            this.half = half
             times.putAll(totals); averageBefore = average.takeIf { seconds >= 900 }; earnedBefore = earned; countsBefore = counts.toMap()
             val state = doing.lastEntry().value; val full = bag.lastEntry()?.value
-            listOf(doing, bag, honey).forEach { it.clear() }; buffs.values.forEach { it.clear() }
-            start = hour(now)
+            clear()
+            start = if (now < start + 3660) start + 3600 else now
             doing[0] = state; full?.let { bag[0] = it }; last?.let { honey[0] = it }
         }
         return report

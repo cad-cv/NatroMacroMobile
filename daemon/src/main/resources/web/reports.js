@@ -14,8 +14,8 @@ async function openReports() {
   try { kept = await (await api(`/reports?id=${id}`)).json(); }
   catch (e) { if (mine === asked) $('hours').replaceChildren(el('p', { className: 'dim', textContent: e.message === 'not found' ? `Clone ${id}'s phone has an older version without this page.` : e.message })); return; }
   if (mine !== asked) return;
-  hours = [...kept.list, ...kept.on ? [{ at: NOW, start: Math.floor(Date.now() / 3600000) * 3600 }] : []];
-  if (!hours.length) return $('hours').replaceChildren(el('p', { className: 'dim', textContent: 'No reports yet. One is kept at every full hour while the macro is on.' }));
+  hours = [...kept.list, ...kept.on ? [{ at: NOW, start: kept.since || Math.floor(Date.now() / 1000) }] : []];
+  if (!hours.length) return $('hours').replaceChildren(el('p', { className: 'dim', textContent: 'No reports yet. One is kept after every 60 minutes in the game.' }));
   choose((hours.findLast(h => h.at !== NOW) ?? hours[0]).at);
   $('hours').querySelector('.bars').scrollLeft = 1e6; // the newest are on the right
 }
@@ -45,7 +45,7 @@ async function choose(at) {
   const step = (b, by) => { b.disabled = !hours[n + by]; b.onclick = () => choose(hours[n + by].at); };
   step($('earlier'), -1); step($('later'), 1);
   $('sheet').hidden = false;
-  $('when').textContent = at === NOW ? 'This hour so far' : `${dayOf(h.start, 'long')}, ${hourOf(h.start)} to ${hourOf(h.start + 3600)}`;
+  $('when').textContent = at === NOW ? 'This hour so far' : `${dayOf(h.start, 'long')}, ${hourOf(h.start)} to ${hourOf(Math.min(h.start + 3600, h.at))}`;
   const all = h.gather + h.convert + h.other, share = s => `${Math.round(s / all * 100)}%`;
   $('facts').textContent = at === NOW ? 'Drawn when you open it.' : [h.text ? `${h.text} honey` : 'Honey not read', all ? `gathering ${share(h.gather)}, making honey ${share(h.convert)}` : '', all < 3300 ? `macro on for ${span(all)}` : '', h.disconnects ? `${h.disconnects} disconnects` : ''].filter(Boolean).join(' · ');
   $('state').textContent = ''; img.classList.add('old');

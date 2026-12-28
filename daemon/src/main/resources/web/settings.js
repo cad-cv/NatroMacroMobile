@@ -59,7 +59,7 @@ function drawSettings() {
   if (tab === 'Tad sync') out.splice(1, 0, el('p', { className: 'dim', textContent: 'One account leads. After it uses its field booster (Boost tab), it farms the boosted field for the 15 minutes the boost lasts, and every account that follows goes there too. Then all go back to their own fields.' }));
   if (tab === 'Discord') {
     const test = el('button', { textContent: 'Send a report now', disabled: !get('WebhookLink')?.saved, onclick: async () => { test.disabled = true; if (await cmd(`report ${listOf} send`)) test.textContent = 'Sent'; test.disabled = false; } });
-    out.push(el('p', { className: 'dim', textContent: 'In Discord: channel settings, Integrations, Webhooks, New webhook, Copy link. The report comes at every full hour while the macro is on. "Problems" sends only what goes wrong; "All" sends every step. Every report is also kept for 7 days on the Reports page.' }), test);
+    out.push(el('p', { className: 'dim', textContent: 'In Discord: channel settings, Integrations, Webhooks, New webhook, Copy link. The report comes after every 60 minutes in the game; a restart or a disconnect starts the hour again. "Problems" sends only what goes wrong; "All" sends every step. Every report is also kept for 7 days on the Reports page.' }), test);
   }
   const off = all.filter(o => !o.works && tabOf(o.group) === tab).map(o => o.label);
   const later = [...new Set(off), ...tab === 'General' ? list.later : []];
