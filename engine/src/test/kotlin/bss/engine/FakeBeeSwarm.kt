@@ -57,6 +57,12 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
         }
     }
 
+    var boost: Boost? = null
+    override fun boost() = boost?.takeIf { it.until > now() }
+    override fun boosted(boost: Boost) { this.boost = boost }
+    var boostMessage = "" // a real picture of the message after a booster
+    private val message by lazy { javax.imageio.ImageIO.read(javaClass.getResource("/messages/$boostMessage.png")) }
+
     override fun setting(name: String) = settings[name]
     override fun save(name: String, value: String) { settings[name] = value }
     override fun now() = 1_800_000_000 + clock.now / 1_000_000_000
@@ -156,6 +162,7 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
         for (x in 475..532) for (y in 33..60) px[y * 960 + x] = 0xFFF0F0F0.toInt()
         for (x in 533..717) for (y in 33..57) px[y * 960 + x] = if (x - 533 < (if (place == Place.FIELD && dips && clock.now / 1_000_000_000 % 5 < 3) 1.0 else bag) * 185) 0xFF41FF86.toInt() else 0xFF6E6E6E.toInt()
         if (clock.now - slotAt < 1_000_000_000) for (x in 285..300) for (y in 476..488) px[y * 960 + x] = -1
+        if (boostMessage != "" && place == Place.MACHINE && usedAt >= 0 && machine.startsWith("gtb")) for (y in 0 until 160) for (x in 0 until 320) px[(380 + y) * 960 + 640 + x] = message.getRGB(x, y)
         val sign = when {
             place == Place.CANNON -> Sign.RED_CANNON
             place != Place.HIVE || !claimed && visitedSlot in takenHives -> null

@@ -155,6 +155,7 @@ class Daemon(private val opts: Options) {
             }
             "choices" -> return inst().macro.settings.choices().toString()
             "take" -> inst().macro.settings.take(Peers.decode(arg(2, "choices")))
+            "sync" -> Sync.command(arg(1, "field"), arg(2, "seconds left").toLongOrNull() ?: error("seconds left must be a number"))
             "unset" -> inst().macro.settings.choose(arg(2, "setting"), "")
             "strips" -> return inst().macro.saveStrips(java.io.File(shots.parentFile, "strips-${a[1]}.raw"))
             "respawn" -> return inst().macro.respawn()

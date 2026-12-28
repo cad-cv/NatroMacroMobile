@@ -7,6 +7,7 @@ import bss.engine.Jobs
 import bss.engine.Nectar
 import bss.engine.NectarPlan
 import bss.engine.Overview
+import bss.engine.TadSync
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -60,6 +61,7 @@ private fun Instance.snapshot(): JSONObject {
         .put("nectar", JSONArray(gauges.nectar?.let { levels -> names.map { JSONObject().put("name", it).put("level", levels[it] ?: 0.0).put("least", least[it] ?: JSONObject.NULL) } } ?: emptyList<Any>()))
         .put("planters", JSONArray(Overview.planters(now, own).map { JSONObject().put("name", it.planter).put("field", it.field).put("left", it.left).put("grown", it.grown) }))
         .put("trips", JSONArray(Jobs.upcoming(now, own).map { (job, left) -> JSONObject().put("name", job.title).put("left", left) }))
+        .put("sync", Sync.now()?.takeIf { TadSync.role(own) != "Off" }?.let { JSONObject().put("field", it.field).put("left", Sync.left(it)) } ?: JSONObject.NULL)
         .put("keys", JSONArray(keyboard.heldKeys())).put("restarts", restarts)
         .put("running", h?.pid != null).put("ramMb", h?.ramMb ?: -1).put("swapMb", h?.swapMb ?: -1).put("warnings", h?.warnings ?: "")
 }

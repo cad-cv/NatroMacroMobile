@@ -17,6 +17,7 @@ const val USAGE = """commands:
   drag <id> <x1> <y1> <x2> <y2> [ms] [touch] | wheel <id> <x> <y> <notches>
   play <id> <Natro pattern or path> | code <id> <AHK code> | macro <id> on|off | respawn <id> | claim <id> | halt <id>
   set <id> [<name> [<value>]] | unset <id> <name> | copy <from id> <to id>   settings
+  sync <Field> <seconds>   tad sync: tell every account that this field is boosted
   join <id> <link> | restart <id> | shot <id>"""
 
 class Options(args: List<String>) {

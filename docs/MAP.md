@@ -30,6 +30,9 @@
 | `Hud.kt` | `Hud.visible` (is the game on screen), `Hud.bag` (fill of the pollen bar), menus, `question` (Yes/No box), `refused` (red message) |
 | `Options.kt` | `Options`: every setting with Natro's name, range and default; the dashboard draws itself from it |
 | `Jobs.kt` | `Jobs.due`: which dispenser or booster trip is next; `Macro.visit` makes it; `upcoming`: the list for the dashboard |
+| `TadSync.kt` | tad sync: `Boost`, `TadSync.field` (settings for a boosted field); `Macro.called`, `hop`, `announce` act on it |
+| `Messages.kt` | `Messages.boosted`: which field the game says was boosted; shapes in `resources/message_letters.txt` (`scripts/message_letters.py`) |
+| `Letters.kt` | `Letters.score`: compares text on screen with a name by letter shapes; for `Titles` and `Messages` |
 | `Camera.kt` | `Camera.setClassic` after joining, `Camera.read`: the camera row of Roblox's menu; words in `resources/camera.txt` (`scripts/camera_words.py`) |
 | `Absence.kt` | `Absence.seen`, `restarted`: moves planter times and restarts the Wealth Clock's hour after time out of the game |
 | `Overview.kt` | `Overview`: step of the round from the status text, planters in the ground, when the bag is full enough (all for the dashboard) |
@@ -58,6 +61,7 @@ Tests use strips of real screenshots in `engine/src/test/resources/` (cut so tha
 | `MacroRunner.kt` | runs scripts and the macro per instance, `Settings` (`/data/local/tmp/bss/config/<package>.ini`, Natro's names), `NatroFiles` |
 | `Web.kt` | dashboard server: `WebServer`, `FILES` (what it serves), `readRequest`, `tailscaleAddress` |
 | `Peers.kt` | `Peers`, `Peer`: accounts on other phones, shown and controlled on this dashboard; tested by `test_peer` in `level2.py` |
+| `Sync.kt` | tad sync: the current boost for all clones; `Peers.tell` passes it on (command `sync <Field> <seconds>`) |
 | `Snapshot.kt` | `/status`: `Daemon.snapshot`, `Gauges` (bag and nectar from a few screen rows, at most once a second) |
 | `Mouse.kt` | `move`, `click`, `drag`, `wheel`; touch variants |
 | `daemon/.../Touch.kt` | `Touch` (several fingers), `Stick` (W A S D on the game's on-screen stick; `Input.stick`, setting `TouchWalk`) |

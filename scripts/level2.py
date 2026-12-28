@@ -335,6 +335,13 @@ def test_peer():
           and (names(1)["FieldName1"], names(1)["FieldUntilMins1"], names(3)["MoveSpeedNum"]) == ("Pine Tree", "9", speed), str(ok))
     http("/cmd", "set 1 FieldUntilMins1 8", key)
     check("other phone: settings copied back", http("/cmd", "copy 3 2", key)[0] == 200 and names(2)["FieldUntilMins1"] == "8")
+    http("/cmd", "set 1 TadSync Follow", key)
+    said = http("/cmd", "sync BlueFlower 600", key)[0]; time.sleep(1.5)
+    boost = [i.get("sync") for i in status()]; log = sh(f"grep 'tad sync' {DIR}/daemon.log")
+    check("tad sync: a boosted field reaches the other phone once, shows only on accounts that take part, and a phone that is off is tried again",
+          said == 200 and boost[0] and boost[0]["field"] == "Blue Flower" and 590 <= boost[0]["left"] <= 600 and boost[1] is None
+          and log.count("Blue Flower for") == 1 and "clone 3's phone knows" in log and "clone 4 does not answer" in log, str(boost) + log[-200:])
+    http("/cmd", "unset 1 TadSync", key)
     for b in ("unset 1 FieldName1", "unset 2 FieldName1", "unset 2 MoveSpeedNum"): http("/cmd", b, key)
     http("/cmd", "hold 3 D", key); http("/cmd", "hold 2 A", key)
     code, _, why = http("/cmd", "release", key)

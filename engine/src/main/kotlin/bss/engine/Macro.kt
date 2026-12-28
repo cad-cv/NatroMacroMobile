@@ -14,10 +14,16 @@ interface Session {
     /** Unix time in seconds. */
     fun now(): Long
     fun status(text: String)
+    /** Tad sync: the field that is boosted now, and the news that we have boosted one. */
+    fun boost(): Boost? = null
+    fun boosted(boost: Boost) = Unit
 }
 
 /** Ends a pattern because a planter's sign came by. */
 private class Passing : Exception()
+
+/** Ends a pattern because another field is boosted (TadSync). */
+private class Called(val field: String) : Exception()
 
 class Macro(private val clock: Clock, private val input: Input, private val eyes: Eyes, private val session: Session, private val host: ScriptHost,
             private val vars: () -> Map<String, Any>) {
@@ -44,9 +50,10 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
             try {
                 if (failures >= 3 || (touchWalk() && !joined) || !stillInGame()) { rejoin(); failures = 0 }
                 if (hive == 0) claim() else if (failures > 0) recover()
-                while (true) if (!gardener.work()) visit(Jobs.due(session.now(), lastBooster, session::setting) ?: break)
-                cycle(field())
-                fieldIndex++
+                while (called() == null) if (!gardener.work()) visit(Jobs.due(session.now(), lastBooster, session::setting) ?: break)
+                called().let { boost ->
+                    if (boost != null) cycle(TadSync.field(boost.field, session::setting), boost.until) else { cycle(field()); fieldIndex++ }
+                }
                 failures = 0
             } catch (e: Exception) {
                 if (e is InterruptedException) throw e
@@ -58,7 +65,11 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         }
     }
 
-    private fun cycle(field: Field) {
+    /** Tad sync: the boost to farm, if this account takes part and enough of it is left. */
+    private fun called(): Boost? = if (TadSync.role(session::setting) == "Off") null else session.boost()?.takeIf { it.until - session.now() >= TadSync.WORTH }
+
+    /** [until]: farm a boosted field to the end of its boost instead of the field's own time. */
+    private fun cycle(field: Field, until: Long? = null) {
         session.status("traveling to ${field.name}")
         run(session.script("paths", "gtf-${field.file}"))
         session.status("gathering in ${field.name}")
@@ -68,7 +79,12 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         run(field.turn)
         turnBack = field.turnBack
         if (field.shiftLock) press("SHIFT")
-        val reason = try { gather(field) } finally { if (field.shiftLock) press("SHIFT") } // it is a toggle
+        val reason = try { gather(field, until) } catch (e: Called) {
+            turnBack = "" // a respawn turns the camera back
+            session.status("${e.field} is boosted; going there")
+            null
+        } finally { if (field.shiftLock) press("SHIFT") } // it is a toggle
+        if (reason == null) return hop()
         run(turnBack)
         turnBack = ""
         session.status("$reason; going home")
@@ -76,6 +92,24 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
             travel.findHive(host)
             convert()
         } else recover()
+    }
+
+    /** Back to the hive on the way to a boosted field. Most of the boost would be gone after making honey, so a bag with room is kept. */
+    private fun hop() {
+        session.status("respawning")
+        if (!travel.backToHive(host)) throw Lost("not at hive $hive after respawning")
+        val f = eyes.clearFrame(clock)?.takeIf(Hud::visible) ?: throw Lost("the game is not on screen")
+        if (Hud.bag(f) >= ROOM) convert()
+    }
+
+    /** Right after using a booster: the message says which field it was. */
+    private fun announce() {
+        val at = session.now()
+        var field: String? = null
+        Hud.waitFor(eyes, clock, 6000) { f -> field = Messages.boosted(f); field != null }
+        val f = field ?: return session.status("could not read which field was boosted")
+        session.status("$f is boosted; everyone farms there")
+        session.boosted(Boost(f, at + TadSync.SECONDS))
     }
 
     /** Natro's way to the hives. Some of them press E blindly at the blue cannon; a few steps beside it is the Royal Jelly shop. */
@@ -156,6 +190,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
             if (there) {
                 val sure = use()
                 session.status(if (sure) "used the ${job.title}" else "pressed E at the ${job.title}, but it shows no waiting time")
+                if (job in Jobs.BOOST.values && TadSync.role(session::setting) == "Lead") announce()
                 run(job.after)
             } else session.status(if (early) "the ${job.title} is not ready yet" else "no sign of the ${job.title}")
             val wait = if (there) job.seconds else if (early) job.seconds / 3 else job.retry
@@ -189,9 +224,10 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         return false
     }
 
-    private fun gather(field: Field): String {
+    private fun gather(field: Field, until: Long?): String {
         val pattern = session.script("patterns", field.pattern)
-        val end = clock.ms() + (field.minutes * 60_000).toLong()
+        val end = clock.ms() + if (until != null) (until - session.now()) * 1000 else (field.minutes * 60_000).toLong()
+        fun leave() = called()?.takeIf { it.field != field.name }?.let { throw Called(it.field) }
         var seen = -1.0
         val recenter = field.recenter()
         var centred = clock.ms()
@@ -201,15 +237,19 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         tool(true, byTouch)
         try {
             while (clock.ms() < end) {
+                leave()
                 var low = 1.0 // the emptiest the bag looked during this lap
                 try {
                     val planter = gardener.looksFor(field.name)
                     var looked = clock.ms()
                     host.watch = {
                         if (planter && eyes.frame()?.let(Signs::prompt) == true) throw Passing()
-                        if (clock.ms() - looked >= 1000) { looked = clock.ms(); eyes.frame()?.takeIf(Hud::visible)?.let { low = minOf(low, Hud.bag(it)) } }
+                        if (clock.ms() - looked >= 1000) { leave(); looked = clock.ms(); eyes.frame()?.takeIf(Hud::visible)?.let { low = minOf(low, Hud.bag(it)) } }
                     }
                     run(pattern, field.patternVars())
+                } catch (e: Called) {
+                    host.letGo()
+                    throw e
                 } catch (_: Passing) {
                     host.watch = null
                     host.letGo()
@@ -230,7 +270,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
                 if (clock.ms() - lastChange > NO_CHANGE_MS) throw Lost("no pollen for ${NO_CHANGE_MS / 60_000} minutes")
             }
         } finally { tool(false, byTouch) }
-        return "gathered ${field.minutes.toInt()} minutes"
+        return if (until != null) "the boost is over" else "gathered ${field.minutes.toInt()} minutes"
     }
 
     private fun tool(on: Boolean, byTouch: Boolean) {
@@ -243,13 +283,14 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
     private fun convert() {
         if (!travel.atHive()) throw Lost("not at the hive")
         session.status("making honey")
-        val balloon = balloonIsDue()
-        gathered = false
+        val balloon = called() == null && balloonIsDue() // a balloon can take ten minutes; a boost does not wait
+        if (called() == null) gathered = false
         if (!emptied(5 * 60_000) { bag, signs -> bag == 0.0 && (!balloon || Sign.MAKE_HONEY !in signs) }) throw Lost("the bag did not empty in 5 minutes")
         if (!balloon) return
         if (travel.sees(Sign.STOP_MAKING)) session.status("making honey from the balloon")
         // The game goes on converting the balloon in the hive. A big one can take longer than this; the rest waits for the next round.
-        emptied(10 * 60_000) { _, signs -> Sign.STOP_MAKING !in signs && Sign.MAKE_HONEY !in signs }
+        emptied(10 * 60_000) { _, signs -> called() != null || Sign.STOP_MAKING !in signs && Sign.MAKE_HONEY !in signs }
+        if (called() != null) { gathered = true; return } // the rest comes after the boost
         session.save("LastConvertBalloon", "${session.now()}")
     }
 
@@ -341,6 +382,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
     }
 
     private companion object {
+        const val ROOM = 0.5 // of the bag
         const val TAP_MS = 60L // the game acts when the finger lifts
         const val TOOL_X = 700
         const val TOOL_Y = 400

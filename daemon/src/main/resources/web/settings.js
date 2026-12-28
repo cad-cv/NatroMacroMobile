@@ -1,7 +1,7 @@
 // Settings of one clone. The phone sends the list (Options.kt), so names, limits and defaults live in one place; this file only
 // arranges it: groups into tabs, and special forms for planters, nectar priorities and fields. Entry point: openSettings.
 'use strict';
-const TABS = { Planters: () => true, Fields: g => /^Field \d$/.test(g), Collect: g => g === 'Collect', Boost: g => g === 'Boost', General: g => g === 'General' };
+const TABS = { Planters: () => true, Fields: g => /^Field \d$/.test(g), Collect: g => g === 'Collect', Boost: g => g === 'Boost', 'Tad sync': g => g === 'Tad sync' || g === 'Pattern in a boosted field', General: g => g === 'General' };
 const tabOf = group => Object.keys(TABS).findLast(t => TABS[t](group)); // Planters takes whatever is left
 const MODES = ['Leave planters alone', 'You pick planter and field for each slot', 'Plants for the nectar you need most'];
 let tab = 'Planters', list = null, listOf = 0;
@@ -37,7 +37,7 @@ function drawSettings() {
   const all = list.options, get = name => all.find(o => o.name === name), text = o => o.shown[o.choices.indexOf(o.value)] ?? o.value;
   const collected = all.filter(o => o.group === 'Collect' && o.value === '1').length;
   const sums = { Planters: text(get('PlanterMode')) + (get('nPreset') ? `, ${get('nPreset').value}` : ''), Fields: [1, 2, 3].map(n => get(`FieldName${n}`)?.value).filter(v => v && v !== 'None').join(', '),
-    Collect: collected ? `${collected} on` : 'All off', Boost: [1, 2, 3].map(n => get(`FieldBooster${n}`).value).filter(v => v !== 'None').join(', ') || 'None', General: `Speed ${get('MoveSpeedNum').value}` };
+    Collect: collected ? `${collected} on` : 'All off', Boost: [1, 2, 3].map(n => get(`FieldBooster${n}`).value).filter(v => v !== 'None').join(', ') || 'None', 'Tad sync': { Lead: 'Leads', Follow: 'Follows' }[get('TadSync')?.value] ?? 'Off', General: `Speed ${get('MoveSpeedNum').value}` };
   $('tabs').replaceChildren(...Object.keys(TABS).map(t => el('button', { 'aria-pressed': t === tab, onclick: () => { tab = t; drawSettings(); } }, t, el('span', { textContent: sums[t] }))));
 
   const groups = new Map();
@@ -56,6 +56,7 @@ function drawSettings() {
       else if (plain.length) out.push(section(group, rows()));
     }
   }
+  if (tab === 'Tad sync') out.push(el('p', { className: 'dim', textContent: 'One account leads. After it uses its field booster (Boost tab), it farms the boosted field for the 15 minutes the boost lasts, and every account that follows goes there too. Then all go back to their own fields.' }));
   const off = all.filter(o => !o.works && tabOf(o.group) === tab).map(o => o.label);
   const later = [...new Set(off), ...tab === 'General' ? list.later : []];
   out.push(...after, el('p', { className: 'dim', textContent: 'Changes save right away. A running macro uses them from the next field on.' + (later.length ? ` Not working yet: ${later.join(', ')}.` : '') }));

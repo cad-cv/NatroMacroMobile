@@ -1,0 +1,36 @@
+// Tad sync between accounts: the current boost, for every clone on this phone; Peers.kt passes it on to other phones.
+// Entry points: Sync.now, Sync.set, Sync.tell.
+package bss.daemon
+
+import bss.engine.Boost
+import bss.engine.Field
+import bss.engine.TadSync
+
+object Sync {
+    @Volatile var boost: Boost? = null
+        private set
+    /** Told about every new boost; set by the dashboard's server, which knows the other phones. */
+    @Volatile var tell: (Boost) -> Unit = {}
+
+    fun now(): Boost? = boost?.takeIf { it.until > seconds() }
+
+    /** False if it is the boost we know: two phones that tell each other must not go on forever. */
+    fun set(new: Boost): Boolean {
+        synchronized(this) {
+            val old = now()
+            if (old != null && old.field == new.field && kotlin.math.abs(old.until - new.until) <= SAME) return false
+            boost = new
+        }
+        say("tad sync: ${new.field} for ${left(new)} s")
+        tell(new)
+        return true
+    }
+
+    /** Between phones the time left travels, because their clocks can differ. */
+    fun line(b: Boost) = "sync ${b.field.replace(" ", "")} ${left(b)}"
+    fun command(field: String, left: Long) { set(Boost(Field.named(field).name, seconds() + left.coerceIn(0, TadSync.SECONDS))) }
+
+    fun left(b: Boost) = (b.until - seconds()).coerceAtLeast(0)
+    private fun seconds() = System.currentTimeMillis() / 1000
+    private const val SAME = 30
+}

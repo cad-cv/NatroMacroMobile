@@ -55,3 +55,8 @@
 - 2026-12-27 Kettle is written out by hand: the original uses arrow functions, try/catch and rewrites its own file, which our AHK subset does not need otherwise.
 - 2026-12-27 An account on another phone has its own daemon there; one dashboard passes requests on, so the browser needs one key and a phone that is off affects only its own card.
 - 2026-12-27 `TouchWalk` walks fields with the on-screen stick, only after a join by the macro itself that found the touch camera on Classic, and not with shift lock (needs the keyboard). Keys stay the default: exact, and fine when nobody uses the phone.
+
+- **Tad sync** (2026-12-28): no server in the middle. The leader's phone holds the boost (`Sync`) and posts it to the phones in its `peers` file until they answer. Seconds left travel, not a time of day, because clocks differ.
+  So the leader must run on a phone that has the others in its peers file (the F4). Both ways round is safe: a boost that is known already is not passed on.
+- The boosted field is read from the game's message (`Activated "Bamboo Field Boost"`), not from the buff icon: letters cover all 17 fields, icons would need a picture of each.
+- A follower that is called away respawns and keeps its pollen if the bag is under half full; dispensers, planters and the hive balloon wait until the boost is over.

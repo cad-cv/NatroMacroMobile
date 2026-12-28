@@ -158,7 +158,8 @@ class PlantersTest {
 
     /** Stopping and starting at any moment must neither lose a planter nor harvest one early. */
     @Test fun stopAndStartAtAnyMoment() {
-        for (second in 20..110 step 3) {
+        // 31 separate games, side by side
+        (20..110 step 3).toList().parallelStream().forEach { second ->
             val game = FakeBeeSwarm(FakeClock(20_000_000)).apply { settings += this@PlantersTest.game.settings }
             game.garden.own("Plastic Planter")
             game.settings += mapOf("MSlot1Cycle1Planter" to "Plastic", "MSlot1Cycle1Field" to "Rose")

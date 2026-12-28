@@ -49,6 +49,7 @@ object Options {
         Jobs.COLLECT.map { (check, job) -> Option(check, job.title, "Collect", "0", listOf("0", "1")) } +
         (1..3).map { Option("FieldBooster$it", "Field booster $it", "Boost", "None", listOf("None") + Jobs.BOOST.keys) } +
         Option("FieldBoosterMins", "Minutes between boosters", "Boost", "15", (0..12).map { "${it * 5}" }) +
+        Option("TadSync", "This account", "Tad sync", "Off", TadSync.ROLES, shown = listOf("Off", "Leads: uses the booster, picks the field", "Follows to the boosted field")) +
         Option("PlanterMode", "Planters", "Planters", "0", listOf("0", "1", "2"), shown = listOf("Off", "Manual", "Automatic (nectar)")) +
         Option("MGatherPlanterLoot", "Pick up the loot", "Planters", "1", listOf("0", "1"))
 
@@ -81,9 +82,13 @@ object Options {
             Option("MSlot${n}Cycle${c}Field", "Field $c", "Planter slot $n", "None", listOf("None") + Field.all.keys),
             Option("MSlot${n}Cycle${c}AutoFull", "Harvest $c", "Planter slot $n", "Full", listOf("Full", "Timed"))) }
 
+    /** Which pattern to use in a boosted field; only listed for accounts that take part. */
+    private fun sync(own: (String) -> String?) = if (TadSync.role(own) == "Off") emptyList() else
+        Field.all.keys.map { Option(TadSync.key(it), it, "Pattern in a boosted field", TadSync.OWN, listOf(TadSync.OWN) + PATTERNS) }
+
     /** All options, with the defaults of the field that [own] has chosen for each slot. */
     fun all(own: (String) -> String?): List<Option> = general +
-        when (own("PlanterMode")) { "1" -> (1..Planters.SLOTS).flatMap { planterSlot(it, own) }; "2" -> automatic(own); else -> emptyList() } + (1..SLOTS).flatMap { n ->
+        when (own("PlanterMode")) { "1" -> (1..Planters.SLOTS).flatMap { planterSlot(it, own) }; "2" -> automatic(own); else -> emptyList() } + sync(own) + (1..SLOTS).flatMap { n ->
         val chosen = own("FieldName$n") ?: if (n == 1) "Sunflower" else "None"
         val field = if (chosen == "None") null else Field.named(chosen)
         listOf(Option("FieldName$n", "Field", "Field $n", if (n == 1) "Sunflower" else "None", (if (n == 1) emptyList() else listOf("None")) + Field.all.keys)) +
@@ -93,10 +98,10 @@ object Options {
     fun find(name: String, own: (String) -> String?) = requireNotNull(all(own).firstOrNull { it.name.equals(name, true) }) { "unknown setting '$name'" }
 
     /** These belong to the account, so they stay when settings are copied to another clone. */
-    private val PERSONAL = setOf("MoveSpeedNum", "HiveSlot", "HiveBees", "SprinklerType", "ServerLink")
+    private val PERSONAL = setOf("MoveSpeedNum", "HiveSlot", "HiveBees", "SprinklerType", "ServerLink", "TadSync")
 
     /** What copying one clone's settings changes in another: a value to store, or null to go back to the default. */
-    fun copy(from: (String) -> String?): Map<String, String?> = all(from).filter { it.works && !it.secret && it.name !in PERSONAL }.associate { it.name to from(it.name) }
+    fun copy(from: (String) -> String?): Map<String, String?> = all(from).filter { it.works && !it.secret && it.name !in PERSONAL && !it.name.startsWith("SyncPattern") }.associate { it.name to from(it.name) }
 
     /** Settings to forget when [name] changes: a new field or nectar preset brings its own defaults, as in Natro. */
     fun reset(name: String): List<String> = if (name == "nPreset") ofPreset else if (name.startsWith("FieldName")) FIELD.values.map { it + name.last() } else emptyList()

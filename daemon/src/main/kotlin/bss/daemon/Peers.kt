@@ -90,6 +90,20 @@ class Peers(val list: List<Peer>) : AutoCloseable {
         }
     }
 
+    /** Tad sync: tells every other phone, again and again until it answers, the boost ends or a newer one comes. */
+    fun tell(b: bss.engine.Boost) = list.forEach { p ->
+        thread(isDaemon = true, name = "sync-${p.id}") {
+            var failed = false
+            while (open && Sync.now() === b) {
+                val e = runCatching { p.command(Sync.line(b)) }.exceptionOrNull()
+                if (e == null) { say("tad sync: clone ${p.id}'s phone knows"); break }
+                if (!failed) say("tad sync: ${e.message}; trying again")
+                failed = true
+                Thread.sleep(5000)
+            }
+        }
+    }
+
     fun find(id: String?) = list.firstOrNull { it.id == id?.toIntOrNull() }
     fun addTo(status: JSONObject): JSONObject {
         wantedAt = System.nanoTime()

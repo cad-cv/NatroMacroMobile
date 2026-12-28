@@ -99,3 +99,5 @@
 - A new haste is reported 0.3 s late (`BuffTracker`); at 10 stacks that was 2.6 tiles. `ScriptHost.walk` corrects it within the same leg.
 - A haste icon in its last two seconds is see-through: over blue bubbles it is not dark, so haste seemed to end 1 s early and one leg went 10 tiles too far. The counter stays readable; `BuffReader.fading` uses it. The old dark rule is only for one stack (it saw x1 on night ground).
 - Frames from the dashboard are JPEG: the clear haste reader needs exact greys and finds nothing in them.
+- Message boxes at the bottom right are 17 rows high and see-through; the text sits one row higher or lower, and the hotbar covers their left end on accounts with full slots. Match the name anywhere in the box.
+- `PlantersTest.stopAndStartAtAnyMoment` plays 31 games; side by side they no longer hold up the whole run for a minute.

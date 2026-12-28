@@ -36,10 +36,11 @@ function addClone(id) {
 const frozen = i => i.frameAgeMs > 5000;
 function saying(i) {
   const bag = i.bag === null ? null : Math.round(i.bag * 100), since = i.macroAgeS >= 60 ? `For ${span(i.macroAgeS)}.` : '';
+  const sync = i.sync ? ` Tad sync: ${i.sync.field}, ${span(i.sync.left)} left.` : '';
   if (!i.macro) return i.walking ? ['Walking back and forth', 'The walking test runs until you stop it.'] : ['Stopped', i.planters.length ? 'Planters keep growing.' : ''];
-  if (i.step === 1 && bag !== null) return [upper(i.macro), `Bag ${bag} % full.` + (i.leaveAt ? ` Goes home at ${i.leaveAt} %.` : '')];
-  if (i.step === 3 && bag !== null) return [upper(i.macro), `Bag ${bag} % left.`];
-  return [upper(i.macro), since];
+  if (i.step === 1 && bag !== null) return [upper(i.macro), `Bag ${bag} % full.` + (i.leaveAt ? ` Goes home at ${i.leaveAt} %.` : '') + sync];
+  if (i.step === 3 && bag !== null) return [upper(i.macro), `Bag ${bag} % left.` + sync];
+  return [upper(i.macro), (since + sync).trim()];
 }
 
 function drawClone(c) {
