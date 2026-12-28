@@ -37,35 +37,50 @@ internal class ChartSide(private val c: Chart, private val r: Report, private va
         listOf("clock", "blessing", "bloat", "tideblessing", "mondo").forEachIndexed { i, name ->
             val left = x + 48 + i * (w - 96 - 220) / 4
             c.picture(name, left, y + 124, 220f)
-            val n = r.buffs[name]?.entries?.lastOrNull()?.value ?: 0
-            if (n == 0) c.rect(left, y + 123, 221f, 221f, 0xa0000000.toInt())
-            // The numbers on the others are too small or too long to read; a blessing of x39 must not look like x1.
-            c.label(if (n == 0) "x0" else if (name == "clock") "x$n" else "ON", left + 110, y + 254, 72f)
+            val n = r.buffs[name]?.entries?.lastOrNull()?.value ?: 0.0
+            // The part that is used up is dark, as on the icon in the game.
+            val gone = when { n == 0.0 -> 1.0; name == "bloat" -> 1 - (n - 1) / 5; name == "tideblessing" -> 1 - (n - 1) / 0.2; else -> 0.0 }.coerceIn(0.0, 1.0)
+            c.rect(left - 1, y + 123, 222f, (222 * gone).toFloat(), 0x70000000)
+            c.label(if (n > 0 && (name == "bloat" || name == "tideblessing")) "x%.2f".format(java.util.Locale.US, n) else "x${n.toInt()}", left + 214, y + 252, 72f)
         }
-        Nectar.FIELDS.keys.forEachIndexed { i, name -> nectar(name, x + 50 + i * (w - 100 - 200) / 4, y + 410) }
+        listOf("Comforting", "Motivating", "Satisfying", "Refreshing", "Invigorating").forEachIndexed { i, name -> nectar(name, x + 50 + i * (w - 100 - 200) / 4, y + 410) }
 
         y = part(3615, 495, "PLANTERS")
         if (planters.isEmpty()) c.text("None", mid, y + 220, 60f, Align.CENTER, Chart.DIM)
         planters.forEachIndexed { i, p ->
             val m = mid + (i - (planters.size - 1) / 2f) * 440
             c.picture(p.planter.replace(Regex("[ -]"), "").lowercase(), m - 110, y + 110, 220f)
-            c.text(p.field, m, y + 340, if (p.field.length > 11) 40f else 50f, Align.CENTER)
-            c.text(if (p.left == 0L) "Ready" else Hourly.duration(p.left), m, y + 406, 46f, Align.CENTER, Chart.DIM)
+            val size = if (p.field.length > 11) 44f else 52f
+            val left = m - (c.width(p.field, size) + 66) / 2
+            c.picture(Nectar.of(p.field)?.lowercase() ?: "unknown", c.text(p.field, left, y + 340, size) + 6, y + 342, 60f)
+            val time = if (p.left == 0L) "Ready" else Hourly.left(p.left)
+            val from = m - (c.width(time, 46f) + 60) / 2
+            c.picture("timer", from, y + 406, 56f)
+            c.text(time, from + 60, y + 406, 46f, color = Chart.DIM)
         }
 
         y = part(4220, 620, "STATS")
         r.stats.forEachIndexed { i, s ->
-            val line = y + 110 + i * 92
+            val line = y + 92 + i * 84
             fact(line, s.name, "${s.total}")
-            if (s.lately > 0) { arrow(mid + 220, line + 23, true, if (s.name in BAD) RED else GREEN); c.text("${s.lately}", mid + 312, line + 16, 40f, color = 0xafffffff.toInt()) } else c.rect(mid + 260, line + 36, 50f, 12f, 0xff666666.toInt(), 6f)
+            if (s.lately > 0) { arrow(mid + 220, line + 23, true, if (s.name == "Disconnects") RED else GREEN); c.text("${s.lately}", mid + 312, line + 16, 40f, color = 0xafffffff.toInt()) } else c.rect(mid + 260, line + 36, 50f, 12f, 0xff666666.toInt(), 6f)
         }
 
-        y = part(4940, 520, "INFO")
-        c.text("${Reporter.clock(r.start, "HH:mm")} - ${Reporter.clock(r.start + 3600, "HH:mm")} • ${Reporter.clock(r.start, "MMM d, yyyy")}", mid, y + 120, 56f, Align.CENTER, 0xffffda3d.toInt())
-        val minutes = ((Doing.entries.sumOf { r.time(it) } + 59) / 60).coerceAtLeast(1) // the macro may have started in the middle of the hour
-        c.text("Honey read in ${minOf(r.known, minutes)} of $minutes minutes", mid, y + 210, 56f, Align.CENTER, if (r.known * 2 > minutes) 0xff4fdf26.toInt() else RED)
-        c.text("After StatMonitor by SP", mid, y + 300, 56f, Align.CENTER, 0xffff5f1f.toInt())
-        c.text("Natro Macro, discord.gg/natromacro", mid, y + 390, 48f, Align.CENTER, 0xffb47bd1.toInt())
+        y = part(4940, 520, "")
+        fun line(top: Int, vararg parts: Pair<String, Int>) { var at = mid - parts.sumOf { c.width(it.first, 56f).toDouble() }.toFloat() / 2; for ((t, color) in parts) at = c.text(t, at, y + top, 56f, color = color) }
+        val grey = 0xafffffff.toInt()
+        line(60, "StatMonitor v2.3 by " to grey, "SP" to 0xffff5f1f.toInt())
+        line(140, "${Reporter.clock(r.start, "HH:mm")} - ${Reporter.clock(r.start + 3600, "HH:mm")} " to YELLOW, "•" to grey, " ${Reporter.clock(r.start, "MMMM d, yyyy")}" to YELLOW)
+        // How many of the minutes the honey could be read; the macro may have started in the middle of the hour.
+        val minutes = ((Doing.entries.sumOf { r.time(it) } + 59) / 60).coerceAtLeast(1)
+        line(220, "OCR: " to grey, "Enabled (${minOf(r.known, minutes)}/$minutes min)" to if (r.known * 2 > minutes) 0xff4fdf26.toInt() else 0xffcc0000.toInt())
+        line(300, "Android ${android.os.Build.VERSION.RELEASE}" to 0xff04b4e4.toInt())
+        val link = "discord.gg/natromacro"; val name = "Natro Mobile"
+        val from = mid - (c.width(link, 56f) + 100 + c.width(name, 56f)) / 2
+        val to = c.text(link, from, y + 380, 56f, color = 0xff3366cc.toInt())
+        c.rect(from, y + 380 + 66, to - from, 4f, 0xff3366cc.toInt())
+        c.picture("natrologo", to + 10, y + 376, 80f)
+        c.text(name, to + 100, y + 380, 56f, color = 0xffb47bd1.toInt())
     }
 
     private fun arrow(x: Float, y: Float, up: Boolean, color: Int = if (up) GREEN else RED) =
@@ -104,8 +119,8 @@ internal class ChartSide(private val c: Chart, private val r: Report, private va
 
     private companion object {
         const val GREEN = 0xff00ff00.toInt()
+        const val YELLOW = 0xffffda3d.toInt()
         const val RED = 0xffff0000.toInt()
-        val BAD = setOf("Deaths", "Problems", "Joins")
     }
 }
 
@@ -128,7 +143,7 @@ fun demoReport(path: String, link: String?): Int {
             if (t % 900 == 840) h.status(now, "traveling to the Blue Field Booster")
             val gathers = t % 900 < 660
             if (t % 60 == 0) { honey += if (gathers) 200_000_000L + random.nextInt(90_000_000) else 1_500_000_000L; h.honey(now, honey) }
-            val buffs = BuffIcons.NAMES.filter { random.nextInt(4) > 0 }.associateWith { 1 + (t / 40 + it.length) % 10 } + ("haste" to if (gathers) t / 30 % 11 else 0) + ("clock" to 5)
+            val buffs = BuffIcons.NAMES.filter { random.nextInt(4) > 0 }.associateWith { 1.0 + (t / 40 + it.length) % 10 } + ("haste" to if (gathers) t / 30 % 11.0 else 0.0) + mapOf("clock" to 5.0, "blessing" to 98.0, "bloat" to 5.87, "tideblessing" to 1.19, "mondo" to 0.0, "popstar" to if (gathers && t / 60 % 3 > 0) 1.0 else 0.0)
             h.sample(now, if (gathers) t % 900 / 660.0 else maxOf(0.0, 1 - (t % 900 - 660) / 100.0), buffs, mapOf("Comforting" to 74.0, "Motivating" to 22.0, "Refreshing" to 48.0))
         }
         if (round == 0) h.finish(start)

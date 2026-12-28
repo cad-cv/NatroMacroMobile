@@ -12,11 +12,14 @@ art = {n: base64.b64decode(b) for n, b in re.findall(r'(?<!buff_)bitmaps\["pBM(\
 images = ROOT / "third_party/natro/images"
 images.mkdir(exist_ok=True)
 for name, png in art.items():
-    if name != "NatroLogo": (images / f"{name.lower()}.png").write_bytes(png)
+    (images / f"{name.lower()}.png").write_bytes(png)
 lines = ["Buff icons from Natro's StatMonitor, scaled to the size in the game: name, then 27 rows of 27 RRGGBB (scripts/natro_report.py)"]
 for name in ICONS:
     icon = Image.open(io.BytesIO(art[name])).convert("RGBA")
     flat = Image.new("RGBA", icon.size, (0, 0, 0, 255)); flat.alpha_composite(icon)
     px = flat.convert("RGB").resize((27, 27), Image.BOX).load()
     lines += [name.lower()] + ["".join("%02x%02x%02x" % px[x, y] for x in range(27)) for y in range(27)]
+star = Image.open(io.BytesIO(art["popstar"])).convert("RGBA").resize((26, 26), Image.BOX).load()
+(ROOT / "engine/src/main/resources/popstar.txt").write_text("Natro's Pop Star icon in the size of the game: 26 rows of 26 RRGGBB, ...... where it is see-through (scripts/natro_report.py)\n" +
+    "".join("".join("%02x%02x%02x" % star[x, y][:3] if star[x, y][3] > 250 else "......" for x in range(26)) + "\n" for y in range(26)))
 (ROOT / "engine/src/main/resources/buffs.txt").write_text("\n".join(lines) + "\n")

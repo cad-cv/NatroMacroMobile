@@ -23,6 +23,7 @@ class Reporter(private val instance: Instance) : AutoCloseable {
     private val hourly = Hourly(seconds()) { it - Math.floorMod(it + offset(it), 3600L) }
     @Volatile private var open = true
     private var minute = -1L
+    private var hasPopStar = false
 
     private val watcher = thread(isDaemon = true, name = "report-${instance.id}", priority = Thread.MIN_PRIORITY) {
         var greeted = false
@@ -52,15 +53,22 @@ class Reporter(private val instance: Instance) : AutoCloseable {
         Thread.sleep(400)
         val second = picture() ?: f
         // An icon bounces when its number changes and cannot be recognized for a moment, so both looks count.
-        hourly.sample(now, Hud.bag(f), buffs?.let { a -> buffs(second)?.let { b -> (a.keys + b.keys).associateWith { maxOf(a[it] ?: 0, b[it] ?: 0) } } ?: a }, Nectar.read(f))
+        hourly.sample(now, Hud.bag(f), buffs?.let { a -> buffs(second)?.let { b -> (a.keys + b.keys).associateWith { maxOf(a[it] ?: 0.0, b[it] ?: 0.0) } } ?: a }?.plus("popstar" to popStar()), Nectar.read(f))
         if (now / 60 == minute) return
         val before = Honey.read(f) ?: return
         val honey = Honey.read(second) ?: return
         if (Honey.agree(before, honey)) { hourly.honey(now, honey); minute = now / 60 }
     }
 
+    /** 1 while the Pop Star is active. Natro's rule: we have one, we are gathering, and its icon is not the charging one. */
+    private fun popStar(): Double {
+        val f = instance.screen.strip(BuffIcons.STAR_ROWS) ?: return 0.0
+        if (BuffIcons.popStarCharging(f)) { hasPopStar = true; return 0.0 }
+        return if (hasPopStar && Overview.step(instance.macro.status) == 1) 1.0 else 0.0
+    }
+
     private fun picture() = if (instance.screen.frameAgeMs < 5000) instance.screen.strip(Honey.ROWS.first..107)?.takeIf(Hud::visible) else null
-    private fun buffs(f: Frame) = if (BuffReader.covered(f)) null else BuffIcons.read(f) + ("haste" to BuffReader.read(f).haste)
+    private fun buffs(f: Frame) = if (BuffReader.covered(f)) null else BuffIcons.read(f) + ("haste" to BuffReader.read(f).haste.toDouble())
 
     private fun greet() = hourly.current?.let { honey ->
         if (settings["DiscordMessages", "Problems"] != "None") discord.message("**Macro is on**\nCurrent honey: **${Hourly.short(honey.toDouble())}**" +

@@ -69,3 +69,5 @@
 - 2026-12-28: hourly report after Natro's StatMonitor, drawn on the phone at a third of the size (2000x1933; the full size needs 140 MB). Every phone sends its own clones' reports; the webhook link stays in that phone's settings, is never
   shown, copied or logged. Not ported: Pop Star (needs Natro's other script; bloat has its row), the numbers of blessing, bloat, tide and mondo (shown as ON), kills and quests (counts of this macro instead), bot token mode.
 - The honey counter is read through Roblox's button instead of hiding the button: Roblox offers no way to hide it. Fixed digit places in several sizes, not a search for gaps, because digits touch each other.
+- 2026-12-28 (user: "it should look like this"): the report follows Natro's own picture. Pop Star has its row (Natro's rule: seen once, gathering, and its icon is not solid);
+  blessing's number is read, bloat's and tide's follow from how full the icon is, as in Natro. Natro's six stats; kills and quests stay 0 until the macro does them. Bot token mode is still not ported.

@@ -12,7 +12,7 @@ class Span(val from: Int, val to: Int, val doing: Doing)
 class Stat(val name: String, val total: Int, val lately: Int)
 
 /** Everything one picture shows. [honey] has 61 values, one per minute; null if it could not be read all hour. [known]: how many minutes were really read. */
-class Report(val start: Long, val honey: List<Double>?, val known: Int, val perSecond: List<Double>, val half: List<Double?>, val bag: Map<Int, Double>, val buffs: Map<String, Map<Int, Int>>,
+class Report(val start: Long, val honey: List<Double>?, val known: Int, val perSecond: List<Double>, val half: List<Double?>, val bag: Map<Int, Double>, val buffs: Map<String, Map<Int, Double>>,
              val spans: List<Span>, val nectar: Map<String, Double>, val stats: List<Stat>, val sessionSeconds: Long, val sessionHoney: Double?, val sessionTimes: Map<Doing, Long>,
              val average: Double?, val change: Int?, val up: Boolean) {
     val earned get() = honey?.let { it.last() - it.first() }
@@ -26,14 +26,15 @@ class Hourly(private val started: Long, private val hour: (Long) -> Long = { it 
     private var start = hour(started)
     private val honey = TreeMap<Int, Long>()
     private val bag = TreeMap<Int, Double>()
-    private val buffs = HashMap<String, TreeMap<Int, Int>>()
+    private val buffs = HashMap<String, TreeMap<Int, Double>>()
     private val doing = TreeMap<Int, Doing>().apply { put((started - start).toInt(), Doing.OTHER) }
     private var nectar = emptyMap<String, Double>()
+    private var joining = true
     private var first: Long? = null
     private var last: Long? = null
     /** Honey every four minutes of the last twelve hours. */
     private val half = arrayOfNulls<Double>(181)
-    private val counts = LinkedHashMap<String, Int>().apply { STATS.values.forEach { put(it, 0) } }
+    private val counts = LinkedHashMap<String, Int>().apply { STATS.forEach { put(it, 0) } }
     private var countsBefore: Map<String, Int> = counts.toMap()
     private val times = Doing.entries.associateWith { 0L }.toMutableMap()
     private var averageBefore: Double? = null // none after a few minutes: the change would be thousands of percent
@@ -49,16 +50,19 @@ class Hourly(private val started: Long, private val hour: (Long) -> Long = { it 
     @Synchronized fun status(now: Long, text: String) {
         val d = when (Overview.step(text)) { 1 -> Doing.GATHER; 3 -> Doing.CONVERT; else -> Doing.OTHER }
         if (doing.lastEntry()?.value != d) doing[at(now)] = d
-        STATS.entries.firstOrNull { (begin, _) -> text.startsWith(begin) && (begin != "used the " || text.endsWith("Booster")) }?.let { counts.merge(it.value, 1, Int::plus) }
+        if (text.startsWith("harvested the ")) counts.merge("Total Planters", 1, Int::plus)
+        // The first join after the start is none, and neither is a second try.
+        if (text == "joining the game" && !joining) counts.merge("Disconnects", 1, Int::plus)
+        if (text == "joining the game") joining = true else if (Overview.step(text) >= 0) joining = false
     }
 
     /** [bag] from 0 to 1. What could not be seen is null; then the last value goes on. */
-    @Synchronized fun sample(now: Long, bag: Double?, buffs: Map<String, Int>?, nectar: Map<String, Double>?) {
+    @Synchronized fun sample(now: Long, bag: Double?, buffs: Map<String, Double>?, nectar: Map<String, Double>?) {
         if (bag != null) this.bag[at(now)] = bag
         val i = at(now) / 6
         for (name in CHARTED) {
             val row = this.buffs.getOrPut(name) { TreeMap() }
-            row[i] = if (buffs != null) buffs[name] ?: 0 else row.lastEntry()?.value ?: 0
+            row[i] = if (buffs != null) buffs[name] ?: 0.0 else row.lastEntry()?.value ?: 0.0
         }
         if (nectar != null) this.nectar = nectar
     }
@@ -99,9 +103,9 @@ class Hourly(private val started: Long, private val hour: (Long) -> Long = { it 
     }
 
     companion object {
-        /** Beginnings of a status and what they count as. Natro counts kills and quests here, which this macro does not do. */
-        private val STATS = linkedMapOf("harvested the " to "Planters", "used the " to "Boosters", "died in " to "Deaths", "problem " to "Problems", "joining the game" to "Joins")
-        val CHARTED = BuffIcons.NAMES + "haste"
+        /** Natro's list. This macro does not kill or do quests yet, so those stay 0. */
+        private val STATS = listOf("Total Boss Kills", "Total Vic Kills", "Total Bug Kills", "Total Planters", "Quests Done", "Disconnects")
+        val CHARTED = BuffIcons.NAMES + "haste" + "popstar"
 
         /** Values between two readings lie on a straight line; before the first and after the last they stay the same. */
         internal fun fill(known: Map<Int, Long>, last: Int): List<Double> {
@@ -124,6 +128,8 @@ class Hourly(private val started: Long, private val hour: (Long) -> Long = { it 
             return (if (n < 0) "-" else "") + "%.${places}f %s".format(java.util.Locale.US, v, name)
         }
 
-        fun duration(seconds: Long): String = if (seconds >= 3600) "%dh %02dm".format(seconds / 3600, seconds % 3600 / 60) else "%dm %02ds".format(seconds / 60, seconds % 60)
+        fun duration(seconds: Long): String = "%02d:%02d:%02d".format(seconds / 3600, seconds % 3600 / 60, seconds % 60)
+        /** Natro's hmsFromSeconds, for planters. */
+        fun left(seconds: Long): String = (if (seconds >= 3600) "${seconds / 3600}h " else "") + (if (seconds >= 60) "${seconds % 3600 / 60}m " else "") + "${seconds % 60}s"
     }
 }

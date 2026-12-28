@@ -79,6 +79,23 @@ object BuffReader {
         return if (best.value > COUNTER) best.key else 1
     }
 
+    /** Single digits, cut out of the counters above: columns 11 to 18, and for 1 and 0 the two halves of "10". */
+    private val single: Map<Int, List<String>> = digits.filterKeys { it < 10 }.mapValues { (_, rows) -> rows.map { it.substring(11, 18) } } +
+        (1 to digits.getValue(10).map { it.substring(8, 11) }) + (0 to digits.getValue(10).map { it.substring(11, 18) })
+
+    /** A number of one to three digits, right-aligned like the others; 1 if there is none. */
+    internal fun upTo100(f: Frame, x0: Int): Int {
+        var number = 0; var unit = 1
+        var right = x0 + 8 + 18 // behind the last digit
+        for (place in 0..2) {
+            val slack = if (place == 0) -2..2 else -2..1
+            val best = single.flatMap { (d, rows) -> slack.flatMap { dx -> (0..1).map { dy -> val x = right - rows[0].length + dx; Triple(match(f, x, TOP + dy, rows), d, x) } } }.maxBy { it.first }
+            if (best.first <= COUNTER) break
+            number += best.second * unit; unit *= 10; right = best.third
+        }
+        return if (number == 0) 1 else minOf(number, 100)
+    }
+
     private fun counter(f: Frame, x0: Int, rows: List<String>) = (-2..2).maxOf { dx -> (0..1).maxOf { dy -> match(f, x0 + 8 + dx, TOP + dy, rows) } }
 
     private fun match(f: Frame, x: Int, top: Int, rows: List<String>): Double {

@@ -50,12 +50,13 @@ class Chart(private val r: Report, private val planters: List<Overview.Planted>,
         c.drawText(s, x, y + size * 1.05f, font)
         return x + font.measureText(s) * when (align) { Paint.Align.LEFT -> 1f; Paint.Align.CENTER -> 0.5f; else -> 0f }
     }
+    fun width(s: String, size: Float): Float { font.textSize = size; return font.measureText(s) }
     /** White with a black edge, for text on a picture. */
-    fun label(s: String, x: Float, y: Float, size: Float) {
+    fun label(s: String, x: Float, y: Float, size: Float, align: Paint.Align = Paint.Align.RIGHT) {
         font.style = Paint.Style.STROKE; font.strokeWidth = 14f; font.strokeJoin = Paint.Join.ROUND
-        text(s, x, y, size, Paint.Align.CENTER, OPAQUE)
+        text(s, x, y, size, align, OPAQUE)
         font.style = Paint.Style.FILL
-        text(s, x, y, size, Paint.Align.CENTER)
+        text(s, x, y, size, align)
     }
 
     fun picture(name: String, x: Float, y: Float, size: Float) {
@@ -133,7 +134,7 @@ class Chart(private val r: Report, private val planters: List<Overview.Planted>,
         fun row(y: Int, h: Int, icon: String): Box { val b = Box(BUFFS.x + 320, BUFFS.y + y, 3600f, h.toFloat()); grid(b, if (h == 280) 2 else 1); rule(b.x - 60, b.y + b.h + 10, b.x + b.w + 60, b.y + b.h + 10); picture(icon, BUFFS.x + 75, b.y + b.h / 2 - 55, 110f); return b }
         fun steps(b: Box, name: String, most: Int, color: Int) {
             val shade = LinearGradient(0f, b.y, 0f, b.y + b.h, color - 0x40000000, color and 0xffffff, Shader.TileMode.CLAMP)
-            val points = r.buffs[name].orEmpty().map { (at, v) -> at / 600.0 to v.toDouble() / most }
+            val points = r.buffs[name].orEmpty().map { (at, v) -> at / 600.0 to v / most }
             if (points.any { it.second > 0 }) curve(b, points, color, 4f, shade)
         }
         val boost = row(135, 280, "boost")
@@ -144,15 +145,14 @@ class Chart(private val r: Report, private val planters: List<Overview.Planted>,
         }
         listOf("haste" to 0xf0f0f0, "focus" to 0x22ff06, "bombcombo" to 0xa0a0a0, "balloonaura" to 0x3350c3, "inspire" to 0xf4ef14, "reindeerfetch" to 0xcc2c2c).forEachIndexed { i, (name, rgb) ->
             val b = row(435 + 300 * i, 280, name)
-            val most = if (name == "inspire") maxOf(5, (r.buffs[name].orEmpty().values.maxOrNull() ?: 0).let { (it + 4) / 5 * 5 }) else 10
+            val most = if (name == "inspire") maxOf(5, (r.buffs[name].orEmpty().values.maxOrNull() ?: 0.0).toInt().let { (it + 4) / 5 * 5 }) else 10
             text("x0-$most", b.x - 190, b.y + 190, 44f, Paint.Align.CENTER)
             text("x%.3f".format(java.util.Locale.US, r.mean(name)), b.x - 190, b.y, 32f, Paint.Align.CENTER, rgb or OPAQUE)
             steps(b, name, most, rgb or OPAQUE)
         }
-        fun bars(b: Box, name: String, rgb: Int, most: Int) { for ((at, v) in r.buffs[name].orEmpty()) if (v > 0) { val h = b.h * minOf(v, most) / most; rect(b.x + b.w * at / 600, b.y + b.h - h, 6f, h, rgb or 0x9f000000.toInt()) } }
+        fun bars(b: Box, name: String, rgb: Int, most: Int) { for ((at, v) in r.buffs[name].orEmpty()) if (v > 0) { val h = (b.h * minOf(v, most.toDouble()) / most).toFloat(); rect(b.x + b.w * at / 600, b.y + b.h - h, 6f, h, rgb or 0x9f000000.toInt()) } }
         listOf("honeymark" to 0xffd119, "pollenmark" to 0xffe994, "festivemark" to 0xc84335).forEachIndexed { i, (name, rgb) -> bars(row(2235 + 140 * i, 120, name), name, rgb, if (name == "festivemark") 1 else 3) }
-        // Natro's Pop Star row needs its other script; bubble bloat takes the place.
-        listOf("bloat" to 0x4683c9, "melody" to 0xf0f0f0, "bear" to 0xb26f3e, "babylove" to 0x8de4f3, "jbshare" to 0xf9ccff, "guiding" to 0xffef8e).forEachIndexed { i, (name, rgb) -> bars(row(2655 + 130 * i, 110, name), name, rgb, 1) }
+        listOf("popstar" to 0x0096ff, "melody" to 0xf0f0f0, "bear" to 0xb26f3e, "babylove" to 0x8de4f3, "jbshare" to 0xf9ccff, "guiding" to 0xffef8e).forEachIndexed { i, (name, rgb) -> bars(row(2655 + 130 * i, 110, name), name, rgb, 1) }
         axis(boost, BUFFS)
     }
 

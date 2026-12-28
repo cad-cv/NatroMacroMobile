@@ -107,10 +107,10 @@ Tried on the emulator: pairing, start, start with wireless debugging off, both p
 so a restart there can come up with the game drawn too big; install the new build at its next restart. "Start BSS" had its first real start on the X7 at 00:44.
 
 **Discord and hourly report** (2026-12-28): settings tab "Discord" (webhook link, hourly report, messages None/Problems/All, name), command `report <id> [send]`. Honey, bag, buffs, nectar, planters and
-time shares as in Natro's StatMonitor. On the X7 since 02:05 on 2026-12-28 (backup `out/x7-before-report`): the live honey matched the screen. NOT on the F4 (the user said to wait with installs there).
+time shares as in Natro's StatMonitor. Layout follows the user's Natro pictures since the second build, on the X7 since 02:12 on 2026-12-28 (backup from before the feature: `out/x7-before-report`). NOT on the F4 (the user said to wait with installs there).
 No webhook link was set yet, so no report has reached a real channel; sending was tried with a fake Discord (`scripts/test_report.py`, 6/6). Never seen in a real picture: honey of 13 digits, white boost,
 bear, jelly bean share, guiding, festive mark, tide, mondo and reindeer icons (matched with Natro's art only).
-Tests: PC and lint green, Level 3 20/20, Level 2 67/71 and 68/71 (only "phone in use" key timing, 21 to 40 ms, as always on the emulator).
+Tests: PC, lint and `test_report.py` green on the second build; Levels 2 and 3 only on the first one: Level 3 20/20, Level 2 67/71 and 68/71 (only "phone in use" key timing, 21 to 40 ms, as always on the emulator).
 
 **Open:** a full bag is noticed only after a whole full lap; clone 2 (Kettle) lost 41, 57 and 80 s in three rounds. Idea: go home after about 10 s full in a row, but keep ignoring short capacity drops (clone 3). Offered to the user, not answered.
 

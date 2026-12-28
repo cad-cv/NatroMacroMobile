@@ -14,8 +14,8 @@ object BuffIcons {
     /** The game's own color where Natro's picture has another one. */
     private val GROUND = mapOf("focus" to 0x22ff06)
 
-    /** The others have no number, or one too long or too small for BuffReader's digits (blessing x39, bloat x5.97). */
-    private val COUNTED = setOf("boost", "focus", "bombcombo", "balloonaura", "inspire", "honeymark", "pollenmark", "reindeerfetch", "clock")
+    /** Numbers from 1 to 10. A blessing goes to 100; bloat and tide follow from how full the icon is, as in Natro; the others have none. */
+    private val COUNTED = setOf("boost", "focus", "bombcombo", "balloonaura", "inspire", "honeymark", "pollenmark", "reindeerfetch", "clock", "mondo")
 
     private class Icon(val name: String, val px: IntArray) {
         /** The plain color around the picture; it stays longest in the lowest row, because an icon empties from the top. */
@@ -42,18 +42,43 @@ object BuffIcons {
     val NAMES = icons.map { it.name } - "boost" + listOf("whiteboost", "redboost", "blueboost")
 
     /** Buff to its number, 1 without one. What is missing is off. */
-    fun read(f: Frame): Map<String, Int> {
-        val found = HashMap<String, Int>()
+    fun read(f: Frame): Map<String, Double> {
+        val found = HashMap<String, Double>()
         var x = 0
         while (x <= f.width - SIZE - 2) {
             val icon = icons.filter { it.at(f, x) }.maxByOrNull { score(f, x, it) }?.takeIf { score(f, x, it) >= it.same }
             if (icon == null) { x++; continue }
             val at = (x..minOf(x + 3, f.width - SIZE - 2)).maxBy { score(f, it, icon, 0) } // it also fits a step beside the true place
-            found.getOrPut(if (icon.name == "boost") petals(f, at) else icon.name) { if (icon.name in COUNTED) BuffReader.stacks(f, at) else 1 }
+            found.getOrPut(if (icon.name == "boost") petals(f, at) else icon.name) { number(f, at, icon) }
             x = at + SIZE - 5
         }
         return found
     }
+
+    private fun number(f: Frame, x: Int, i: Icon): Double = when (i.name) {
+        in COUNTED -> BuffReader.stacks(f, x).toDouble()
+        "blessing" -> BuffReader.upTo100(f, x).toDouble()
+        "bloat" -> 1 + 5 * full(f, x, i.ground)
+        "tideblessing" -> 1.01 + 0.19 * full(f, x, i.ground)
+        else -> 1.0
+    }
+
+    /** How much of the icon is still filled, 0 to 1. A neighbor can cover the edge in a few rows. */
+    private fun full(f: Frame, x: Int, ground: Int): Double {
+        var filled = 0
+        for (n in 0 until SIZE) { if ((0..2).all { apart(f[x + it, ROWS.last - n], ground) <= 6 }) filled = n + 1; if (n + 1 - filled > 6) break }
+        return filled.toDouble() / SIZE
+    }
+
+    /** The rows above the hotbar with the round icons of the passive abilities. */
+    val STAR_ROWS = 423..450
+    private const val STAR = 26
+    private val star = BuffIcons::class.java.getResourceAsStream("/popstar.txt")!!.reader().readLines().drop(1).flatMapIndexed { y, row ->
+        (0 until STAR).filter { x -> row[x * 6] != '.' && !(y >= 14 && x >= 11) }.map { x -> Triple(x, y, row.substring(x * 6, x * 6 + 6).toInt(16)) } }
+
+    /** The Pop Star is charging: its icon is solid. While it is active and right after, the icon is faded with a red time. In 222 recorded pictures charging ones match at 0.89 or more, all else at 0.80 or less. */
+    fun popStarCharging(f: Frame) = (262..560).any { x -> (423..425).any { y ->
+        star.count { (dx, dy, c) -> apart(f[x + dx, y + dy], c) < NEAR } > star.size * 0.85 } }
 
     private fun score(f: Frame, x: Int, i: Icon, shift: Int = 1): Double {
         var best = 0
