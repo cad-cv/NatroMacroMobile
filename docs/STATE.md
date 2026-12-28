@@ -146,3 +146,4 @@ seen there: the hour began at 16:09:44 with the first honey after joining. No wh
 **Boost message under a full hotbar** (`Messages.kt`, GOTCHAS): fixed after clone 1 missed a Blue Flower boost x 3 at 15:34. Not on the X7 (clone 3 only follows, it reads messages just for glitter).
 Ways home on `wf-pinetree-glide` so far: clone 1 6 of 6, clone 3 5 of 8 ("our hive did not show up"; it then respawns, as with Reset).
 Tests on this build: PC and lint green, Level 3 27/27, `test_report.py` 6/6.
+On the F4 since 16:28 (67701a7, backup `out/f4-before-fullhour`), with the dashboard port fix. The user stopped clone 1 on the dashboard at 16:27:48: leave it off until they start it. Clone 2 plays, its report hour began at 16:32:36.
