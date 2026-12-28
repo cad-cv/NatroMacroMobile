@@ -1,39 +1,48 @@
 <!DOCTYPE html>
-<!-- Dashboard: overview, settings and full-screen control of both clones. Talks to Web.kt: /status, /frame, /settings, /cmd.
-     app.js (connection, views), overview.js, settings.js, control.js; look in style.css. -->
+<!-- Dashboard: overview, settings, hourly reports and full-screen control of the clones. Talks to Web.kt: /status, /frame, /settings, /reports, /report, /cmd.
+     app.js (connection, views), overview.js, settings.js, reports.js, control.js; look in style.css. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#ffc83a" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#3b2d08" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#dcebf0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1a1c" media="(prefers-color-scheme: dark)">
 <title>BSS dashboard</title>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<header id="band">
-  <div class="wide">
+<header id="band" class="wide">
+  <div class="glass">
     <button id="back" class="link" hidden>Overview</button>
     <div class="headline"><h1 id="title">Connecting…</h1><p id="sub"></p></div>
     <p id="phone"></p>
-    <button id="all" class="onband" hidden>Stop both</button>
+    <button id="all" hidden>Stop both</button>
     <div id="which" class="which" role="group" aria-label="Clone" hidden></div>
     <div id="copy" class="row" hidden></div>
   </div>
 </header>
 <main id="overview" class="wide"></main>
-<div id="settings" class="wide" hidden><nav id="tabs" aria-label="Groups of settings"></nav><main id="options"></main></div>
+<div id="settings" class="wide" hidden><nav id="tabs" class="glass" aria-label="Groups of settings"></nav><main id="options" class="glass"></main></div>
+<main id="reports" class="wide" hidden>
+  <section id="hours" class="glass" aria-label="Kept hours"></section>
+  <section id="sheet" class="glass" hidden>
+    <div class="head"><button id="earlier" aria-label="Earlier hour"></button><div class="headline"><h2 id="when"></h2><p id="facts" class="dim"></p></div><button id="later" aria-label="Later hour"></button></div>
+    <button id="enlarge" aria-label="Show the report in full size"><img id="report" alt=""></button><p id="state" class="dim" role="status"></p>
+  </section>
+</main>
+<div id="zoom" tabindex="-1" aria-label="Report in full size, click to close" hidden><img id="zoomed" alt="Report in full size"></div>
 <section id="control" aria-label="Control" hidden>
-  <div class="bar"><button id="again" class="go"></button><button id="leave">Leave it stopped</button><span id="controlled"></span><span id="held"></span></div>
+  <div class="bar-top"><button id="again" class="go"></button><button id="leave">Leave it stopped</button><span id="controlled"></span><span id="held"></span></div>
   <div class="stage"><img id="big" alt="Live view"></div>
   <div class="pads"><div id="moves"></div><p>Click or drag on the picture, scroll to zoom, and type to press keys.</p><div id="actions"></div></div>
 </section>
-<form id="login" hidden><label for="key">Dashboard key (from <code>scripts/bss.sh web</code>)</label><input id="key" autocomplete="off"><button class="go">Connect</button></form>
+<form id="login" class="glass" hidden><label for="key">Dashboard key (from <code>scripts/bss.sh web</code>)</label><input id="key" autocomplete="off"><button class="go">Connect</button></form>
 <div id="message" role="alert"></div>
 <script src="/app.js"></script>
 <script src="/overview.js"></script>
 <script src="/settings.js"></script>
+<script src="/reports.js"></script>
 <script src="/control.js"></script>
 <script>start();</script>
 </body>

@@ -71,3 +71,5 @@
 - The honey counter is read through Roblox's button instead of hiding the button: Roblox offers no way to hide it. Fixed digit places in several sizes, not a search for gaps, because digits touch each other.
 - 2026-12-28 (user: "it should look like this"): the report follows Natro's own picture. Pop Star has its row (Natro's rule: seen once, gathering, and its icon is not solid);
   blessing's number is read, bloat's and tide's follow from how full the icon is, as in Natro. Natro's six stats; kills and quests stay 0 until the macro does them. Bot token mode is still not ported.
+- 2026-12-28 Every hourly report is kept 7 days on the phone of its clone (picture and a few numbers), also without a webhook; the last part of an hour too, if the macro ran 10 minutes of it.
+  The dashboard shows them on the Reports page; "Now" is drawn only when opened. Glass look (user's wish): only the bar on top blurs; the background is smooth and stands still, so the panes need no blur and phones stay smooth.

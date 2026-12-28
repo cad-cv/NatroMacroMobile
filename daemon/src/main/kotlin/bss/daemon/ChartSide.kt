@@ -151,9 +151,13 @@ fun demoReport(path: String, link: String?): Int {
     val own = mapOf("PlanterName1" to "Tacky", "PlanterField1" to "Pine Tree", "PlanterHarvestTime1" to "${start + 9000}", "PlanterEstPercent1" to "30.0",
         "PlanterName2" to "Heat-Treated", "PlanterField2" to "Rose", "PlanterHarvestTime2" to "${start + 3000}", "PlanterEstPercent2" to "20.0")
     val began = System.nanoTime()
-    val png = Chart(h.finish(start + 3600), Overview.planters(start + 3600, own::get), own::get, start + 3600).png()
+    val png = Chart(h.finish(start + 3600, next = false), Overview.planters(start + 3600, own::get), own::get, start + 3600).png()
     File(path).writeBytes(png)
     println("$path ${png.size} bytes, drawn in ${(System.nanoTime() - began) / 1_000_000} ms")
-    if (link != null) Discord({ link }, { "Demo" }, ::say).use { it.pictureNow("Demo report", png); println("sent") }
+    if (link?.startsWith("keep:") == true) Reports.of(link.substringAfter(':')).let { kept -> // for level3.py: two hours on the Reports page
+        val h2 = Hourly(start - 3600).apply { honey(start - 3600, 1_000_000_000); honey(start - 10, 2_111_000_000) }
+        kept.save(Reporter.seconds() - 3600, h2.finish(start), png); kept.save(Reporter.seconds(), h.finish(start + 3600), png)
+        println(kept.list())
+    } else if (link != null) Discord({ link }, { "Demo" }, ::say).use { it.pictureNow("Demo report", png); println("sent") }
     return 0
 }

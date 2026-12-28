@@ -1,9 +1,10 @@
 // Watches one clone while its macro runs and sends the hourly report and messages to Discord. Natro: the main loop of StatMonitor.ahk.
-// Entry points: Reporter.status (each new step of the macro), now (a report before the hour is over).
+// Entry points: Reporter.status (each new step of the macro), now (a report before the hour is over). Finished hours go to Reports.kt.
 package bss.daemon
 
 import bss.engine.BuffIcons
 import bss.engine.BuffReader
+import bss.engine.Doing
 import bss.engine.Frame
 import bss.engine.Honey
 import bss.engine.Hourly
@@ -35,6 +36,8 @@ class Reporter(private val instance: Instance) : AutoCloseable {
             }.onFailure { if (it !is InterruptedException) say("[${instance.id}] ERROR hourly report: $it") }
             try { Thread.sleep(PERIOD_MS - System.currentTimeMillis() % PERIOD_MS) } catch (_: InterruptedException) { break }
         }
+        // The macro was switched off: what there is of this hour is kept too, unless it is next to nothing.
+        runCatching { hourly.finish(seconds(), next = false).let { if (Doing.entries.sumOf(it::time) >= LEAST_S) keep(it, png(it)) } }.onFailure { say("[${instance.id}] ERROR last report: $it") }
     }
 
     /** Every new step of the macro. */
@@ -77,9 +80,14 @@ class Reporter(private val instance: Instance) : AutoCloseable {
 
     private fun send() {
         val report = hourly.finish(seconds())
-        if (settings["HourlyReport", "1"] != "1" || settings.own("WebhookLink") == null) return
-        discord.picture("[${clock(seconds()).take(5)}] Hourly Report", png(report))
+        val png = png(report)
+        runCatching { keep(report, png) }.onFailure { say("[${instance.id}] ERROR report not kept: $it") }
+        if (settings["HourlyReport", "1"] == "1" && settings.own("WebhookLink") != null) discord.picture("[${clock(seconds()).take(5)}] Hourly Report", png)
     }
+    private fun keep(report: Report, png: ByteArray) = Reports.of(instance.pkg).save(seconds(), report, png)
+
+    /** The hour so far as a picture, for the dashboard. */
+    fun soFar(): ByteArray = png(hourly.finish(seconds(), next = false))
 
     /** The hour so far; the hour itself goes on. */
     fun now(file: File, send: Boolean): String {
@@ -94,6 +102,7 @@ class Reporter(private val instance: Instance) : AutoCloseable {
 
     companion object {
         private const val PERIOD_MS = 6000L
+        private const val LEAST_S = 600
         private val PROBLEMS = listOf("problem", "died in ", "joining the game", "the game did not open", "the private server did not open", "waiting 5 minutes", "could not ")
         fun seconds() = System.currentTimeMillis() / 1000
         private fun offset(at: Long) = ZoneId.systemDefault().rules.getOffset(Instant.ofEpochSecond(at)).totalSeconds

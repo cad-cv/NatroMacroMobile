@@ -85,6 +85,30 @@ def use():
     check("Done leads back to the overview", wait_text("Clone 2"))
 
 
+def reports():
+    """Two hours kept by the daemon's own code (demo-report keep:), and one from long ago that must go."""
+    folder = "/data/local/tmp/bss/reports/bss.testtarget.one"
+    sh(f"mkdir -p {folder}; echo old > {folder}/1000.json; CLASSPATH=/data/local/tmp/bss/bssd.apk app_process / bss.daemon.MainKt demo-report /data/local/tmp/bss-demo.png keep:bss.testtarget.one; rm /data/local/tmp/bss-demo.png")
+    kept = sh(f"ls {folder}").split()
+    check("two hours kept, the old one gone", len(kept) == 4 and "1000.json" not in kept, " ".join(kept))
+    tap(wait_text("Reports"))
+    check("the newest report opens", wait_text("34.5") and wait_text("Show the report in full size"))
+    time.sleep(1)
+    shot("8-reports")
+    tap(wait_text("Earlier hour"))
+    check("one hour back", wait_text("1.111 B honey"))
+    tap(wait_text("Show the report in full size"))
+    check("full size", wait_text("Report in full size, click"))
+    shot("9-zoom")
+    sh("input tap 500 1200")  # the app's Back key opens its own menu
+    check("a tap closes the full size only", wait_text("1.111 B honey"))
+    tap(wait_text("Clone 2"))
+    check("a clone without reports says so", wait_text("No reports yet"))
+    tap(wait_text("Overview"))
+    check("back on the overview", wait_text("Take control"))
+    sh(f"rm -r {folder}")
+
+
 def seconds():
     """What the uptime counter on the page says, or None if there is none."""
     t = wait_text("Macro uptime", 6)
@@ -132,6 +156,7 @@ def main():
         sh("am force-stop bss.viewer; am start -W -n bss.viewer/.ViewerActivity")
         check("the link is remembered", wait_text("Clone 1"))
         use()
+        reports()
         uptime()
         bss("stop")
         check("a lost connection is shown on every picture", wait_text("No connection") and wait_text("Last picture"))

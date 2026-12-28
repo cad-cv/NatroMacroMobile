@@ -73,6 +73,7 @@ Tests use strips of real screenshots in `engine/src/test/resources/` (cut so tha
 | `Sync.kt` | tad sync: the current boost for all clones; `Peers.tell` passes it on (command `sync <Field> <seconds>`) |
 | `Snapshot.kt` | `/status`: `Daemon.snapshot`, `Gauges` (bag and nectar from a few screen rows, at most once a second) |
 | `Reporter.kt` | `Reporter`: looks every 6 s while the macro is on, sends the hourly report and messages; command `report <id> [send]` |
+| `Reports.kt` | `Reports.save/list/picture`: the hourly reports of the last 7 days per clone in `/data/local/tmp/bss/reports/<package>/`; web: `/reports`, `/report` |
 | `Chart.kt`, `ChartSide.kt` | `Chart.png`: draws the report with Natro's layout; right column in `ChartSide`; `demoReport` (`MainKt demo-report <file> [link]`) |
 | `Discord.kt` | `Discord.message/picture/pictureNow`: webhook posts in the background; never logs the link |
 | `Mouse.kt` | `move`, `click`, `drag`, `wheel`; touch variants |
@@ -81,7 +82,7 @@ Tests use strips of real screenshots in `engine/src/test/resources/` (cut so tha
 | `Android.kt` | `prepareProcess`, `FakeContext`, `Hidden` (all reflection) |
 
 The dashboard page, `daemon/src/main/resources/web/`: `index.html`, `style.css` (colors as variables, light and dark), `app.js` (key, requests,
-`show` for the views, status loop, live pictures), `overview.js` (`drawClone`, `drawBand`), `settings.js` (tabs and forms over the `/settings` list),
+`show` for the views, status loop, live pictures), `overview.js` (`drawClone`, `drawBand`), `settings.js` (tabs and forms over the `/settings` list), `reports.js` (`openReports`, `choose`, `zoom`: the kept hourly reports),
 `control.js` (full-screen control: touches, wheel, keys). Font: `third_party/rubik/`.
 
 On the device: `/data/local/tmp/bss/` holds `bssd.apk`, `daemon.log` and `out/` (`sent.log`, `stats.log`, `shots/`).

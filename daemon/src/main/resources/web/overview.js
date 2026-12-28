@@ -26,9 +26,9 @@ function addClone(id) {
   c.steps = STEPS.map(s => el('li', { textContent: s }));
   c.planters = el('div'); c.nectar = el('div'); c.trips = el('div', { className: 'trips' });
   c.take = button('Take control', () => show('control', id));
-  $('overview').append(el('section', { className: 'clone' },
+  $('overview').append(el('section', { className: 'clone glass' },
     el('div', { className: 'view' }, c.img, el('div', { className: 'name', textContent: `Clone ${id}` }), c.note, c.take),
-    el('div', { className: 'now' }, el('div', {}, c.now, c.detail, c.uptime), el('div', { className: 'row' }, c.toggle, button('Settings', () => show('settings', id)), more)),
+    el('div', { className: 'now' }, el('div', {}, c.now, c.detail, c.uptime), el('div', { className: 'row' }, c.toggle, button('Reports', () => show('reports', id)), button('Settings', () => show('settings', id)), more)),
     c.more, el('ol', { className: 'steps', 'aria-label': 'Steps of one round' }, ...c.steps), el('div', { className: 'two' }, c.planters, c.nectar), c.trips));
   clones.set(id, c);
   stream(c);
@@ -65,15 +65,16 @@ function drawClone(c) {
   const line = (a, b) => el('div', { className: 'line' }, el('span', { textContent: a }), el('b', { textContent: b }));
   part(c, 'planters', i.planters.map(p => [p.name, p.field, p.left <= 0 ? 'ready' : inTime(p.left), p.grown]), rows => [el('h3', { textContent: 'Planters' }),
     rows.length ? el('div', { className: 'list' }, ...rows.map(([name, field, when, grown]) => { const bar = el('i'); bar.style.width = `${grown}%`;
-      return el('div', {}, line(field, when), el('div', { className: 'track' }, bar), el('div', { className: 'dim small', textContent: name })); })) : el('p', { className: 'dim', textContent: 'None in the ground.' })]);
+      return el('div', { title: name }, line(field, when), el('div', { className: 'track' }, bar)); })) : el('p', { className: 'dim', textContent: 'None in the ground.' })]);
   part(c, 'nectar', i.nectar.map(n => [n.name, Math.round(n.level), n.least]), rows => [el('h3', { textContent: 'Nectar' }),
-    ...rows.length ? [el('div', { className: 'list' }, ...rows.map(([name, level, least]) => { const bar = el('i'), track = el('div', { className: 'track' }, bar); bar.style.width = `${level}%`; bar.style.background = COLORS[name];
-      if (least !== null) { const u = el('u'); u.style.left = `${least}%`; track.append(u); }
-      return el('div', { className: 'nectar' }, el('span', { textContent: name }), track, el('b', { textContent: `${level}%` })); })),
-      ...rows.some(r => r[2] !== null) ? [el('p', { className: 'dim small', textContent: 'The line marks the level to keep.' })] : []]
-      : [el('p', { className: 'dim', textContent: 'Shown once the game is on screen.' })]]);
-  part(c, 'trips', i.trips.map(t => [t.name, inTime(t.left)]), rows => [el('h3', { textContent: 'Next trips' }),
-    ...rows.length ? rows.map(([name, when]) => line(name, when)) : [el('p', { className: 'dim', textContent: 'No dispensers or boosters are switched on.' })]]);
+    rows.length ? el('div', { className: 'rings' }, ...rows.map(([name, level, least]) => { // the notch on the ring marks the level to keep
+      const ring = el('div', { className: 'ring', role: 'img', 'aria-label': `${name} ${level}%${least === null ? '' : `, keep ${least}%`}`, title: `${name} ${level}%${least === null ? '' : `, to keep: ${least}%`}` }, el('b', { textContent: level }));
+      ring.style.setProperty('--level', `${level}%`); ring.style.setProperty('--color', COLORS[name]);
+      if (least !== null) { const u = el('u'); u.style.rotate = `${least * 3.6}deg`; ring.append(u); }
+      return el('div', {}, ring, el('span', { className: 'dim', textContent: name.slice(0, 3) })); }))
+      : el('p', { className: 'dim', textContent: 'Shown once the game is on screen.' })]);
+  part(c, 'trips', i.trips.map(t => [t.name, inTime(t.left)]), rows => rows.map(([name, when]) => el('span', {}, `${name} `, el('b', { textContent: when }))));
+  c.trips.hidden = !i.trips.length;
 }
 /** Draws a list again only when it changed. */
 function part(c, name, rows, draw) { const now = JSON.stringify(rows); if (c.drawn[name] !== now) { c.drawn[name] = now; c[name].replaceChildren(...draw(rows)); } }
@@ -82,8 +83,8 @@ function drawBand() {
   if (!$('login').hidden) return;
   const known = last ? last.instances : [], away = known.filter(i => i.offline), all = known.filter(i => !i.offline), on = all.filter(busy), off = all.filter(i => !busy(i)), stuck = all.filter(frozen);
   const group = known.length === 2 ? 'Both clones' : 'All clones', it = i => `Clone ${i.id}`;
-  $('band').className = lost ? 'lost' : '';
-  $('title').textContent = lost ? 'No connection' : view === 'settings' ? 'Settings' : !last ? 'Connecting…' : away.length ? `${away.map(it).join(' and ')} ${away.length > 1 ? 'are' : 'is'} offline` : stuck.length ? `${stuck.map(it).join(' and ')} shows no new pictures`
+  $('band').classList.toggle('lost', lost);
+  $('title').textContent = lost ? 'No connection' : view === 'settings' ? 'Settings' : view === 'reports' ? 'Hourly reports' : !last ? 'Connecting…' : away.length ? `${away.map(it).join(' and ')} ${away.length > 1 ? 'are' : 'is'} offline` : stuck.length ? `${stuck.map(it).join(' and ')} shows no new pictures`
     : !off.length ? `${group} are running` : !on.length ? `${group} are stopped` : `${off.map(it).join(' and ')} is stopped`;
   const next = all.filter(i => i.macro).flatMap(i => [...i.trips.map(t => [t.left, `${it(i)} uses the ${t.name}`]), ...i.planters.map(p => [p.left, `${it(i)} harvests in ${p.field}`])]).sort((a, b) => a[0] - b[0])[0];
   $('sub').textContent = lost ? 'Trying again. Is Tailscale on, on both phones?' : view === 'overview' && next ? next[0] <= 0 ? `Due now: ${next[1]}` : `Next: ${next[1]} ${inTime(next[0])}` : '';

@@ -127,3 +127,6 @@
 - Buff icons bounce for a moment when their number changes and match nothing then; look twice. The game's green of Focus is 22ff06, not Natro's.
 - Gradle without `ANDROID_HOME` fails at once, and a filtered output hides it: the old APK is then tested again.
 - `bss.sh start` wrote the word "start" into `start.args` too, so `up.sh` ("Start BSS") would have run "start start ..." after any start from the PC. Fixed 2026-12-28; `start.args` begins with the first package.
+- Every start of the daemon empties `out/` on the phone. Anything to keep (the hourly reports) needs its own folder next to it.
+- `backdrop-filter` on every pane made the page so slow on the emulator (no graphics chip) that Level 3 missed its taps. Blur only what something scrolls under.
+- Never start Level 3 twice at once: both runs use the same app and daemon, and the failures look like bugs in the page.

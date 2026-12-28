@@ -66,7 +66,7 @@ class WebFile(val type: String, val resource: String)
 /** The page itself. It holds nothing secret, so it needs no key. */
 val FILES = mapOf("/" to WebFile("text/html; charset=utf-8", "/web/index.html"), "/style.css" to WebFile("text/css; charset=utf-8", "/web/style.css"),
     "/rubik.woff2" to WebFile("font/woff2", "/rubik/rubik.woff2")) +
-    listOf("app.js", "overview.js", "settings.js", "control.js").associate { "/$it" to WebFile("text/javascript; charset=utf-8", "/web/$it") }
+    listOf("app.js", "overview.js", "settings.js", "reports.js", "control.js").associate { "/$it" to WebFile("text/javascript; charset=utf-8", "/web/$it") }
 
 class WebServer(private val daemon: Daemon, address: InetAddress) : AutoCloseable {
     private val token = loadToken()
@@ -129,6 +129,17 @@ class WebServer(private val daemon: Daemon, address: InetAddress) : AutoCloseabl
                     val seq = screen.frameCount
                     val jpeg = if (seq <= after) null else screen.jpeg(r.query["w"]?.toIntOrNull()?.coerceIn(160, 1920) ?: 480)
                     if (jpeg == null) send(204, "image/jpeg", ByteArray(0)) else send(200, "image/jpeg", jpeg, "X-Frame: $seq\r\n")
+                }
+                // The hourly reports: a list of numbers, and the picture of one ("now": the hour so far).
+                "GET/reports" -> peers.find(r.query["id"])?.let { p -> p.ask("GET", "/reports?id=${p.there}").let { send(it.code, "application/json", it.body) } } ?: daemon.instance(r.query["id"]).let {
+                    send(200, "application/json", org.json.JSONObject().put("on", it.macro.status != "").put("list", Reports.of(it.pkg).list()).toString().toByteArray())
+                }
+                "GET/report" -> {
+                    val at = r.query["at"].orEmpty()
+                    require(at == "now" || at.all(Char::isDigit)) { "no such report" }
+                    peers.find(r.query["id"])?.let { p -> p.ask("GET", "/report?id=${p.there}&at=$at", readMs = 20_000).let { send(it.code, if (it.code < 400) "image/png" else "text/plain; charset=utf-8", it.body) } } ?: daemon.instance(r.query["id"]).let {
+                        send(200, "image/png", if (at == "now") (it.macro.reporter?.takeIf { _ -> it.macro.status != "" } ?: error("its macro is off")).soFar() else Reports.of(it.pkg).picture(at))
+                    }
                 }
                 "POST/cmd" -> {
                     val words = r.body.trim().split(Regex("\\s+"))

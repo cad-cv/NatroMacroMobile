@@ -1,5 +1,5 @@
 // Dashboard core: the key, requests to the phone, which view is open, the status loop and the live pictures.
-// overview.js, settings.js and control.js add their parts; index.html calls start() when all are loaded.
+// overview.js, settings.js, reports.js and control.js add their parts; index.html calls start() when all are loaded.
 'use strict';
 const $ = id => document.getElementById(id);
 // The key arrives after #, which browsers never send to a server; keep it here and take it out of the address bar.
@@ -35,7 +35,7 @@ function icon(path, size = 16, box = 16) {
 }
 const COLORS = { Comforting: '#7e9eb3', Motivating: '#937db3', Satisfying: '#b398a7', Refreshing: '#78b375', Invigorating: '#b35951' }; // the game's own
 
-function showLogin(on) { $('login').hidden = !on; for (const id of ['overview', 'settings', 'control']) $(id).hidden = on || view !== id; if (on) $('title').textContent = 'BSS dashboard'; }
+function showLogin(on) { $('login').hidden = !on; for (const id of ['overview', 'settings', 'reports', 'control']) $(id).hidden = on || view !== id; if (on) $('title').textContent = 'BSS dashboard'; }
 /** Opens a view. The browser's Back button returns to the overview. */
 function show(name, id = chosen, remember = true) {
   if (view === 'control' && name !== 'control') endControl();
@@ -43,13 +43,17 @@ function show(name, id = chosen, remember = true) {
   view = name; chosen = id;
   for (const c of clones.values()) c.seq = -1; // fetch a picture at once, also if the game stands still
   showLogin(!key);
-  for (const e of ['back', 'which', 'copy']) $(e).hidden = name !== 'settings';
+  $('back').hidden = $('which').hidden = name !== 'settings' && name !== 'reports';
+  $('copy').hidden = name !== 'settings';
   scrollTo(0, 0);
   if (name === 'settings') openSettings();
+  if (name === 'reports') openReports();
   if (name === 'control') beginControl();
   drawBand();
 }
-addEventListener('popstate', () => show('overview', chosen, false));
+/** The buttons that switch to another clone's settings or reports. */
+function drawWhich(open) { $('which').replaceChildren(...[...clones.keys()].map(id => el('button', { textContent: `Clone ${id}`, 'aria-pressed': id === chosen, onclick: () => { chosen = id; open(); } }))); }
+addEventListener('popstate', () => $('zoom').hidden ? show('overview', chosen, false) : closeZoom());
 
 async function statusLoop() {
   while (true) {
@@ -92,6 +96,7 @@ async function stream(c) {
 }
 
 function start() {
+  $('back').prepend(icon('M10 3 L5 8 L10 13')); $('earlier').append(icon('M10 3 L5 8 L10 13')); $('later').append(icon('M6 3 L11 8 L6 13'));
   $('back').onclick = () => history.state ? history.back() : show('overview');
   $('login').onsubmit = e => { e.preventDefault(); key = localStorage.bssKey = $('key').value.trim().split('#').pop(); show('overview', chosen, false); };
   showLogin(!key);
