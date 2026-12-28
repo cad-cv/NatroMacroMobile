@@ -81,6 +81,7 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
         folder == "patterns" -> File(System.getProperty("natro"), "patterns/$name.ahk").readText()
         name.startsWith("gtc") || name.startsWith("gtb") -> { machine = name; "nm_Walk(1, LeftKey)" }
         name.startsWith("gtf") -> "nm_Walk(1, FwdKey)\nnm_gotoCannon()\nSend \"{e down}\"\nSleep 100\nSend \"{e up}\"\nSleep 5000"
+        name == "wf-bamboo" -> "Send \"{e down}\"\nSleep 10\nSend \"{e up}\"\nnm_Walk(1, BackKey)" // the blue portal
         missBlue -> "Send \"{e down}\"\nSleep 10\nSend \"{e up}\"\nnm_Walk(1, BackKey)"
         else -> "nm_Walk(1, BackKey)"
     }

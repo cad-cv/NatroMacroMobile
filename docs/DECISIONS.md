@@ -61,3 +61,4 @@
 - The boosted field is read from the game's message (`Activated "Bamboo Field Boost"`), not from the buff icon: letters cover all 17 fields, icons would need a picture of each.
 - A follower that is called away respawns and keeps its pollen if the bag is under half full; dispensers, planters and the hive balloon wait until the boost is over.
 - After a death the macro goes straight back to the field (`Macro.hop`), and it does not count as a problem: three deaths in a row must not cause a new join.
+- DullySetupv2: a pattern may bring its own way to the field and its settings (`setups.txt`). Tad sync applies all of it; in a normal field slot the way is only used with the sprinkler spot Center, where it ends. The alts' camera tilt is left out, because the hive check needs the normal view. Its `wf-` files are not used: they type "e down" as letters, and Natro's own ways home do the same job.

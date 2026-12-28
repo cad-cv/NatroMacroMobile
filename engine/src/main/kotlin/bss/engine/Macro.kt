@@ -71,7 +71,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
     /** [until]: farm a boosted field to the end of its boost instead of the field's own time. */
     private fun cycle(field: Field, until: Long? = null) {
         session.status("traveling to ${field.name}")
-        run(session.script("paths", "gtf-${field.file}"))
+        run(session.script("paths", field.path))
         session.status("gathering in ${field.name}")
         gathered = true
         gardener.here = field.name
@@ -116,10 +116,10 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         session.boosted(Boost(f, at + TadSync.SECONDS))
     }
 
-    /** Natro's way to the hives. Some of them press E blindly at the blue cannon; a few steps beside it is the Royal Jelly shop. */
+    /** Natro's way to the hives. The one from Pine Tree presses E blindly at the blue cannon; a few steps beside it is the Royal Jelly shop. */
     private fun walkHome(field: Field): Boolean {
         class NoCannon : Exception()
-        host.beforeE = { if (!findBlueCannon()) throw NoCannon() }
+        if (field.name == "Pine Tree") host.beforeE = { if (!findBlueCannon()) throw NoCannon() } // others press E at a portal or have no such key
         try { run(session.script("paths", "wf-${field.file}")) } catch (_: NoCannon) {
             host.letGo()
             run("Send \"{\" SC_LShift \"}\"") // the path has just turned shift lock on

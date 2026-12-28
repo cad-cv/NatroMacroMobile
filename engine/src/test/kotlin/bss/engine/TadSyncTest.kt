@@ -66,6 +66,28 @@ class TadSyncTest {
         assertTrue("${game.statuses}", "could not read which field was boosted" in game.statuses && game.boost == null && fields().first() == "Pine Tree")
     }
 
+    @Test fun theWayHomeFromBambooUsesAPortal() {
+        game.settings += mapOf("TadSync" to "Lead", "SyncPatternBamboo" to "DullyBambv2")
+        game.boost = Boost("Bamboo", game.now() + 400)
+        play(9)
+        assertTrue("${game.statuses}", game.shopped > 0 && game.honey >= 1 && game.statuses.none { "cannon" in it || "problem" in it })
+        assertEquals("shift lock is off again after Bamboo", "Pine Tree" to false, fields().last() to game.shiftLock)
+    }
+
+    @Test fun aPatternBringsItsSetup() {
+        val own = mapOf("TadSync" to "Follow", "FieldName1" to "Bamboo", "FieldUntilPack1" to "50", "FieldPatternShift1" to "1", "SyncPatternBamboo" to "bambalt2", "SyncPatternBlueFlower" to "bambalt2")
+        TadSync.field("Bamboo", own::get).let { assertEquals(listOf("bambalt2", "gtf-bamboo-dullyalt", 100, false, false), listOf(it.pattern, it.path, it.percent, it.shiftLock, it.walkBack)) }
+        assertEquals("only in its own field", "bambalt2" to "gtf-blueflower", TadSync.field("Blue Flower", own::get).let { it.pattern to it.path })
+        assertEquals("another sprinkler spot takes the usual way", "gtf-pinetree", Field.named("Pine Tree").with { if (it == "pattern") "Bowl" else null }.path)
+        assertEquals(9, Field.Setup.patterns.size)
+        val natro = java.io.File(System.getProperty("natro"))
+        for (p in Field.Setup.patterns) {
+            val setup = Field.all.keys.firstNotNullOf { Field.Setup.of(p, it) }
+            assertTrue(p, java.io.File(natro, "patterns/$p.ahk").exists() && java.io.File(natro, "paths/${setup.path}.ahk").exists())
+            assertEquals("$p has every setting", Field.named("Bamboo").let { f -> Options.FIELD.keys.filter { runCatching { f.default(it) }.isSuccess }.toSet() }, setup.values.keys)
+        }
+    }
+
     @Test fun settingsForABoostedField() {
         val own = mapOf("TadSync" to "Follow", "FieldName1" to "Pine Tree", "FieldPattern1" to "Kettle", "FieldUntilPack1" to "80", "SyncPatternBamboo" to "Snake")
         assertEquals("Kettle" to 80, TadSync.field("Pine Tree", own::get).let { it.pattern to it.percent })

@@ -88,5 +88,7 @@ a character killed by Rhino Beetles went on "gathering" at the spawn (`Health.kt
 Clone 3's bag does not matter (user): restart it at any time. Clones 1 and 2: not during a boost.
 Last tests: PC tests and lint green, Level 3 16/16, Level 2 69/71 (only "phone in use" key timing, as always on the emulator).
 
+**DullySetupv2** (the user's zip, 2026-12-28) is in as patterns for boosted fields: clone 1 `DullyBambv2`/`DullyBFF`, clone 2 `bambalt1-v2`/`bffalt1-ver2`, clone 3 `bambalt2`/`bffalt2`. Pine Tree keeps the user's own choices (Kettle, ActualPineSkirtTrim).
+
 **Next step:** the glider's landing in `wf-pinetree.ahk`: film a miss from the cannon to the hive (`/frame`), compare with a good flight; low fps is suspected, not proven.
 `FieldReturnType` = Reset avoids the walk altogether. Then compare nectar with the picture in a darker session (GOTCHAS).

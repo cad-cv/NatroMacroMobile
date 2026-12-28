@@ -5,6 +5,8 @@ import bss.ahk.NatroVars
 
 class Field(val name: String, private val length: Int, private val width: Int, private val values: Map<String, String>) {
     val file = name.replace(" ", "").lowercase()
+    /** The script that goes there. A pattern with a way of its own starts where that ends, so another sprinkler spot takes Natro's way. */
+    val path get() = Setup.of(pattern, name)?.takeIf { spot == "Center" }?.path ?: "gtf-$file"
     val pattern get() = values.getValue("pattern")
     val minutes get() = values.getValue("gathertime").toDouble()
     val percent get() = values.getValue("percent").toInt()
@@ -70,6 +72,16 @@ class Field(val name: String, private val length: Int, private val width: Int, p
 
     /** [own] returns the user's value for one of Natro's names, or null to keep the default. */
     fun with(own: (String) -> String?) = Field(name, length, width, values.mapValues { (k, v) -> own(k) ?: v })
+
+    /** A pattern that comes with a way to its field and with settings (resources/setups.txt). */
+    class Setup(val path: String, val values: Map<String, String>) {
+        companion object {
+            private val all = Field::class.java.getResourceAsStream("/setups.txt")!!.reader().readLines().filterNot { it.startsWith("#") }.map { it.split("|") }
+                .associate { p -> (p[0] to p[1]) to Setup(p[2], mapOf("pattern" to p[0]) + p.drop(3).associate { it.substringBefore("=") to it.substringAfter("=") }) }
+            val patterns = all.keys.map { it.first }
+            fun of(pattern: String, field: String) = all[pattern to field]
+        }
+    }
 
     companion object {
         /** Fields with a solid upper left corner (Natro line 16613). */

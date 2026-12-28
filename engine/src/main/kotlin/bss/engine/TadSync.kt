@@ -14,10 +14,11 @@ object TadSync {
     fun role(setting: (String) -> String?) = setting("TadSync") ?: "Off"
     fun key(field: String) = "SyncPattern" + field.replace(" ", "")
 
-    /** The settings for a boosted field: those of the account's own slot with that field if there is one, else Natro's; then the chosen pattern. */
+    /** The settings for a boosted field: those of the account's own slot with that field if there is one, else Natro's; then the chosen pattern, with its setup if it has one. */
     fun field(name: String, setting: (String) -> String?): Field {
         val slot = (1..Options.SLOTS).firstOrNull { (setting("FieldName$it") ?: if (it == 1) "Sunflower" else "None") == name }
         val pattern = setting(key(name))?.takeIf { it != OWN }
-        return Field.named(name).with { key -> if (key == "pattern" && pattern != null) pattern else slot?.let { n -> Options.FIELD[key]?.let { setting(it + n) } } }
+        val setup = pattern?.let { Field.Setup.of(it, name) }
+        return Field.named(name).with { key -> setup?.values?.get(key) ?: if (key == "pattern" && pattern != null) pattern else slot?.let { n -> Options.FIELD[key]?.let { setting(it + n) } } }
     }
 }
