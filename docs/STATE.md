@@ -121,3 +121,6 @@ Macro on again at 02:34 (battery 6%, rising while plugged in). Its debugging por
 
 **Reports page and glass look** (2026-12-28): the dashboard keeps and shows every hourly report of the last 7 days per clone (`Reports.kt`, `reports.js`), more compact panes. Tests: PC and lint green, Level 3 27/27.
 On both phones since 12:41 on 2026-12-28 (backups `out/f4-before-glass`, `out/x7-before-glass`). Nothing is pushed: the GitHub repo is public and empty, and the user said not to push. A report of a real full hour has not been kept yet; the saving code ran on the emulator.
+
+**2026-12-28, after 13:25:** built and tested: sharper live picture for the clone looked at, honey fix for 11 digits, balloon every 8 minutes in a boost too (`ConvertBalloon=Every`, `ConvertMins=8` on all three clones).
+PC tests and lint pass; Level 3 27/27 (before the balloon change). To check on the phones: a balloon during a real boost, clone 3's honey in a report. Backups: `out/f4-before-balloon`, `out/x7-before-balloon`.

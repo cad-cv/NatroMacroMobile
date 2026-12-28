@@ -44,7 +44,7 @@ object Options {
         Option("TouchWalk", "Walk fields by touch (for a phone in use)", "General", "0", listOf("0", "1")),
         Option("PublicFallback", "Use a public server if the private one fails", "General", "0", listOf("0", "1")),
         Option("ConvertBalloon", "Make honey from the hive balloon", "General", "Gather", listOf("Never", "Every", "Always", "Gather")),
-        Option("ConvertMins", "Minutes between balloons (for Every)", "General", "30", min = 1.0, max = 999.0),
+        Option("ConvertMins", "Minutes between balloons (for Every, also in a boost)", "General", "30", min = 1.0, max = 999.0),
         Option("MoveMethod", "Travel", "General", "Cannon", listOf("Cannon", "Walk"), works = false),
         Option("SprinklerType", "Sprinkler", "General", "Supreme", listOf("None", "Basic", "Silver", "Golden", "Diamond", "Supreme")),
         Option("KeyDelay", "Key delay (ms)", "General", "20", min = 10.0, max = 200.0)) +

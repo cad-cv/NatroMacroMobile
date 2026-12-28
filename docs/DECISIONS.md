@@ -75,3 +75,5 @@
   The dashboard shows them on the Reports page; "Now" is drawn only when opened. Glass look (user's wish): only the bar on top blurs; the background is smooth and stands still, so the panes need no blur and phones stay smooth.
 - 2026-12-28 Live pictures: the clone being looked at (under the mouse, tapped, or most in sight) comes at 960x540, quality 80, up to 15 a second (20 under control); others in sight 480 wide every 0.4 s; out of sight none.
   Two requests per clone overlap, so a long way to the phone does not halve the rate. Measured over Tailscale: 2.4 to 12-14 a second; the F4's games lose about 3 fps while someone watches.
+- 2026-12-28 The user wants the balloon every 8 minutes, in a boost too. `ConvertBalloon=Every` now does that by the clock: home from any field when `ConvertMins` have passed since the last one was finished.
+  Exceptions: the glitter goes first, and in the last 150 s of a boost the clone stays. "Gather" still leaves the balloon until the boost is over.

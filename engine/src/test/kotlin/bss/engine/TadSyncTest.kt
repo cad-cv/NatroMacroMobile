@@ -51,6 +51,24 @@ class TadSyncTest {
         assertTrue("$s", s.indexOf("gathering in Bamboo") in 1..3 && "making honey from the balloon" in s.drop(1))
     }
 
+    @Test fun everyEightMinutesTheBalloonHasItsTurnInABoostToo() {
+        for ((mode, turns) in listOf("Every" to 2..4, "Gather" to 0..0)) {
+            val g = FakeBeeSwarm(FakeClock(20_000_000))
+            g.settings += mapOf("TadSync" to "Lead", "GlitterSlot" to "5", "ConvertBalloon" to mode, "ConvertMins" to "8",
+                "LastConvertBalloon" to "${g.now()}", "FieldUntilMins1" to "120")
+            g.balloonFill = 40.0
+            val start = g.now()
+            g.boost = Boost("Bamboo", start + 900)
+            val at = mutableListOf<Long>(); var seen = 0
+            g.play(29) {
+                val n = g.statuses.count { it == "making honey from the balloon" }
+                if (n > seen) { seen = n; if ((g.boost()?.until ?: 0) - g.now() >= TadSync.WORTH) at += g.now() - start }
+            }
+            assertTrue("$mode at $at: ${g.statuses}", at.size in turns && at.zipWithNext().all { (a, b) -> b - a in 480..700 })
+            assertTrue("the glitter is not missed: ${g.statuses}", g.statuses.count { "used a glitter" in it } == 1 && g.statuses.none { "problem" in it })
+        }
+    }
+
     @Test fun nobodyMovesWithoutReason() {
         for ((role, field, left) in listOf(Triple("Off", "Bamboo", 900L), Triple("Follow", "Pine Tree", 900L), Triple("Follow", "Bamboo", 40L))) {
             val g = FakeBeeSwarm(FakeClock(20_000_000))

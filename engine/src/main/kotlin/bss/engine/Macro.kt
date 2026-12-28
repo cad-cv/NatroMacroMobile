@@ -105,7 +105,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         session.status("respawning")
         if (!travel.backToHive(host)) throw Lost("not at hive $hive after respawning")
         val f = eyes.clearFrame(clock)?.takeIf(Hud::visible) ?: throw Lost("the game is not on screen")
-        if (Hud.bag(f) >= ROOM) convert()
+        if (Hud.bag(f) >= ROOM || byTheClock() && balloonIsDue()) convert()
     }
 
     /** Right after using a booster: the message says which field it was. */
@@ -277,6 +277,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
                 val bag = Hud.bag(f)
                 // A boost to the capacity can drop out for a moment, and a third of a bag looks full then.
                 if (minOf(bag, low) * 100 >= field.percent - 2) return "the bag is ${(bag * 100).toInt()}% full"
+                if (balloonCalls(until != null)) return "the balloon is due"
                 // Any change counts: bees that turn pollen into honey on the spot can keep the bag from filling.
                 if (kotlin.math.abs(bag - seen) > 0.004) { seen = bag; lastChange = clock.ms() }
                 if (clock.ms() - lastChange > NO_CHANGE_MS) throw Lost("no pollen for ${NO_CHANGE_MS / 60_000} minutes")
@@ -295,14 +296,14 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
     private fun convert() {
         if (!travel.atHive()) throw Lost("not at the hive")
         session.status("making honey")
-        val balloon = called() == null && balloonIsDue() // a balloon can take ten minutes; a boost does not wait
+        val balloon = (byTheClock() || called() == null) && balloonIsDue() // a balloon can take ten minutes; a boost waits only for "Every"
         if (called() == null) gathered = false
         if (!emptied(5 * 60_000) { bag, signs -> glitter.due() != null || bag == 0.0 && (!balloon || Sign.MAKE_HONEY !in signs) }) throw Lost("the bag did not empty in 5 minutes")
         if (!balloon) return
         if (travel.sees(Sign.STOP_MAKING)) session.status("making honey from the balloon")
         // The game goes on converting the balloon in the hive. A big one can take longer than this; the rest waits for the next round.
-        emptied(10 * 60_000) { _, signs -> called() != null || Sign.STOP_MAKING !in signs && Sign.MAKE_HONEY !in signs }
-        if (called() != null) { gathered = true; return } // the rest comes after the boost
+        emptied(10 * 60_000) { _, signs -> calledAway() || Sign.STOP_MAKING !in signs && Sign.MAKE_HONEY !in signs }
+        if (calledAway()) { gathered = true; return } // the rest comes later
         session.save("LastConvertBalloon", "${session.now()}")
     }
 
@@ -320,6 +321,15 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         }
         return false
     }
+
+    /** "Every": the balloon has its turn every few minutes, whatever field or boost is on. */
+    private fun byTheClock() = session.setting("ConvertBalloon") == "Every"
+
+    /** Leaves the balloon alone: for a boost, or with "Every" only for the glitter that extends one. */
+    private fun calledAway() = if (byTheClock()) glitter.due() != null else called() != null
+
+    /** "Every" in the field: time to go home for the balloon. Not at the end of a boost, when the glitter is used and the way back is not worth it. */
+    private fun balloonCalls(boosted: Boolean) = byTheClock() && balloonIsDue() && !(boosted && (session.boost()?.let { it.until - session.now() } ?: 0) < BOOST_ENDS)
 
     private fun balloonIsDue(): Boolean {
         val since = session.now() - (session.setting("LastConvertBalloon")?.toLongOrNull() ?: 0)
@@ -394,6 +404,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
     }
 
     private companion object {
+        private const val BOOST_ENDS = 150 // seconds
         const val ROOM = 0.5 // of the bag
         const val TAP_MS = 60L // the game acts when the finger lifts
         const val TOOL_X = 700
