@@ -134,3 +134,4 @@ Tried on the emulator: Android restarted (back in 32 s), daemon frozen, killed, 
 Not seen yet: the app's job after a real reboot of the X7. The first hive was claimed at once at 14:43 (key "W" after joining).
 On the F4 too since about 14:55 (backup `out/f4-before-keepalive`), with the new boot module script. Clone 1 on `wf-pinetree-glide`: 3 of 3 trips home. Asked the user: clone 2 from Reset to Walk?
 Clone 1 was stopped from the dashboard at 14:55 and 14:58 (its account is in use on another device, error 276): leave it off until the user starts it.
+Clone 1 (user, 2026-12-28 15:32): Festive Planter in Blue Flower, not to be harvested before it is full. The macro does not know that planter; `BlueFlowerFieldCheck=0` on clone 1 keeps its own planters out of the field. Set it back (`unset 1 BlueFlowerFieldCheck`) once the user has harvested it.
