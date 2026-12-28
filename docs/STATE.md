@@ -132,3 +132,5 @@ The X7 stopped answering at 14:10 (debugging and daemon both off, phone online).
 **2026-12-28, 14:45, the macro repairs itself** (`Alive.kt`, `up.sh check/again/keep`, `KeepAlive.kt`; why: GOTCHAS, X7 14:10). On the X7 since 14:43 (backup `out/x7-before-keepalive`), clone 3 has `ConvertMins=8` and walks home.
 Tried on the emulator: Android restarted (back in 32 s), daemon frozen, killed, stopped on purpose (stays off). On the X7: daemon and watcher killed, the app's job (started by hand) had it back in 8 s.
 Not seen yet: the app's job after a real reboot of the X7. The first hive was claimed at once at 14:43 (key "W" after joining).
+On the F4 too since about 14:55 (backup `out/f4-before-keepalive`), with the new boot module script. Clone 1 on `wf-pinetree-glide`: 3 of 3 trips home. Asked the user: clone 2 from Reset to Walk?
+Clone 1 was stopped from the dashboard at 14:55 and 14:58 (its account is in use on another device, error 276): leave it off until the user starts it.
