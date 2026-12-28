@@ -23,6 +23,7 @@ class Daemon(private val opts: Options) {
     private val instances = ArrayList<Instance>()
     private val stop = CountDownLatch(1)
     private var web: WebServer? = null
+    private val wanted = Wanted(File(dir.parentFile, "on"))
     @Volatile var system = "" // last RAM and temperature line, for the dashboard
         private set
 
@@ -36,6 +37,7 @@ class Daemon(private val opts: Options) {
     fun run() {
         val server = LocalServerSocket(SOCKET) // fails if a daemon is already running
         try {
+            Android.remember()
             wakeLock.acquire()
             opts.packages.forEachIndexed { i, pkg -> instances += Instance(i + 1, pkg, opts, sent) }
             instances.forEach { say("[${it.id}] ${it.pkg} display=${it.screen.displayId} input=${if (opts.inject) "inject" else "uhid"}") }
@@ -80,8 +82,9 @@ class Daemon(private val opts: Options) {
     private fun monitor() {
         val end = if (opts.minutes > 0) System.nanoTime() + opts.minutes * 60_000_000_000 else Long.MAX_VALUE
         thread(isDaemon = true, name = "watchdog") {
-            while (!stop.await(1, TimeUnit.SECONDS)) instances.forEach { i ->
-                runCatching { i.reviveIfDead() }.onFailure { say("[${i.id}] ERROR restart failed: ${it.message}") }
+            while (!stop.await(1, TimeUnit.SECONDS)) {
+                if (Android.lost()) Android.giveUp()
+                instances.forEach { i -> runCatching { i.reviveIfDead() }.onFailure { say("[${i.id}] ERROR restart failed: ${it.message}") } }
             }
         }
         while (!stop.await(PERIOD_SEC, TimeUnit.SECONDS)) {
@@ -131,7 +134,7 @@ class Daemon(private val opts: Options) {
         val touch = a.last() == "touch"
         when (a[0]) {
             "status" -> return report().joinToString("\n")
-            "stop" -> stop.countDown()
+            "stop" -> { wanted.clear(); stop.countDown() }
             "walk" -> walk(when (arg(1, "on|off")) { "on" -> true; "off" -> false; else -> error("walk on|off [id]") },
                 if (a.size > 2) listOf(instance(a[2])) else instances)
             "key" -> {
@@ -139,7 +142,7 @@ class Daemon(private val opts: Options) {
                 inst().keyboard.set(Keys.canonical(arg(2, "key")), down)
             }
             "tap" -> inst().tap(Keys.canonical(arg(2, "key")), ms(3, 40))
-            "release" -> (if (a.size > 1) listOf(inst()) else instances).let { l -> walk(false, l); l.forEach { it.macro.halt(); it.keyboard.releaseAll() } }
+            "release" -> (if (a.size > 1) listOf(inst()) else instances).let { l -> walk(false, l); l.forEach { wanted.set(it.id, false); it.macro.halt(); it.keyboard.releaseAll() } }
             "move" -> inst().mouse.move(num(2, "x"), num(3, "y"))
             "click" -> inst().mouse.click(num(2, "x"), num(3, "y"),
                 if ("right" in a) MotionEvent.BUTTON_SECONDARY else MotionEvent.BUTTON_PRIMARY, 40, touch)
@@ -160,8 +163,8 @@ class Daemon(private val opts: Options) {
             "strips" -> return inst().macro.saveStrips(java.io.File(shots.parentFile, "strips-${a[1]}.raw"))
             "respawn" -> return inst().macro.respawn()
             "claim" -> return inst().macro.claim()
-            "macro" -> when (arg(2, "on|off")) { "on" -> inst().macro.start(); "off" -> inst().macro.halt(); else -> error("macro <id> on|off") }
-            "halt" -> inst().macro.halt()
+            "macro" -> when (arg(2, "on|off")) { "on" -> { wanted.set(inst().id, true); inst().macro.start() }; "off" -> { wanted.set(inst().id, false); inst().macro.halt() }; else -> error("macro <id> on|off") }
+            "halt" -> { wanted.set(inst().id, false); inst().macro.halt() }
             "report" -> return (inst().macro.reporter ?: error("the macro of clone ${a[1]} is off; the report needs it"))
                 .now(java.io.File(shots.parentFile, "report-${a[1]}.png"), send = a.getOrNull(2) == "send")
             "join" -> inst().join(arg(2, "link"))

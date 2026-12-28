@@ -62,6 +62,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
                 if (e is NoHive) failures = 3 else failures++
                 session.status("problem $failures: ${e.message ?: e}")
                 turnBack = ""
+                if (failures > 3) clock.sleep(10_000) // joining fails too: no use in trying several times a second
             }
         }
     }

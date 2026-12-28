@@ -128,3 +128,7 @@ PC tests and lint pass; Level 3 27/27 (before the balloon change). To check on t
 **2026-12-28, 14:15:** built and tested on the PC, on the F4 since 14:18 (backup `out/f4-before-glide`), not on the X7: claiming walks from hive to hive, the Settings tab is checked before scrolling, `wf-pinetree-glide`. The F4 runs the 13:25 build (balloon every 8 minutes, sharper picture).
 The X7 stopped answering at 14:10 (debugging and daemon both off, phone online). **When it is back:** clone 3 still has the test values `ConvertMins=1` and `FieldReturnType1=Walk`; set 8, install, film some ways home, and only then the F4 (clone 1 walks home, no boost). Set `Reset` on clone 3 if the glide misses.
 **Next:** count clone 1's ways home on `wf-pinetree-glide`; if it works, clones 2 and 3 should walk too, because Reset loses the bag (GOTCHAS). Then `Macro.hop`: empty the bag before leaving for a boost.
+
+**2026-12-28, 14:45, the macro repairs itself** (`Alive.kt`, `up.sh check/again/keep`, `KeepAlive.kt`; why: GOTCHAS, X7 14:10). On the X7 since 14:43 (backup `out/x7-before-keepalive`), clone 3 has `ConvertMins=8` and walks home.
+Tried on the emulator: Android restarted (back in 32 s), daemon frozen, killed, stopped on purpose (stays off). On the X7: daemon and watcher killed, the app's job (started by hand) had it back in 8 s.
+Not seen yet: the app's job after a real reboot of the X7. The first hive was claimed at once at 14:43 (key "W" after joining).

@@ -12,22 +12,31 @@ import java.util.concurrent.TimeUnit
 class Problem(message: String) : Exception(message)
 
 class Starter(private val context: Context, private val say: (String) -> Unit) {
-    /** This phone, through its own wireless debugging. */
-    fun here() {
-        val end = System.nanoTime() + (if (wirelessOn()) 40 else 3) * 1_000_000_000L
+    /** This phone, through its own wireless debugging. [mode] is for up.sh: "" switches all macros on, "check" only repairs. */
+    fun here(mode: String = "") {
+        var fresh = wirelessOn()
+        var end = System.nanoTime() + (if (fresh) 40 else 3) * 1_000_000_000L
         var refused = false
         while (true) {
             for (port in Ports.open()) {
                 try {
                     Adb(context).use { adb ->
                         adb.setTimeout(6, TimeUnit.SECONDS)
-                        if (adb.connect(Ports.HOME, port)) { keepRight(adb); return up(adb) }
+                        if (adb.connect(Ports.HOME, port)) { keepRight(adb); up(adb, mode); return KeepAlive.on(context) }
                     }
                 } catch (_: AdbPairingRequiredException) { refused = true
                 } catch (p: Problem) { throw p
                 } catch (_: Exception) { } // some other app's port
             }
-            if (refused || System.nanoTime() > end) break
+            if (refused) break
+            if (System.nanoTime() > end) {
+                if (fresh || !mayWrite()) break
+                // "On", but no port: after Android restarted it can hang. Off and on again helps.
+                Settings.Global.putInt(context.contentResolver, WIRELESS, 0)
+                Thread.sleep(2000)
+                fresh = wirelessOn()
+                end = System.nanoTime() + 40_000_000_000L
+            }
             Thread.sleep(1500)
         }
         throw Problem(if (refused) "this phone does not know the app yet; tap Pair" else "wireless debugging is off, or this phone was never paired; tap Pair")
@@ -45,9 +54,9 @@ class Starter(private val context: Context, private val say: (String) -> Unit) {
         }
     }
 
-    private fun up(adb: Adb) {
+    private fun up(adb: Adb, mode: String = "") {
         var last = ""
-        adb.run("sh /data/local/tmp/bss/up.sh 2>&1") { last = it; say(it) }
+        adb.run("sh /data/local/tmp/bss/up.sh $mode 2>&1") { last = it; say(it) }
         if (!last.startsWith("OK")) throw Problem(if (last.startsWith("ERROR")) last.removePrefix("ERROR ") else "it stopped without saying why")
     }
 
@@ -55,7 +64,11 @@ class Starter(private val context: Context, private val say: (String) -> Unit) {
 
     /** So that the app can switch wireless debugging on by itself after the next reboot. Some phones refuse; then the user does it. */
     private fun keepRight(adb: Adb) {
-        if (!mayWrite()) runCatching { adb.run("pm grant ${context.packageName} ${Manifest.permission.WRITE_SECURE_SETTINGS} 2>&1") {} }
+        val me = context.packageName
+        if (!mayWrite()) runCatching { adb.run("pm grant $me ${Manifest.permission.WRITE_SECURE_SETTINGS} 2>&1") {} }
+        // So that Android lets the app look after the macro (KeepAlive). 10008 is Xiaomi's "Autostart"; other phones do not know it.
+        if (!context.getSystemService(android.os.PowerManager::class.java).isIgnoringBatteryOptimizations(me))
+            runCatching { adb.run("dumpsys deviceidle whitelist +$me; appops set $me 10008 allow 2>&1") {} }
     }
 
     /** True if it had to be switched on. Android then asks once per Wi-Fi network, and shows no port until that is answered. */
@@ -82,6 +95,9 @@ class Starter(private val context: Context, private val say: (String) -> Unit) {
         /** The phone the dashboard runs on, unless that is this one. */
         fun workerAddress(link: String?, own: Set<String> = ownAddresses()): String? =
             link?.let(DashboardLink::parse)?.removePrefix("http://")?.substringBefore(':')?.takeIf { it !in own && !it.startsWith("127.") }
+
+        /** Cheap sign of a healthy daemon on this phone: a stuck one ends itself, and its dashboard with it. */
+        fun dashboardHere() = ownAddresses().filter { it.startsWith("100.") }.any { Ports.answers(it, 8720, 1500) }
 
         private fun ownAddresses() = runCatching {
             NetworkInterface.getNetworkInterfaces().asSequence().flatMap { it.inetAddresses.asSequence() }.mapNotNull { it.hostAddress }.toSet()

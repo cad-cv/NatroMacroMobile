@@ -3,7 +3,7 @@ plugins { id("com.android.application") }
 android {
     namespace = "bss.viewer"
     compileSdk { version = release(37) }
-    defaultConfig { applicationId = "bss.viewer"; minSdk = 26; targetSdk = 37; versionCode = 2; versionName = "0.2-start" }
+    defaultConfig { applicationId = "bss.viewer"; minSdk = 26; targetSdk = 37; versionCode = 3; versionName = "0.3-keepalive" }
 }
 dependencies {
     compileOnly("androidx.annotation:annotation:1.9.1")

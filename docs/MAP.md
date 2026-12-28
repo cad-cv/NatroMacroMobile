@@ -9,8 +9,8 @@
 | `scripts/bss.sh` | push / start / stop / pull / any daemon command, from the PC |
 | `ksu/bss_autostart/` | KernelSU module: at boot connects Tailscale, starts the daemon and both macros; `scripts/module.sh` packs it to `out/bss_autostart.zip` |
 | `scripts/level3.py` | installs the dashboard app on the emulator and uses it |
-| `viewer/` | dashboard app for the host device: `ViewerActivity` (WebView + setup), `DashboardLink.parse`; second icon "Start BSS": `StartActivity` (buttons), `Starter` (`here`, `there`, `pair`), `Adb`/`Identity` (adb client and its key), `Ports.open`, `PairReceiver` (code typed into a notification) |
-| `scripts/up.sh` | on the phone: starts the daemon with `start.args` (written by `bss.sh start`) and the macros; leaves a running daemon alone; last line OK or ERROR |
+| `viewer/` | dashboard app for the host device: `ViewerActivity` (WebView + setup), `DashboardLink.parse`; second icon "Start BSS": `StartActivity` (buttons), `Starter` (`here`, `there`, `pair`), `Adb`/`Identity` (adb client and its key), `Ports.open`, `PairReceiver` (code typed into a notification), `KeepAlive` (15-minute check and after a boot) |
+| `scripts/up.sh` | on the phone: starts the daemon with `start.args` (written by `bss.sh start`) and the macros; replaces a stuck one, leaves a working one alone; modes `check`, `again`, `keep` (the watcher); last line OK or ERROR |
 | `third_party/natro/` | Natro's patterns, paths and license, unmodified (`COMMIT` says which version), plus the user's DullySetupv2 (nine patterns, paths `gtf-*-dullymain/-dullyalt`; Pine Tree also `gtf-/wf-pinetree-dully`, chosen in `Field.path/home`, and `wf-pinetree-glide` from NatroMacroDev; settings in `engine/.../resources/setups.txt`, read by `Field.Setup`), the user's `Kettle` and `ActualPineSkirt` (and `ActualPineSkirtTrim`, ours); packed into the daemon APK |
 | `scripts/natro_planters.py` | extracts Natro's planter tables, nectars and presets into `engine/src/main/resources/planters.txt` and `nectar.txt` |
 | `scripts/natro_report.py` | extracts Natro's report art into `third_party/natro/images/` `buffs.txt` and `popstar.txt` |

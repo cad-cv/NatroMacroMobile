@@ -135,3 +135,9 @@
 - After joining, the tap on "Settings" in Roblox's menu got lost while the game loaded; the macro then scrolled the People page down and up for 50 s looking for the camera row. It now taps until the white line is under "Settings" (`Camera.settingsTab`).
 - **A respawn from Roblox's menu loses the pollen in the bag** ("You died! Your bees must recover at the hive"). Clone 2, 2026-12-28 01:21: full bag of 93.7 M, two minutes later 2.8 M and only 41 M more honey; 14:15: 4.8 M to 0, no honey. Older notes that say a respawn keeps the pollen are wrong.
   So `FieldReturnType` Reset throws every bag away, and so do a missed way home and `Macro.hop` (called to a boost).
+- X7, 2026-12-28 14:10: Android restarted itself (`dumpsys dropbox`: system_server_watchdog, InputManagerService blocked for 73 s; InputReader waited in `syncInputTransactions` for the macro's keys while the phone was in use, load 22). The daemon survived with dead connections:
+  no game, no dashboard, 7,000 failed joins, but "running", so "Start BSS" said it was fine and did nothing. Now `Android.lost` ends it, `up.sh keep` starts it again (32 s on the emulator), and up.sh tests a daemon instead of only finding it.
+- `adb root`, or switching USB debugging off, restarts adbd and kills everything that was started over adb, setsid or not. Only the app's own check (`KeepAlive`) helps then.
+- After joining, Roblox ignores the first key while it changes from touch to keyboard. The first walk to a hive got lost, so the first hive was nearly always "taken" (`Travel.claimInRow` taps W first).
+- HyperOS: without "Autostart" (`appops set <package> 10008 allow`) an app gets no boot or update broadcast ("process is not permitted to auto start"). `Starter.keepRight` sets it over adb.
+- up.sh: `a || b &` puts a second shell in the background that holds adb's connection open, so the app would wait for ever; use `if`.

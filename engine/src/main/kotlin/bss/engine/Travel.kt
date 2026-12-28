@@ -115,7 +115,11 @@ class Travel(private val clock: Clock, private val input: Input, private val eye
     private inline fun claimInRow(host: ScriptHost, first: Int, ours: (Int) -> Unit): Int? {
         var at = first
         for (slot in row(first)) {
-            if (slot == first) spawnToHive(host, slot) else {
+            if (slot == first) {
+                // Roblox ignores the first key after a touch while it changes from touch to keyboard; the way to the hives was lost that way.
+                input.key("W", true); clock.sleep(150); input.key("W", false); clock.sleep(1000)
+                spawnToHive(host, slot)
+            } else {
                 // A step back first, because some hives stick out further. Slot 3 is reached with one already.
                 if (at == first && first != 3) Interpreter(host, KEYS).run(Parser.parse("nm_Walk(1.5, BackKey)"))
                 Interpreter(host, KEYS).run(Parser.parse("nm_Walk(${"%.1f".format(java.util.Locale.ROOT, HIVE_TILES * abs(slot - at))}, ${if (slot > at) "LeftKey" else "RightKey"})"))

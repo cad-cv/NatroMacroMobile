@@ -35,6 +35,7 @@ case "${1:-help}" in
     fi
     as_shell "cd $DIR; $(quote env CLASSPATH=$DIR/bssd.apk setsid nohup app_process / bss.daemon.MainKt "$@") > daemon.log 2>&1 < /dev/null &"
     as_shell "echo $(quote "${*:2}") > $DIR/start.args" # for up.sh and the "Start BSS" app
+    as_shell "cd $DIR; setsid nohup sh up.sh keep > keep.log 2>&1 < /dev/null &"
     sleep 3
     as_shell "cat $DIR/daemon.log" ;;
   log) as_shell "tail -n 40 -f $DIR/daemon.log" ;;
@@ -49,6 +50,6 @@ case "${1:-help}" in
     as_shell "$RUN stop"
     as_shell "for i in \$(seq 50); do pgrep -f 'bss.daemon.Main[K]t start' >/dev/null || exit 0; sleep 0.2; done
       echo 'still running; use: scripts/bss.sh kill'; exit 1" ;;
-  kill) as_shell "pkill -9 -f 'bss.daemon.Main[K]t start'" ;;
+  kill) as_shell "rm -f $DIR/on; pkill -9 -f 'bss.daemon.Main[K]t start'" ;;
   *) as_shell "$RUN $(quote "$@")" ;;
 esac

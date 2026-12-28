@@ -53,6 +53,7 @@ main() {
     $B/sleep 20
   done
   say "daemon started"
+  as_shell "cd $DIR; setsid nohup sh up.sh keep > keep.log 2>&1 < /dev/null &" # starts it again if it ends by itself
   for id in $MACROS; do
     for try in 1 2 3 4 5; do
       if bss "macro $id on" >/dev/null 2>&1; then say "macro $id is on"; continue 2; fi

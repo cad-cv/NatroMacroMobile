@@ -12,7 +12,7 @@
     <string name="close">Close app</string>
     <string name="start_phones">Start phones</string>
     <string name="start_name">Start BSS</string>
-    <string name="start_help">Starts the macro on phones where it is off, for example after a restart. A phone that is already running is left alone.</string>
+    <string name="start_help">Starts the macro where it is off or stuck. After the first start this phone looks after itself: the app checks every 15 minutes and after a restart. Macros you stop stay off.</string>
     <string name="start_all">Start all</string>
     <string name="start_this">Start this phone</string>
     <string name="start_worker">Start the worker phone</string>
@@ -25,6 +25,8 @@
     <string name="pair_reply">Enter code</string>
     <string name="pair_ok">Paired. Go back to Start BSS and tap Start.</string>
     <string name="pair_channel">Pairing</string>
+    <string name="keep_channel">Macro stopped</string>
+    <string name="keep_title">The macro on this phone needs you</string>
     <string name="no_notifications">Allow notifications for this app first; the pairing code is typed into one.</string>
     <bool name="light">true</bool>
     <color name="background">#ffffff</color>

@@ -25,6 +25,7 @@ class StartActivity : Activity() {
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
+        KeepAlive.renew(this)
         val dp = resources.displayMetrics.density
         val list = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
