@@ -59,10 +59,10 @@ class Screen(id: Int, private val width: Int, private val height: Int, dpi: Int)
     }
 
     /** The latest frame as a JPEG no wider than maxWidth, or null if nothing was drawn yet. */
-    fun jpeg(maxWidth: Int): ByteArray? {
+    fun jpeg(maxWidth: Int, quality: Int = 65): ByteArray? {
         val full = bitmap() ?: return null
         val image = if (maxWidth >= width) full else Bitmap.createScaledBitmap(full, maxWidth, height * maxWidth / width, true)
-        return ByteArrayOutputStream().also { image.compress(Bitmap.CompressFormat.JPEG, 65, it) }.toByteArray()
+        return ByteArrayOutputStream().also { image.compress(Bitmap.CompressFormat.JPEG, quality, it) }.toByteArray()
     }
 
     /** Saves the latest frame; its pixels match mouse coordinates. False if nothing was drawn yet. */

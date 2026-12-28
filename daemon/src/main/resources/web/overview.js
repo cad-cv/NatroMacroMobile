@@ -26,12 +26,13 @@ function addClone(id) {
   c.steps = STEPS.map(s => el('li', { textContent: s }));
   c.planters = el('div'); c.nectar = el('div'); c.trips = el('div', { className: 'trips' });
   c.take = button('Take control', () => show('control', id));
-  $('overview').append(el('section', { className: 'clone glass' },
+  const card = el('section', { className: 'clone glass', onpointerenter: e => { if (e.pointerType === 'mouse') pointed = id; }, onpointerdown: () => { pointed = id; } },
     el('div', { className: 'view' }, c.img, el('div', { className: 'name', textContent: `Clone ${id}` }), c.note, c.take),
     el('div', { className: 'now' }, el('div', {}, c.now, c.detail, c.uptime), el('div', { className: 'row' }, c.toggle, button('Reports', () => show('reports', id)), button('Settings', () => show('settings', id)), more)),
-    c.more, el('ol', { className: 'steps', 'aria-label': 'Steps of one round' }, ...c.steps), el('div', { className: 'two' }, c.planters, c.nectar), c.trips));
+    c.more, el('ol', { className: 'steps', 'aria-label': 'Steps of one round' }, ...c.steps), el('div', { className: 'two' }, c.planters, c.nectar), c.trips);
+  $('overview').append(card);
   clones.set(id, c);
-  stream(c);
+  stream(c); stream(c, true);
 }
 
 const frozen = i => i.frameAgeMs > 5000;

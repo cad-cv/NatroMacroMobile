@@ -73,3 +73,5 @@
   blessing's number is read, bloat's and tide's follow from how full the icon is, as in Natro. Natro's six stats; kills and quests stay 0 until the macro does them. Bot token mode is still not ported.
 - 2026-12-28 Every hourly report is kept 7 days on the phone of its clone (picture and a few numbers), also without a webhook; the last part of an hour too, if the macro ran 10 minutes of it.
   The dashboard shows them on the Reports page; "Now" is drawn only when opened. Glass look (user's wish): only the bar on top blurs; the background is smooth and stands still, so the panes need no blur and phones stay smooth.
+- 2026-12-28 Live pictures: the clone being looked at (under the mouse, tapped, or most in sight) comes at 960x540, quality 80, up to 15 a second (20 under control); others in sight 480 wide every 0.4 s; out of sight none.
+  Two requests per clone overlap, so a long way to the phone does not halve the rate. Measured over Tailscale: 2.4 to 12-14 a second; the F4's games lose about 3 fps while someone watches.

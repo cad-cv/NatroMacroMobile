@@ -120,4 +120,4 @@ Tests: PC, lint and `test_report.py` green on the second build; Levels 2 and 3 o
 Macro on again at 02:34 (battery 6%, rising while plugged in). Its debugging port changes at every reboot. Offered, no answer yet: stop the macro below 20% on the X7 (not on the F4, whose reading is wrong).
 
 **Reports page and glass look** (2026-12-28): the dashboard keeps and shows every hourly report of the last 7 days per clone (`Reports.kt`, `reports.js`), more compact panes. Tests: PC and lint green, Level 3 27/27.
-Not installed yet (waiting for the end of a boost). A report of a real full hour has not been kept yet; the saving code ran on the emulator.
+On both phones since 12:41 on 2026-12-28 (backups `out/f4-before-glass`, `out/x7-before-glass`). Nothing is pushed: the GitHub repo is public and empty, and the user said not to push. A report of a real full hour has not been kept yet; the saving code ran on the emulator.

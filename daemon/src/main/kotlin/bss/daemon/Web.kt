@@ -119,7 +119,7 @@ class WebServer(private val daemon: Daemon, address: InetAddress) : AutoCloseabl
                 "GET/status" -> send(200, "application/json", peers.addTo(daemon.snapshot()).toString().toByteArray())
                 "GET/settings" -> peers.find(r.query["id"])?.let { p -> p.ask("GET", "/settings?id=${p.there}").let { send(it.code, "application/json", it.body) } } ?: send(200, "application/json", daemon.instance(r.query["id"]).macro.settings.json().toString().toByteArray())
                 "GET/frame" -> peers.find(r.query["id"])?.let { p ->
-                    val f = p.ask("GET", "/frame?id=${p.there}&w=${r.query["w"]?.toIntOrNull() ?: 480}&after=${r.query["after"]?.toLongOrNull() ?: -1}")
+                    val f = p.ask("GET", "/frame?id=${p.there}&w=${r.query["w"]?.toIntOrNull() ?: 480}&q=${quality(r)}&after=${r.query["after"]?.toLongOrNull() ?: -1}")
                     send(f.code, "image/jpeg", f.body, f.frame?.let { "X-Frame: $it\r\n" } ?: "")
                 } ?: run {
                     val screen = daemon.instance(r.query["id"]).screen
@@ -127,7 +127,7 @@ class WebServer(private val daemon: Daemon, address: InetAddress) : AutoCloseabl
                     val end = System.nanoTime() + 5_000_000_000
                     while (screen.frameCount <= after && System.nanoTime() < end) Thread.sleep(10)
                     val seq = screen.frameCount
-                    val jpeg = if (seq <= after) null else screen.jpeg(r.query["w"]?.toIntOrNull()?.coerceIn(160, 1920) ?: 480)
+                    val jpeg = if (seq <= after) null else screen.jpeg(r.query["w"]?.toIntOrNull()?.coerceIn(160, 1920) ?: 480, quality(r))
                     if (jpeg == null) send(204, "image/jpeg", ByteArray(0)) else send(200, "image/jpeg", jpeg, "X-Frame: $seq\r\n")
                 }
                 // The hourly reports: a list of numbers, and the picture of one ("now": the hour so far).
@@ -156,6 +156,8 @@ class WebServer(private val daemon: Daemon, address: InetAddress) : AutoCloseabl
             text(400, e.message ?: "$e")
         }
     }
+
+    private fun quality(r: Request) = r.query["q"]?.toIntOrNull()?.coerceIn(30, 85) ?: 65
 
     /** "hold <id> <key>" keeps a key down only while the browser keeps repeating it, so a lost connection lets go. */
     private fun hold(w: List<String>): String {

@@ -64,6 +64,7 @@ async function statusLoop() {
           if (!clones.has(i.id)) addClone(i.id);
           const c = clones.get(i.id);
           if (c.status && !lost && i.frames >= c.status.frames) c.fps = Math.round((i.frames - c.status.frames) * 1000 / (now - lastAt));
+          if (i.frames < c.status?.frames) c.seq = -1; // its daemon was started again and counts from zero
           c.status = i;
         }
         last = s; lastAt = now; lost = false; seenAt = new Date();
@@ -75,23 +76,42 @@ async function statusLoop() {
 }
 let seenAt = null;
 
-/** Live pictures: ask for the next one only after the last one arrived, so a slow link just means fewer pictures. */
-async function stream(c) {
+// --- live pictures. The clone being looked at gets the full size and many pictures, others in sight a few small ones, the rest none. ---
+const RATES = [{ gap: 400, w: 480, q: 60 }, { gap: 66, w: 960, q: 80 }, { gap: 50, w: 960, q: 80 }]; // in sight, looked at, under control
+let pointed = 0; // the clone under the mouse, or the last one that was tapped
+const inSight = c => { const r = c.img.getBoundingClientRect(); return Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, $('band').getBoundingClientRect().bottom)) / (r.height || 1); };
+/** The one that is pointed at, else the one that shows most; the upper or left one of equals. */
+function lookedAt() {
+  if (clones.has(pointed) && inSight(clones.get(pointed)) > .5) return pointed;
+  let best = 0, most = 0;
+  for (const c of clones.values()) { const s = inSight(c); if (s > most + .05) { most = s; best = c.id; } }
+  return best;
+}
+addEventListener('scroll', () => { if (!matchMedia('(hover:hover)').matches) pointed = 0; }, { passive: true });
+const rateOf = c => document.hidden || !$('login').hidden ? -1 : view === 'control' ? chosen === c.id ? 2 : -1 : view !== 'overview' || !inSight(c) ? -1 : lookedAt() === c.id ? 1 : 0;
+
+/** Two of these run per clone: the second asks while the first one's picture is on its way, so distance does not halve the rate.
+    Each asks again only after its picture came, so a slow link just means fewer pictures. */
+async function stream(c, second = false) {
+  let rest = 0; // a slow link: one at a time, or the pictures would queue up and lag behind
   while (true) {
-    const big = view === 'control' && chosen === c.id;
-    if (document.hidden || !$('login').hidden || !(big || view === 'overview')) { await sleep(200); continue; }
-    const began = performance.now(), img = big ? $('big') : c.img;
+    const rate = rateOf(c), began = performance.now();
+    if (rate < 0 || second && (rate === 0 || began < rest)) { await sleep(150); continue; }
+    const { gap, w, q } = RATES[rate], at = Math.max(began, Math.min(c.due ?? 0, began + gap));
+    c.due = at + gap;
+    if (at > began) await sleep(at - began);
+    const big = rate === 2, img = big ? $('big') : c.img, asked = performance.now();
     try {
-      const width = big ? 960 : c.img.clientWidth * Math.min(devicePixelRatio, 2) > 700 ? 720 : 480;
-      const r = await api(`/frame?id=${c.id}&w=${width}&after=${c.seq}`);
-      if (r.status === 200 && (!big || view === 'control' && chosen === c.id)) {
-        c.seq = +r.headers.get('X-Frame');
-        const url = URL.createObjectURL(await r.blob()), old = img.src;
-        img.src = url; await img.decode().catch(() => {});
-        if (old) URL.revokeObjectURL(old);
-      }
+      const r = await api(`/frame?id=${c.id}&w=${w}&q=${q}&after=${c.seq}`);
+      if (r.status !== 200) continue; // nothing new was drawn
+      const blob = await r.blob(), seq = +r.headers.get('X-Frame');
+      if (performance.now() - asked > 600) rest = performance.now() + 3000;
+      if (big !== (view === 'control' && chosen === c.id) || seq <= c.seq) continue; // the view changed, or a newer one overtook it
+      c.seq = seq;
+      const url = URL.createObjectURL(blob), old = img.src;
+      img.src = url; await img.decode().catch(() => {});
+      if (old) URL.revokeObjectURL(old);
     } catch { await sleep(1500); c.seq = -1; }
-    await sleep(Math.max(0, (big ? 100 : 400) - (performance.now() - began)));
   }
 }
 
