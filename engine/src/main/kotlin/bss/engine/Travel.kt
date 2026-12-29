@@ -65,6 +65,10 @@ class Travel(private val clock: Clock, private val input: Input, private val eye
         throw Lost("the hive sign went away")
     }
 
+    /** Counts our respawns: each one takes the sprinklers away. */
+    var lives = 0
+        private set
+
     /** Respawns and ends on our hive pad with the camera towards the hive, as the travel paths expect. False if we own no hive. */
     fun backToHive(host: ScriptHost): Boolean {
         respawn()
@@ -83,6 +87,7 @@ class Travel(private val clock: Clock, private val input: Input, private val eye
 
     /** Respawns through Roblox's menu; the phone version ignores Natro's "R" key. Ends on our hive pad, or at the spawn without a hive. */
     fun respawn() {
+        lives++
         input.releaseAll()
         repeat(4) { i ->
             if (!shows(0, Hud::menu) && !shows(0, Hud::respawnQuestion)) {

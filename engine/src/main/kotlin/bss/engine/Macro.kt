@@ -49,6 +49,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
     private var fieldIndex = 0
     private var lastBooster: String? = null
     private var failures = 0 // since the last field
+    private var sprinklers = "" // where ours stand, see placeSprinklers
     private var strays = 0 // ways home in a row that missed our hive
 
     /** Runs until interrupted. After a failure it respawns; after three without a field between them, three missed ways home in a row, or without a hive, it joins again. */
@@ -97,6 +98,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
             null
         } catch (_: Died) {
             turnBack = ""
+            sprinklers = ""
             session.status("died in ${field.name}; going back")
             clock.sleep(6000).let { null } // the game puts us at the spawn first
         } finally { if (field.shiftLock) press("SHIFT") } // it is a toggle
@@ -161,20 +163,29 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         return false
     }
 
-    /** nm_setSprinkler. Sprinklers that come in numbers are placed in a jump, as in Natro. */
+    /** nm_setSprinkler, but only if they do not stand there yet. Sprinklers that come in numbers are placed in a jump, as in Natro. */
     private fun placeSprinklers(field: Field) {
         val type = session.setting("SprinklerType") ?: "Supreme"
         if (type == "None") return
-        run(field.toSprinkler(setting("MoveSpeedNum", 28.0)))
+        val way = field.toSprinkler(setting("MoveSpeedNum", 28.0))
+        run(way)
+        // They stay until we place some elsewhere, respawn or leave the game.
+        val here = "${field.name} $type ${travel.lives} $way"
+        if (sprinklers == here) return
+        sprinklers = ""
         val steps = field.sprinklerSteps(type)
-        if (steps.isEmpty()) { if (!placeOne()) session.status("the sprinkler in the first slot did not react"); return }
-        jumpAndPlace()
-        for (step in steps.dropLast(1)) { run(step); jumpAndPlace() }
-        run(steps.last())
+        var all = true
+        if (steps.isEmpty()) { all = placeOne(); if (!all) session.status("the sprinkler in the first slot did not react") }
+        else {
+            all = jumpAndPlace()
+            for (step in steps.dropLast(1)) { run(step); all = jumpAndPlace() && all }
+            run(steps.last())
+        }
+        if (all) sprinklers = here
     }
 
     /** nm_JumpSprinkler. The game refuses with a red message if the jump was too low or too high; then another height is tried. */
-    private fun jumpAndPlace() {
+    private fun jumpAndPlace(): Boolean {
         var reacted = false
         for (delay in listOf(200L, 150L, 250L)) {
             input.key("SPACE", true)
@@ -184,10 +195,11 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
             reacted = Hud.waitFor(eyes, clock, 800, Hud::slotUsed)
             clock.sleep(600)
             if (!reacted) continue
-            if (eyes.clearFrame(clock)?.let(Hud::refused) != true) return
+            if (eyes.clearFrame(clock)?.let(Hud::refused) != true) return true
             clock.sleep(3000) // until the message is gone, or it would count for the next try too
         }
         session.status(if (reacted) "could not place a sprinkler" else "the sprinkler in the first slot did not react")
+        return false
     }
 
     /** Taps the first slot of the hotbar; true if it was used. The key "1" does nothing in some sessions, where the slot shows no "[One]". */
@@ -399,7 +411,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
             val end = clock.ms() + patience
             clock.sleep(5000)
             while (clock.ms() < end) {
-                if (inGame()) { clock.sleep(4000); if (inGame()) { fresh = true; joined = true; steady = camera.setClassic(); return } }
+                if (inGame()) { clock.sleep(4000); if (inGame()) { fresh = true; joined = true; sprinklers = ""; steady = camera.setClassic(); return } }
                 clock.sleep(1000)
             }
             session.status("the game did not open")

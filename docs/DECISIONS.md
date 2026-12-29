@@ -87,3 +87,4 @@
 - 2026-12-28 Gathering resets the count of failures: joining again costs the hour of the report. Three ways home in a row that miss the hive still join again, because the honey of each is lost.
 - 2026-12-29 Flat look instead of the glass (user: "deslop", rules of github.com/LeoStehlik/no-slop-ui): solid surfaces, 1px borders, corners 6 to 8 px, no gradients, blur, shadows or pills. The colors are the ones the user approved on 2026-12-27.
   Honey means "on" or "happening now" and nothing else. Nothing lies on the live picture except a warning, because labels there hid the hotbar. Nectar is bars with full names, not rings with "Com", "Mot". A stopped clone shows no steps of the round.
+- 2026-12-28 Sprinklers are placed once per field and spot, not on every arrival as in Natro (the user: they stay until you die, rejoin or place others). `Macro.placeSprinklers` remembers field, type, spot and `Travel.lives`; a refused or unseen one is placed again next time.

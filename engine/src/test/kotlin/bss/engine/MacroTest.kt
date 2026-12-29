@@ -53,8 +53,23 @@ class MacroTest {
             g.settings["SprinklerType"] = type
             play(12, g)
             val rounds = g.statuses.count { it.startsWith("gathering") }
-            assertTrue("$type: ${g.statuses}", rounds >= 2 && g.sprinklers in (rounds - 1) * each..rounds * each && g.honey >= 1)
+            assertTrue("$type: ${g.statuses}", rounds >= 2 && g.sprinklers == each && g.honey >= 1)
         }
+    }
+
+    @Test fun sprinklersArePlacedAgainOnlyWhenTheyAreGone() {
+        fun rounds(g: FakeBeeSwarm) = g.statuses.count { it.startsWith("gathering in") }
+        fun game(vararg s: Pair<String, String>) = FakeBeeSwarm(FakeClock()).also { it.settings += mapOf("SprinklerType" to "Diamond") + s; play(12, it) }
+        game("FieldReturnType1" to "Reset").let { assertTrue("a reset takes them away: ${it.sprinklers} ${it.statuses}", rounds(it) >= 3 && it.sprinklers in (rounds(it) - 1) * 4..rounds(it) * 4) }
+        game("FieldName2" to "Spider", "FieldReturnType2" to "Walk").let {
+            assertTrue("another field moves them: ${it.sprinklers} ${it.statuses}", "gathering in Spider" in it.statuses && it.sprinklers in (rounds(it) - 1) * 4..rounds(it) * 4) }
+        val g = FakeBeeSwarm(FakeClock()); g.settings["SprinklerType"] = "Diamond"
+        var hurtAt = 0L
+        play(12, g) {
+            if (hurtAt == 0L && rounds(g) == 2 && g.place == FakeBeeSwarm.Place.FIELD && g.bag > 0.1) hurtAt = g.now()
+            if (hurtAt != 0L) g.health = when (g.now() - hurtAt) { in 0..1 -> 0.6; in 2..3 -> 0.3; 4L -> 0.0; else -> 1.0 }
+        }
+        assertTrue("once, and again after we died: ${g.sprinklers} ${g.statuses}", g.statuses.any { it.startsWith("died") } && rounds(g) >= 4 && g.sprinklers == 8)
     }
 
     /** Whatever the spot, the walk between the sprinklers ends where it began. */
