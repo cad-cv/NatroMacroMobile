@@ -141,10 +141,10 @@ Clone 3 missed its hive once on the glide way home (15:37:47, 1 miss).
 PC tests and lint green, Level 3 27/27 on this build.
 
 **2026-12-28, 16:09: hourly reports are whole hours** (`Hourly.kt`): 60 minutes in the game without a break, from 0 after a restart or a disconnect; Discord gets nothing for a cut hour. On the X7 since 16:09 (backup `out/x7-before-fullhour`);
-seen there: the hour began at 16:09:44 with the first honey after joining. No whole report in the real channel yet, clone 3's first is due about 17:36 (it rejoined at 16:35 after three small problems, which no longer happens).
+seen there: the hour began at 16:09:44 with the first honey after joining. No whole report in the real channel yet, first whole hours came at 17:32 (clone 2) and 17:36 (clone 3) (it rejoined at 16:35 after three small problems, which no longer happens).
 
 **Boost message under a full hotbar** (`Messages.kt`, GOTCHAS): fixed after clone 1 missed a Blue Flower boost x 3 at 15:34. Not on the X7 (clone 3 only follows, it reads messages just for glitter).
-Ways home on `wf-pinetree-glide` until 17:03: clone 3 9 of 15, almost all misses with much haste. Fixed in the code, not yet seen in the live game: hive 3 waits for its sign and else
+Ways home on `wf-pinetree-glide` until 17:03: clone 3 9 of 15, almost all misses with much haste. Fixed in 66664c2, on the X7 since 17:36 (backup `out/x7-before-haste`), not on the F4 yet; next: count clone 3's ways home and cannon trips: hive 3 waits for its sign and else
 goes on to the ramp, a second jump at the cannon, haste ends by the clock, and only three problems without a field between them (or three missed ways home in a row) rejoin.
 Tests on this build: PC and lint green, Level 3 27/27, `test_report.py` 6/6.
 On the F4 since 16:28 (67701a7, backup `out/f4-before-fullhour`), with the dashboard port fix. The user stopped clone 1 on the dashboard at 16:27:48: leave it off until they start it. Clone 2 plays, its report hour began at 16:32:36.
