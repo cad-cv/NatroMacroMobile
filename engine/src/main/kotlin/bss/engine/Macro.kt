@@ -35,6 +35,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
     private val inventory = Inventory(clock, input, eyes)
     private val gardener = Gardener(clock, input, eyes, session, inventory, { run(it) }, ::findSign, ::recover)
     private val glitter = Glitter(clock, input, eyes, session)
+    private val enzymes = Enzymes(clock, input, session)
     private var hive = 0
     private var fresh = false // just joined, so we stand at the spawn and own no hive
     private var turnBack = "" // camera turn to undo before any walk home
@@ -269,7 +270,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
                     var looked = clock.ms()
                     host.watch = {
                         if (planter && eyes.frame()?.let(Signs::prompt) == true) throw Passing()
-                        eyes.frame()?.takeIf(Hud::visible)?.let { if (health.died(it, clock.ms())) throw Died(); glitter.look(it, field.name) }
+                        eyes.frame()?.takeIf(Hud::visible)?.let { if (health.died(it, clock.ms())) throw Died(); glitter.look(it, field.name); enzymes.look(it, field.name) }
                         if (clock.ms() - looked >= 1000) { leave(); looked = clock.ms(); eyes.frame()?.takeIf(Hud::visible)?.let {
                             low = minOf(low, Hud.bag(it))
                             if (Hud.bag(it) * 100 < field.percent - 2) room = clock.ms() else if (clock.ms() - room > FULL_MS) throw Full()
@@ -332,6 +333,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         val end = clock.ms() + ms
         var looks = 0
         while (clock.ms() < end) {
+            enzymes.use(eyes)
             val f = eyes.clearFrame(clock)?.takeIf(Hud::visible) ?: throw Lost("the game is not on screen")
             val signs = Signs.read(f)
             looks = if (done(Hud.bag(f), signs)) looks + 1 else 0

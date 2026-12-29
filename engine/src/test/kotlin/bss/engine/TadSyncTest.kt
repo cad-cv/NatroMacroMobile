@@ -115,6 +115,36 @@ class TadSyncTest {
         assertEquals(0, game.glitterTaps)
     }
 
+    @Test fun enzymesEveryTenMinutesOfABoost() {
+        game.settings += mapOf("TadSync" to "Lead", "GlitterSlot" to "5", "EnzymesSlot" to "4", "ConvertBalloon" to "Every", "ConvertMins" to "8")
+        game.balloonFill = 40.0
+        var start = 0L; var end = 0L
+        play(50) {
+            if (game.boost == null && start == 0L && fields().size >= 2) { start = game.now(); game.boost = Boost("Bamboo", start + 900) }
+            game.boost?.let { end = it.until }
+        }
+        val at = game.enzymes.map { it - start }
+        assertTrue("only in the boost: $at, boost ${end - start}", at.size in 3..4 && at[0] in 0..90 && game.enzymes.all { it < end })
+        assertTrue("ten minutes apart: $at", at.zipWithNext().all { (a, b) -> b - a in 600..640 })
+        assertTrue("the glitter still works: ${game.statuses}", game.glitters.size == 1 && game.statuses.none { "problem" in it })
+    }
+
+    @Test fun enzymesThatDoNotShowAreNotWasted() {
+        game.settings += mapOf("TadSync" to "Lead", "EnzymesSlot" to "4", "LastEnzymes" to "${game.now() - 500}")
+        game.enzymesShow = false
+        val start = game.now()
+        game.boost = Boost("Bamboo", start + 650)
+        play(12)
+        assertTrue("two taps, and not before the ten minutes are over: ${game.enzymes.map { it - start }}", game.enzymes.size == 2 && game.enzymes[0] - start in 100..140)
+    }
+
+    @Test fun noEnzymesWithoutASlot() {
+        game.settings += mapOf("TadSync" to "Lead")
+        game.boost = Boost("Bamboo", game.now() + 900)
+        play(12)
+        assertEquals(0, game.enzymes.size)
+    }
+
     @Test fun theWayHomeFromBambooUsesAPortal() {
         game.settings += mapOf("TadSync" to "Lead", "SyncPatternBamboo" to "CornerXSnake")
         game.boost = Boost("Bamboo", game.now() + 400)

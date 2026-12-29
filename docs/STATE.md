@@ -150,4 +150,6 @@ Ways home on `wf-pinetree-glide` until 17:03: clone 3 9 of 15, almost all misses
 goes on to the ramp, a second jump at the cannon, haste ends by the clock, and only three problems without a field between them (or three missed ways home in a row) rejoin.
 Tests on this build: PC and lint green, Level 3 27/27, `test_report.py` 6/6.
 On the F4 since 16:28 (67701a7, backup `out/f4-before-fullhour`), with the dashboard port fix. The user stopped clone 1 on the dashboard at 16:27:48: leave it off until they start it. Clone 2 plays, its report hour began at 16:32:36.
-Waiting for the user's yes (2026-12-28 19:20): clone 1 walks home in boosted fields, DullyBFF lines up every 2 rounds instead of 5.
+The user said yes: clone 1 walks home in boosted fields and DullyBFF lines up every 2 rounds (fca04bc), on the F4 since 19:44 (backup `out/f4-before-walkhome`). Not judged yet: count the ways home from Blue Flower.
+A second jump does not cure every missed cannon: clone 3 failed twice and clone 1 once right after the 19:27 start, each with three more jumps; clone 3 had 15 of 15 before that. Cause open.
+**Enzymes** (`Enzymes.kt`, 2026-12-28 20:00): `EnzymesSlot`, every `EnzymesMins` (10) while a boost is on. For clone 1, slot 4. PC tests, lint and Level 3 (27/27) green; not yet seen in the real game.

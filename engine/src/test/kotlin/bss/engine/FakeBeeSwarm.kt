@@ -148,6 +148,7 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
         if (ignoredTaps > 0) { ignoredTaps--; return }
         if (x == Hud.SLOT_X && y == Hud.SLOT_Y) { if (place == Place.FIELD) sprinklers++; slotAt = clock.now; return }
         if (x == Hud.slotX(5) && y == Hud.SLOT_Y) { glitterTaps++; if (place == Place.FIELD && refuseGlitter-- <= 0) { glitters += now(); glitterAt = clock.now } else refusedAt = clock.now; return }
+        if (x == Hud.slotX(4) && y == Hud.SLOT_Y) { enzymes += now(); if (enzymesShow) enzymesAt = clock.now; return }
         if (!menu && garden.click(x, y)) return
         if (x == Camera.MENU_X && y == Camera.MENU_Y) { menu = !menu; question = false }
         else if (menu && !question && y == 205) question = true
@@ -163,6 +164,9 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
     var stick = false
     val glitters = ArrayList<Long>() // slot 5
     var glitterTaps = 0
+    val enzymes = ArrayList<Long>() // slot 4
+    var enzymesShow = true
+    private var enzymesAt = Long.MIN_VALUE / 2
     var refuseGlitter = 0
     private var glitterAt = Long.MIN_VALUE / 2
     private var refusedAt = Long.MIN_VALUE / 2
@@ -189,6 +193,8 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
         if (clock.now - slotAt < 1_000_000_000) for (x in 285..300) for (y in 476..488) px[y * 960 + x] = -1
         if (clock.now - glitterAt < 840_000_000_000 || clock.now - refusedAt < 1_000_000_000) for (x in 533..548) for (y in 476..488) px[y * 960 + x] = -1
         else for (x in 517..563) for (y in 460..505) px[y * 960 + x] = 0xFFE0E8E4.toInt()
+        if (clock.now - enzymesAt < 1_000_000_000) for (x in 471..486) for (y in 476..488) px[y * 960 + x] = -1
+        else for (x in 455..501) for (y in 460..505) px[y * 960 + x] = 0xFFE0E8E4.toInt()
         if (boostMessage != "" && place == Place.MACHINE && usedAt >= 0 && machine.startsWith("gtb")) for (y in 0 until 160) for (x in 0 until 320) px[(380 + y) * 960 + 640 + x] = message.getRGB(x, y)
         val sign = when {
             place == Place.CANNON -> Sign.RED_CANNON
