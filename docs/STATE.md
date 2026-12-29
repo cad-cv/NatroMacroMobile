@@ -119,7 +119,8 @@ Tests: PC, lint and `test_report.py` green on the second build; Levels 2 and 3 o
 **X7's battery ran empty at 02:28 on 2026-12-28** with the macro on; at the next start it said "the system has been destroyed" once. Afterwards verified boot was green and locked, clone 3's settings were complete.
 Macro on again at 02:34 (battery 6%, rising while plugged in). Its debugging port changes at every reboot. Offered, no answer yet: stop the macro below 20% on the X7 (not on the F4, whose reading is wrong).
 
-**Flat look** (2026-12-29, `style.css`, `overview.js`; why: DECISIONS): replaces the glass look. PC tests and lint green, Level 3 27/27, also looked at in a browser at 360, 390 and 1440 px, light and dark. **Not on the phones yet**: both still show the glass look.
+**Flat look** (2026-12-29, `style.css`, `overview.js`; why: DECISIONS): replaces the glass look. PC tests and lint green, Level 3 27/27, also looked at in a browser at 360, 390 and 1440 px, light and dark. On both phones since 19:27 on 2026-12-28 (phone time; build 47baf42, backups `out/x7-before-flat`, `out/f4-before-flat`): the F4 now has the haste, cannon and full-bag fixes too. All three macros on.
+Clone 3's first cannon trip after that failed ("the cannon sign did not show up" after three more jumps; never in the 21 trips logged before): count these.
 **Reports page** (2026-12-28): the dashboard keeps and shows every hourly report of the last 7 days per clone (`Reports.kt`, `reports.js`), more compact panes. Tests: PC and lint green, Level 3 27/27.
 On both phones since 12:41 on 2026-12-28 (backups `out/f4-before-glass`, `out/x7-before-glass`). Nothing is pushed: the GitHub repo is public and empty, and the user said not to push. A report of a real full hour has not been kept yet; the saving code ran on the emulator.
 
@@ -149,4 +150,4 @@ Ways home on `wf-pinetree-glide` until 17:03: clone 3 9 of 15, almost all misses
 goes on to the ramp, a second jump at the cannon, haste ends by the clock, and only three problems without a field between them (or three missed ways home in a row) rejoin.
 Tests on this build: PC and lint green, Level 3 27/27, `test_report.py` 6/6.
 On the F4 since 16:28 (67701a7, backup `out/f4-before-fullhour`), with the dashboard port fix. The user stopped clone 1 on the dashboard at 16:27:48: leave it off until they start it. Clone 2 plays, its report hour began at 16:32:36.
-Waiting for the user's yes (2026-12-28 19:20): clone 1 walks home in boosted fields, DullyBFF lines up every 2 rounds instead of 5, and an F4 install with the haste, cannon and full-bag fixes.
+Waiting for the user's yes (2026-12-28 19:20): clone 1 walks home in boosted fields, DullyBFF lines up every 2 rounds instead of 5.
