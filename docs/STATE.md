@@ -120,7 +120,7 @@ Tests: PC, lint and `test_report.py` green on the second build; Levels 2 and 3 o
 Macro on again at 02:34 (battery 6%, rising while plugged in). Its debugging port changes at every reboot. Offered, no answer yet: stop the macro below 20% on the X7 (not on the F4, whose reading is wrong).
 
 **Flat look** (2026-12-29, `style.css`, `overview.js`; why: DECISIONS): replaces the glass look. PC tests and lint green, Level 3 27/27, also looked at in a browser at 360, 390 and 1440 px, light and dark. On both phones since 19:27 on 2026-12-28 (phone time; build 47baf42, backups `out/x7-before-flat`, `out/f4-before-flat`): the F4 now has the haste, cannon and full-bag fixes too. All three macros on.
-Clone 3's first cannon trip after that failed ("the cannon sign did not show up" after three more jumps; never in the 21 trips logged before): count these.
+Clone 3's first two cannon trips after that failed ("the cannon sign did not show up" after three more jumps each); after it joined again the third worked at once (19:29). Same cannon code and settings as the build before, which had no such failure in 21 trips but also joined again after three problems right after its start (17:38). Cause unknown: watch the first trips after a start.
 **Reports page** (2026-12-28): the dashboard keeps and shows every hourly report of the last 7 days per clone (`Reports.kt`, `reports.js`), more compact panes. Tests: PC and lint green, Level 3 27/27.
 On both phones since 12:41 on 2026-12-28 (backups `out/f4-before-glass`, `out/x7-before-glass`). Nothing is pushed: the GitHub repo is public and empty, and the user said not to push. A report of a real full hour has not been kept yet; the saving code ran on the emulator.
 
