@@ -1,4 +1,4 @@
-// Overview: the colored band on top, and per clone its picture, what it is doing, planters, nectar and next trips.
+// Overview: the bar on top, and per clone its picture, what it is doing, planters, nectar and next trips.
 // Entry points: addClone, drawClone, drawBand.
 'use strict';
 const STEPS = ['Travel', 'Gather', 'Go home', 'Make honey']; // as in Overview.kt
@@ -14,7 +14,7 @@ function addClone(id) {
   const button = (text, onclick, className = '') => el('button', { textContent: text, onclick, className });
   c.img = el('img', { alt: `Live view of clone ${id}` });
   c.note = el('div', { className: 'note' });
-  c.now = el('h2'); c.detail = el('p', { className: 'dim' }); c.uptime = el('p', { className: 'dim uptime' });
+  c.now = el('p', { className: 'state' }); c.detail = el('p', { className: 'dim' }); c.uptime = el('p', { className: 'dim uptime' });
   c.toggle = button('Start', async () => { c.toggle.disabled = true; await cmd(busy(c.status) ? `release ${id}` : `macro ${id} on`); c.toggle.disabled = gone(c.status); });
   c.health = el('p', { className: 'dim' });
   c.more = el('div', { className: 'row more', hidden: true },
@@ -23,13 +23,13 @@ function addClone(id) {
     button('Restart the game', () => { if (confirm(`Close and restart clone ${id}? It leaves the game.`)) cmd(`restart ${id}`); }, 'warn'), c.health);
   const more = button('More', () => { c.more.hidden = !c.more.hidden; more.setAttribute('aria-expanded', !c.more.hidden); });
   more.setAttribute('aria-expanded', false);
-  c.steps = STEPS.map(s => el('li', { textContent: s }));
+  c.steps = STEPS.map(s => el('li', { textContent: s })); c.round = el('ol', { className: 'steps', 'aria-label': 'Steps of one round' }, ...c.steps);
   c.planters = el('div'); c.nectar = el('div'); c.trips = el('div', { className: 'trips' });
   c.take = button('Take control', () => show('control', id));
-  const card = el('section', { className: 'clone glass', onpointerenter: e => { if (e.pointerType === 'mouse') pointed = id; }, onpointerdown: () => { pointed = id; } },
-    el('div', { className: 'view' }, c.img, el('div', { className: 'name', textContent: `Clone ${id}` }), c.note, c.take),
+  const card = el('section', { className: 'clone', 'aria-label': `Clone ${id}`, onpointerenter: e => { if (e.pointerType === 'mouse') pointed = id; }, onpointerdown: () => { pointed = id; } },
+    el('div', { className: 'top' }, el('h2', { textContent: `Clone ${id}` }), c.take), el('div', { className: 'view' }, c.img, c.note),
     el('div', { className: 'now' }, el('div', {}, c.now, c.detail, c.uptime), el('div', { className: 'row' }, c.toggle, button('Reports', () => show('reports', id)), button('Settings', () => show('settings', id)), more)),
-    c.more, el('ol', { className: 'steps', 'aria-label': 'Steps of one round' }, ...c.steps), el('div', { className: 'two' }, c.planters, c.nectar), c.trips);
+    c.more, c.round, el('div', { className: 'two' }, c.planters, c.nectar), c.trips);
   $('overview').append(card);
   clones.set(id, c);
   stream(c); stream(c, true);
@@ -50,29 +50,30 @@ function drawClone(c) {
   if (!i) return;
   const [now, detail] = saying(i), active = busy(i), problem = /^problem /.test(i.macro);
   c.now.textContent = gone(i) && active ? `Was ${now.charAt(0).toLowerCase()}${now.slice(1)}` : now;
-  c.now.className = problem ? 'warn' : '';
+  c.now.className = problem ? 'state warn' : 'state';
   c.detail.textContent = i.offline && !lost ? `Its phone does not answer.${active ? ' It may still be running.' : ''}` : lost ? `Seen at ${seenAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.${active ? ' It may still be running.' : ''}` : detail;
   c.uptime.hidden = !(i.uptimeS >= 0 && i.uptimeS !== null); // an account on a phone with an older version has none
   if (!c.uptime.hidden) c.uptime.textContent = `Macro uptime ${clock(i.uptimeS)}`;
   const old = lost ? performance.now() - lastAt : frozen(i) ? i.frameAgeMs : 0;
   c.note.textContent = old ? `Last picture, ${old < 90000 ? Math.round(old / 1000) + ' s' : span(old / 1000)} old` : upper(i.warnings.replaceAll('WARN:', '').replaceAll('-', ' ').trim());
   c.toggle.textContent = active ? 'Stop' : 'Start';
-  c.toggle.className = active ? 'strong' : 'go';
+  c.toggle.className = active ? '' : 'go';
   c.walk.textContent = i.walking ? 'Stop the walking test' : 'Walking test';
   c.take.hidden = gone(i); c.toggle.disabled = gone(i);
   c.health.textContent = [i.package, c.fps === null || gone(i) ? '' : `${c.fps} fps`, i.ramMb < 0 ? '' : `${i.ramMb} MB RAM`, i.restarts ? `restarted ${i.restarts} times by itself` : 'no restarts', i.system ? `its phone: ${describe(i.system)}` : ''].filter(Boolean).join(', ');
+  c.round.hidden = !i.macro;
   c.steps.forEach((li, n) => n === i.step ? li.setAttribute('aria-current', 'step') : li.removeAttribute('aria-current'));
 
   const line = (a, b) => el('div', { className: 'line' }, el('span', { textContent: a }), el('b', { textContent: b }));
-  part(c, 'planters', i.planters.map(p => [p.name, p.field, p.left <= 0 ? 'ready' : inTime(p.left), p.grown]), rows => [el('h3', { textContent: 'Planters' }),
+  part(c, 'planters', i.planters.map(p => [p.name, p.field, p.left <= 0 ? 'ready' : span(p.left), p.grown]), rows => [el('h3', { textContent: 'Planters' }),
     rows.length ? el('div', { className: 'list' }, ...rows.map(([name, field, when, grown]) => { const bar = el('i'); bar.style.width = `${grown}%`;
       return el('div', { title: name }, line(field, when), el('div', { className: 'track' }, bar)); })) : el('p', { className: 'dim', textContent: 'None in the ground.' })]);
   part(c, 'nectar', i.nectar.map(n => [n.name, Math.round(n.level), n.least]), rows => [el('h3', { textContent: 'Nectar' }),
-    rows.length ? el('div', { className: 'rings' }, ...rows.map(([name, level, least]) => { // the notch on the ring marks the level to keep
-      const ring = el('div', { className: 'ring', role: 'img', 'aria-label': `${name} ${level}%${least === null ? '' : `, keep ${least}%`}`, title: `${name} ${level}%${least === null ? '' : `, to keep: ${least}%`}` }, el('b', { textContent: level }));
-      ring.style.setProperty('--level', `${level}%`); ring.style.setProperty('--color', COLORS[name]);
-      if (least !== null) { const u = el('u'); u.style.rotate = `${least * 3.6}deg`; ring.append(u); }
-      return el('div', {}, ring, el('span', { className: 'dim', textContent: name.slice(0, 3) })); }))
+    rows.length ? el('div', { className: 'nectar' }, ...rows.map(([name, level, least]) => { // the mark on the bar is the level to keep
+      const says = `${name} ${level}%${least === null ? '' : `, keep ${least}%`}`, fill = el('i'), bar = el('div', { className: 'track' }, fill);
+      fill.style.width = `${level}%`; fill.style.background = COLORS[name];
+      if (least !== null) { const mark = el('u'); mark.style.left = `${least}%`; bar.append(mark); }
+      return el('div', { role: 'img', 'aria-label': says, title: says }, el('span', { textContent: name }), bar, el('b', { textContent: level })); }))
       : el('p', { className: 'dim', textContent: 'Shown once the game is on screen.' })]);
   part(c, 'trips', i.trips.map(t => [t.name, inTime(t.left)]), rows => rows.map(([name, when]) => el('span', {}, `${name} `, el('b', { textContent: when }))));
   c.trips.hidden = !i.trips.length;

@@ -47,7 +47,7 @@ async function choose(at) {
   $('sheet').hidden = false;
   $('when').textContent = at === NOW ? 'This hour so far' : `${dayOf(h.start, 'long')}, ${hourOf(h.start)} to ${hourOf(Math.min(h.start + 3600, h.at))}`;
   const all = h.gather + h.convert + h.other, share = s => `${Math.round(s / all * 100)}%`;
-  $('facts').textContent = at === NOW ? 'Drawn when you open it.' : [h.text ? `${h.text} honey` : 'Honey not read', all ? `gathering ${share(h.gather)}, making honey ${share(h.convert)}` : '', all < 3300 ? `macro on for ${span(all)}` : '', h.disconnects ? `${h.disconnects} disconnects` : ''].filter(Boolean).join(' · ');
+  $('facts').textContent = at === NOW ? 'Drawn when you open it.' : [h.text ? `${h.text} honey` : 'Honey not read', all ? `gathering ${share(h.gather)}, making honey ${share(h.convert)}` : '', all < 3300 ? `macro on for ${span(all)}` : '', h.disconnects ? `${h.disconnects} disconnects` : ''].filter(Boolean).join(', ');
   $('state').textContent = ''; img.classList.add('old');
   try {
     let url = pictures.get(name);

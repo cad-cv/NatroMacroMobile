@@ -83,7 +83,7 @@ Tests use strips of real screenshots in `engine/src/test/resources/` (cut so tha
 | `Shell.kt` | `Shell` (am, pm, pidof, `noticeKeyboard`), `Stats` (RAM, temperature), `SentLog`, `sleepUntil` |
 | `Android.kt` | `prepareProcess`, `FakeContext`, `Hidden` (all reflection) |
 
-The dashboard page, `daemon/src/main/resources/web/`: `index.html`, `style.css` (colors as variables, light and dark), `app.js` (key, requests,
+The dashboard page, `daemon/src/main/resources/web/`: `index.html`, `style.css` (flat look, colors as variables, light and dark), `app.js` (key, requests,
 `show` for the views, status loop, live pictures), `overview.js` (`drawClone`, `drawBand`), `settings.js` (tabs and forms over the `/settings` list), `reports.js` (`openReports`, `choose`, `zoom`: the kept hourly reports),
 `control.js` (full-screen control: touches, wheel, keys). Font: `third_party/rubik/`.
 

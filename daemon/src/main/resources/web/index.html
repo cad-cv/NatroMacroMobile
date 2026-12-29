@@ -6,15 +6,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#dcebf0" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0f1a1c" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#15140f" media="(prefers-color-scheme: dark)">
 <title>BSS dashboard</title>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<header id="band" class="wide">
-  <div class="glass">
-    <button id="back" class="link" hidden>Overview</button>
+<header id="band">
+  <div class="wide">
+    <button id="back" hidden>Overview</button>
     <div class="headline"><h1 id="title">Connecting…</h1><p id="sub"></p></div>
     <p id="phone"></p>
     <button id="all" hidden>Stop both</button>
@@ -23,11 +23,11 @@
   </div>
 </header>
 <main id="overview" class="wide"></main>
-<div id="settings" class="wide" hidden><nav id="tabs" class="glass" aria-label="Groups of settings"></nav><main id="options" class="glass"></main></div>
+<div id="settings" class="wide" hidden><nav id="tabs" aria-label="Groups of settings"></nav><main id="options"></main></div>
 <main id="reports" class="wide" hidden>
-  <section id="hours" class="glass" aria-label="Kept hours"></section>
-  <section id="sheet" class="glass" hidden>
-    <div class="head"><button id="earlier" aria-label="Earlier hour"></button><div class="headline"><h2 id="when"></h2><p id="facts" class="dim"></p></div><button id="later" aria-label="Later hour"></button></div>
+  <section id="hours" aria-label="Kept hours"></section>
+  <section id="sheet" hidden>
+    <div class="head"><div class="headline"><h2 id="when"></h2><p id="facts" class="dim"></p></div><button id="earlier" aria-label="Earlier hour"></button><button id="later" aria-label="Later hour"></button></div>
     <button id="enlarge" aria-label="Show the report in full size"><img id="report" alt=""></button><p id="state" class="dim" role="status"></p>
   </section>
 </main>
@@ -37,7 +37,7 @@
   <div class="stage"><img id="big" alt="Live view"></div>
   <div class="pads"><div id="moves"></div><p>Click or drag on the picture, scroll to zoom, and type to press keys.</p><div id="actions"></div></div>
 </section>
-<form id="login" class="glass" hidden><label for="key">Dashboard key (from <code>scripts/bss.sh web</code>)</label><input id="key" autocomplete="off"><button class="go">Connect</button></form>
+<form id="login" hidden><label for="key">Dashboard key (from <code>scripts/bss.sh web</code>)</label><input id="key" autocomplete="off"><button class="go">Connect</button></form>
 <div id="message" role="alert"></div>
 <script src="/app.js"></script>
 <script src="/overview.js"></script>
