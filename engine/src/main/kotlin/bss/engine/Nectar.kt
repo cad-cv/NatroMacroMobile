@@ -38,7 +38,9 @@ object Nectar {
                 if (side(x, BOTTOM - n, EXACT) || side(x + 23, BOTTOM - n, EXACT)) filled = n + 1
                 if (n + 1 - filled > GAP) break
             }
-            return filled * 100.0 / ROWS
+            // The mark on the pink icon covers both sides for 13 rows, but no picture reaches the outermost column.
+            val plain = (0 until ROWS).takeWhile { match(x, BOTTOM - it, EXACT) }.size
+            return maxOf(filled, plain) * 100.0 / ROWS
         }
         level(1.0, 8) ?: level(DARKER, 4) ?: 0.0
     }

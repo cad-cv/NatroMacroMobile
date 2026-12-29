@@ -24,6 +24,8 @@ class NectarTest {
         assertEquals(mapOf("Comforting" to 0, "Motivating" to 2, "Satisfying" to 3, "Refreshing" to 2, "Invigorating" to 0), rows("nectar-2"))
         assertEquals("darker session", mapOf("Comforting" to 5, "Motivating" to 2, "Satisfying" to 0, "Refreshing" to 2, "Invigorating" to 0), rows("nectar-day1"))
         assertEquals("an empty comforting icon before the sky", mapOf("Comforting" to 0, "Motivating" to 1, "Satisfying" to 2, "Refreshing" to 2, "Invigorating" to 0), rows("nectar-day2"))
+        assertEquals("the mark on the pink icon covers both sides for 13 rows", mapOf("Comforting" to 18, "Motivating" to 18, "Satisfying" to 25, "Refreshing" to 12, "Invigorating" to 0), rows("nectar-pink1"))
+        assertEquals(mapOf("Comforting" to 17, "Motivating" to 19, "Satisfying" to 20, "Refreshing" to 0, "Invigorating" to 0), rows("nectar-pink2"))
         assertTrue(Nectar.read(picture("list-dim")).values.all { it == 0.0 })
     }
 
