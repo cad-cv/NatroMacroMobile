@@ -1,8 +1,9 @@
 # Patterns that come with a way to the field and settings of their own: pattern|field|path in third_party/natro/paths|settings as in fields.txt
 # DullySetupv2 (its README): a main account and two alts for tad sync.
-Bowl|Pine Tree|gtf-pinetree-dullymain|size=M|width=1|camera=Right|turns=4|sprinkler=Center|distance=1|percent=95|gathertime=10|convert=Reset|drift=0|shiftlock=1|invertFB=0|invertLR=0
-DullyBFF|Blue Flower|gtf-blueflower-dullymain|size=M|width=1|camera=Right|turns=4|sprinkler=Center|distance=1|percent=95|gathertime=10|convert=Reset|drift=0|shiftlock=1|invertFB=0|invertLR=0
-DullyBambv2|Bamboo|gtf-bamboo-dullymain|size=M|width=1|camera=Left|turns=4|sprinkler=Center|distance=1|percent=95|gathertime=10|convert=Reset|drift=0|shiftlock=1|invertFB=0|invertLR=0
+# The main account walks home (Dully: Reset), because a respawn deletes the bag: 902 million pollen at once.
+Bowl|Pine Tree|gtf-pinetree-dullymain|size=M|width=1|camera=Right|turns=4|sprinkler=Center|distance=1|percent=95|gathertime=10|convert=Walk|drift=0|shiftlock=1|invertFB=0|invertLR=0
+DullyBFF|Blue Flower|gtf-blueflower-dullymain|size=M|width=1|camera=Right|turns=4|sprinkler=Center|distance=1|percent=95|gathertime=10|convert=Walk|drift=0|shiftlock=1|invertFB=0|invertLR=0
+DullyBambv2|Bamboo|gtf-bamboo-dullymain|size=M|width=1|camera=Left|turns=4|sprinkler=Center|distance=1|percent=95|gathertime=10|convert=Walk|drift=0|shiftlock=1|invertFB=0|invertLR=0
 TSOuter-Dully|Pine Tree|gtf-pinetree-dullyalt|size=M|width=1|camera=None|turns=1|sprinkler=Center|distance=1|percent=100|gathertime=999|convert=Reset|drift=0|shiftlock=0|invertFB=0|invertLR=0
 bffalt1-ver2|Blue Flower|gtf-blueflower-dullyalt|size=M|width=1|camera=None|turns=1|sprinkler=Center|distance=1|percent=100|gathertime=999|convert=Reset|drift=0|shiftlock=0|invertFB=0|invertLR=0
 bambalt1-v2|Bamboo|gtf-bamboo-dullyalt|size=M|width=1|camera=None|turns=1|sprinkler=Center|distance=1|percent=100|gathertime=999|convert=Reset|drift=0|shiftlock=0|invertFB=0|invertLR=0

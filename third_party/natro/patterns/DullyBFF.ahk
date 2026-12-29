@@ -2,7 +2,7 @@
 ; config
 patternWidth:=2
 patternHeight:=6
-patternReps:=5
+patternReps:=2 ; Dully: 5; the field is as narrow as the pattern, so it lines up on the corner more often
 ; towards corner
 nm_Walk(5, RightKey),nm_Walk(12, BackKey)
 ; away from corner
