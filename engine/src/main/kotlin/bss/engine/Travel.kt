@@ -21,8 +21,14 @@ class Travel(private val clock: Clock, private val input: Input, private val eye
         host.key("D", true)
         try {
             val end = clock.ms() + 10_000
+            var jump = clock.ms() + JUMP_MS
             while (!sees(Sign.RED_CANNON)) {
                 if (clock.ms() > end) throw Lost("the cannon sign did not show up")
+                if (clock.ms() > jump) { // too early the first time: we push against the edge of the roof
+                    log("jumping onto the roof again")
+                    host.key("SPACE", true); clock.sleep(100); host.key("SPACE", false)
+                    jump = clock.ms() + JUMP_MS
+                }
                 clock.sleep(15)
             }
         } finally { host.key("D", false) }
@@ -35,9 +41,12 @@ class Travel(private val clock: Clock, private val input: Input, private val eye
         throw Lost("the cannon sign went away")
     }
 
+    /** The sign of our hive; it takes a moment after the last step. */
+    fun arrived() = shows(1000) { f -> Signs.read(f).any { it in OUR_SIGNS } }
+
     /** From the ramp: hold left until one of our hive signs shows, step back if it was passed (nm_findHiveSlot). */
     fun findHive(host: ScriptHost) {
-        if (!atHive()) {
+        if (!arrived()) {
             host.key("A", true)
             try {
                 val end = clock.ms() + 15_000
@@ -142,6 +151,7 @@ class Travel(private val clock: Clock, private val input: Input, private val eye
         val OUR_SIGNS = setOf(Sign.COLLECT_POLLEN, Sign.MAKE_HONEY, Sign.STOP_MAKING)
         val HIVE_SIGNS = OUR_SIGNS + Sign.CLAIM_HIVE
         const val RESPAWN_MS = 7000L
+        const val JUMP_MS = 2500L // a good jump shows the sign well before
         const val HIVE_TILES = 9.2 // from one hive to the next (nm_claimHiveSlot)
         /** Hive 1 is on the right, 6 on the left: first to the nearer end, then back and on to the other one. */
         fun row(first: Int): List<Int> { val (right, left) = (first - 1 downTo 1).toList() to (first + 1..6).toList()

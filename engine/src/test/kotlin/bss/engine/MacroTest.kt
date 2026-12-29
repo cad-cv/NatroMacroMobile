@@ -135,6 +135,37 @@ class MacroTest {
         assertTrue("${game.statuses}", game.honey >= 1)
     }
 
+    /** Clone 3 on 2026-12-28: at hive 3 the sign takes a moment, and the search to the left was off the pad before it came. Or the landing really is too far left. */
+    @Test fun findsHiveThreeAfterAnyLanding() {
+        for ((left, ms) in listOf(0.0 to 0L, 0.25 to 300L, 0.25 to 900L, 1.0 to 300L, 2.0 to 0L, -1.0 to 300L)) {
+            val game = FakeBeeSwarm(FakeClock(20_000_000))
+            game.landsLeft = left; game.signMs = ms
+            play(15, game)
+            assertTrue("$left hives left, sign after $ms ms: ${game.statuses}", game.statuses.none { "problem" in it } && game.honey >= 5 && game.respawns == 0)
+        }
+    }
+
+    /** The jump onto the roof can come too early; then only another one helps, not pushing against the edge. */
+    @Test fun jumpsAgainAtTheEdgeOfTheRoof() {
+        game.deafJumps = 2
+        play(10)
+        assertTrue("${game.statuses}", game.statuses.none { "problem" in it } && game.honey >= 1 && game.respawns == 0)
+    }
+
+    /** Only three problems without any gathering between them are a reason to join again; it costs the hour of the report. */
+    @Test fun aGoodFieldForgivesEarlierProblems() {
+        var seen = 0
+        play(60) { game.missHome = if (game.statuses.count { "gathering in" in it } % 3 == 0) 0 else 1; game.statuses.count { "our hive did not show up" in it }.let { if (it > seen) { seen = it; game.hideCannon = 2 } } } // the respawn takes one of the two away
+        assertTrue("${game.statuses}", seen >= 4 && game.statuses.count { "the cannon sign did not show up" in it } >= 3)
+        assertEquals("${game.statuses}", 1, game.joins)
+    }
+
+    @Test fun joinsAgainWhenNoWayHomeWorks() {
+        game.missHome = 3
+        play(40)
+        assertEquals("${game.statuses}", 3 to 2, game.statuses.count { "our hive did not show up" in it } to game.joins)
+    }
+
     @Test fun visitsDispensersAndBoostersOnTime() {
         game.settings += mapOf("HoneyDisCheck" to "1", "BlueberryDisCheck" to "1", "FieldBooster1" to "Red", "FieldBooster2" to "Mountain")
         play(150)

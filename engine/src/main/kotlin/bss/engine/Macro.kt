@@ -40,16 +40,17 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
     private var gathered = false // since the last time the balloon was emptied
     private var fieldIndex = 0
     private var lastBooster: String? = null
+    private var failures = 0 // since the last field
+    private var strays = 0 // ways home in a row that missed our hive
 
-    /** Runs until interrupted. After a failure it respawns; after three in a row, or without a hive, it joins again. */
+    /** Runs until interrupted. After a failure it respawns; after three without a field between them, three missed ways home in a row, or without a hive, it joins again. */
     fun run() {
-        var failures = 0
         // Whoever opened the game may have left the camera on "Follow". Before any key press, or the menu hides the setting.
         // Walking by touch needs that setting for sure, and only a new join shows it for sure.
         if (inGame() && !touchWalk()) camera.setClassic()
         while (true) {
             try {
-                if (failures >= 3 || (touchWalk() && !joined) || !stillInGame()) { rejoin(); failures = 0 }
+                if (failures >= 3 || strays >= 3 || (touchWalk() && !joined) || !stillInGame()) { rejoin(); failures = 0; strays = 0 }
                 if (hive == 0) claim() else if (failures > 0) recover()
                 while (called() == null) if (!gardener.work()) visit(Jobs.due(session.now(), lastBooster, session::setting) ?: break)
                 called().let { boost ->
@@ -91,12 +92,15 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
             session.status("died in ${field.name}; going back")
             clock.sleep(6000).let { null } // the game puts us at the spawn first
         } finally { if (field.shiftLock) press("SHIFT") } // it is a toggle
+        failures = 0 // it works again; joining would cost the hour of the report
         if (reason == null) return hop()
         run(turnBack)
         turnBack = ""
         session.status("$reason; going home")
         if (field.walkBack && walkHome(field)) {
+            strays++
             travel.findHive(host)
+            strays = 0
             convert()
         } else recover()
     }
@@ -124,7 +128,12 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
     private fun walkHome(field: Field): Boolean {
         class NoCannon : Exception()
         if (field.name == "Pine Tree") host.beforeE = { if (!findBlueCannon()) throw NoCannon() } // others press E at a portal or have no such key
-        try { run(session.script("paths", field.home)) } catch (_: NoCannon) {
+        val way = session.script("paths", field.home)
+        try {
+            run(way)
+            // Natro's ways end right at hive 3 if it is ours. With much haste the landing can be off; then on to the ramp, as for every other hive.
+            if (hive == 3 && "case 3" in way && !travel.arrived()) run("nm_Walk(5, FwdKey)\nnm_Walk(1.5, BackKey)\nnm_Walk(35, RightKey)\nnm_Walk(2.7, BackKey)")
+        } catch (_: NoCannon) {
             host.letGo()
             run("loop 4\nSend \"{\" ZoomOut \"}\"\nSend \"{\" RotRight \" 3}\"") // Dully's path has zoomed in and turned; a respawn leaves both
             session.status("could not find the blue cannon")

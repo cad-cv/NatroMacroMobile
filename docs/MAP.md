@@ -51,7 +51,7 @@
 | `Nectar.kt` | `Nectar.read`: levels from the icons; `NectarPlan.next`: what to plant next (Natro's Planters+); presets in `resources/nectar.txt` |
 | `BuffReader.kt` | `BuffReader.read`: haste stacks and coconut haste; shapes in `resources/haste.txt`, `digits.txt` |
 | `Fields.kt` | `Field`: defaults, walk to the sprinkler spot, `sprinklerSteps` by type, `recenter` (drift), camera turns, pattern variables |
-| `Travel.kt` | `gotoCannon`, `findHive`, `respawn`, `claimHive` |
+| `Travel.kt` | `gotoCannon`, `arrived`, `findHive`, `respawn`, `claimHive` |
 | `Macro.kt` | `Macro.run`: the whole loop and its recovery; `Session` |
 
 `FakeBeeSwarm` and `FakeGarden` (tests) are a painted fake game for whole-loop tests in `MacroTest` and `PlantersTest`.

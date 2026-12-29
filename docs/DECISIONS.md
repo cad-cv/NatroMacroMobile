@@ -84,3 +84,4 @@
   `Field.home` is now `wf-pinetree-glide`, Natro's newest way home: along the wall, jump and glide, no cannon.
 - 2026-12-28 The macro looks after itself (user: "make it always work automatically"): file `on` = macros the user wants on (`Wanted`; Stop clears it), `up.sh keep` beside the daemon, and the app's 15-minute job plus boot receiver for this phone. Macros that were stopped stay off.
 - 2026-12-28 An hourly report covers 60 minutes in the game without a break, not a clock hour (user: "they need to be full", "started from 0 when restart/disconnected"). A disconnect cuts the hour; the part stays on the dashboard if it is 10 minutes or longer, Discord gets whole hours only. The session totals go on after a disconnect.
+- 2026-12-28 Gathering resets the count of failures: joining again costs the hour of the report. Three ways home in a row that miss the hive still join again, because the honey of each is lost.

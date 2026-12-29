@@ -25,6 +25,15 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
     var takenHives = emptySet<Int>()
     var hideCannon = 0
     var claimed = false
+        set(yes) { if (yes && !field) ours = visitedSlot; field = yes }
+    private var ours = 0 // the number of our hive
+    var landsLeft = 0.0 // how far left of it the way home ends, in hives
+    var missHome = 0 // ways home that end somewhere else
+    var signMs = 0L // how long the sign takes after the last step back
+    private var signFrom = 0L
+    var deafJumps = 0 // jumps at the ramp that are too early or get lost
+    private var onRoof = false
+    private var leaving = false // on the way to the cannon
     var converting = false
     var balloon = 0.0 // seconds of work left in the hive balloon
     var balloonFill = 0.0 // what each gathering round adds
@@ -52,7 +61,7 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
             if (place == Place.FIELD && holding) bag = minOf(1.0, bag + ns / 1e9 * 0.012)
             if (health <= 0) { health = 1.0; bag = 0.0; place = Place.SPAWN; garden.field = "" }
             if (place != Place.HIVE) converting = false
-            else if (!claimed) for ((k, d) in listOf("A" to 1, "D" to -1)) if (k in held) along = (along + d * 7 * ns / 1e9 / 9.2).coerceIn(1.0, 6.0) // speed 28
+            else for ((k, d) in listOf("A" to 1, "D" to -1)) if (k in held) along = (along + d * 7 * ns / 1e9 / 9.2).coerceIn(1.0, 6.0) // speed 28
             if (converting) if (bag > 0) { bag = maxOf(0.0, bag - ns / 1e9 * 0.1); if (bag == 0.0) honey++ } else { balloon -= ns / 1e9; balloonTime += ns / 1e9 }
             if (bag == 0.0 && balloon <= 0) converting = false
             if ("D" in held && place == Place.RAMP && clock.now > signAt) if (hideCannon > 0) signAt = Long.MAX_VALUE else place = Place.CANNON
@@ -81,9 +90,10 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
         name.startsWith("gtp") -> { garden.field = name.removePrefix("gtp-"); "nm_Walk(1, LeftKey)" }
         folder == "patterns" -> File(System.getProperty("natro"), "patterns/$name.ahk").readText()
         name.startsWith("gtc") || name.startsWith("gtb") -> { machine = name; "nm_Walk(1, LeftKey)" }
-        name.startsWith("gtf") -> "nm_Walk(1, FwdKey)\nnm_gotoCannon()\nSend \"{e down}\"\nSleep 100\nSend \"{e up}\"\nSleep 5000"
+        name.startsWith("gtf") -> { leaving = true; "nm_Walk(1, FwdKey)\nnm_gotoCannon()\nSend \"{e down}\"\nSleep 100\nSend \"{e up}\"\nSleep 5000" }
         name == "wf-bamboo" -> "Send \"{e down}\"\nSleep 10\nSend \"{e up}\"\nnm_Walk(1, BackKey)" // the blue portal
         missBlue -> "Send \"{e down}\"\nSleep 10\nSend \"{e up}\"\nnm_Walk(1, BackKey)"
+        name == "wf-pinetree-glide" -> "nm_Walk(1, BackKey)\nswitch HiveSlot" + File(System.getProperty("natro"), "paths/$name.ahk").readText().substringAfterLast("switch HiveSlot").substringBefore("\n}") // its real end
         else -> "nm_Walk(1, BackKey)"
     }
 
@@ -107,7 +117,7 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
     val used = ArrayList<Pair<String, Long>>()
     override fun key(key: String, down: Boolean) {
         check(if (down) held.add(key) else held.remove(key)) { "$key twice" }
-        if (!down) return
+        if (!down) { if (key == "S" && place == Place.HIVE) signFrom = clock.now + signMs * 1_000_000; return }
         if (stick) { check(key in "WASD") { "$key while walking by touch" }; walkedByTouch = true }
         if (key == "SHIFT") shiftLock = !shiftLock
         if (place == Place.FIELD && key == "E" && !near) shopped++
@@ -129,8 +139,9 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
             key == "E" && place == Place.HIVE && claimed && (bag > 0 || balloon > 0) -> converting = !converting
             key == "W" && place == Place.SPAWN -> { along = 3.0; place = Place.HIVE }
             key == "D" && place == Place.SPAWN -> { along = 1.0; place = Place.HIVE }
-            key == "W" && place == Place.HIVE && claimed -> { place = Place.RAMP; signAt = clock.now + 1_000_000_000 }
-            key == "S" && place == Place.FIELD && !holding && bag > 0 -> { place = Place.HIVE; balloon += balloonFill; garden.field = "" }
+            key == "W" && place == Place.HIVE && claimed && leaving -> { leaving = false; place = Place.RAMP; onRoof = false; signAt = Long.MAX_VALUE }
+            key == "SPACE" && place == Place.RAMP && !onRoof -> if (deafJumps > 0) deafJumps-- else { onRoof = true; signAt = clock.now + 1_000_000_000 }
+            key == "S" && place == Place.FIELD && !holding && bag > 0 -> { place = if (missHome-- > 0) Place.LOST else Place.HIVE; along = ours + landsLeft; signFrom = clock.now + signMs * 1_000_000; balloon += balloonFill; garden.field = "" }
         }
     }
     override fun click(x: Int, y: Int) {
@@ -140,7 +151,7 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
         if (!menu && garden.click(x, y)) return
         if (x == Camera.MENU_X && y == Camera.MENU_Y) { menu = !menu; question = false }
         else if (menu && !question && y == 205) question = true
-        else if (question && y == 349) { question = false; menu = false; respawns++; garden.field = ""; hideCannon = maxOf(0, hideCannon - 1); place = if (claimed) Place.HIVE else Place.SPAWN; converting = false; if (looked) { looked = false; earlyMachines-- }; heading = if (awayAfterRespawn) 4 else 0 }
+        else if (question && y == 349) { question = false; menu = false; respawns++; garden.field = ""; hideCannon = maxOf(0, hideCannon - 1); place = if (claimed) Place.HIVE else Place.SPAWN; along = ours.toDouble(); signFrom = 0; converting = false; if (looked) { looked = false; earlyMachines-- }; heading = if (awayAfterRespawn) 4 else 0 }
     }
     override fun drag(x1: Int, y1: Int, x2: Int, y2: Int, ms: Long) = garden.drag(x1, y1)
     override fun wheel(x: Int, y: Int, notches: Int) = garden.wheel(notches)
@@ -181,7 +192,7 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
         if (boostMessage != "" && place == Place.MACHINE && usedAt >= 0 && machine.startsWith("gtb")) for (y in 0 until 160) for (x in 0 until 320) px[(380 + y) * 960 + 640 + x] = message.getRGB(x, y)
         val sign = when {
             place == Place.CANNON -> Sign.RED_CANNON
-            place != Place.HIVE || !claimed && (besideHive || visitedSlot in takenHives) -> null
+            place != Place.HIVE || !claimed && (besideHive || visitedSlot in takenHives) || claimed && (kotlin.math.abs(along - ours) > 0.35 || clock.now < signFrom) -> null
             !claimed -> if (claimedAt == Long.MAX_VALUE) Sign.CLAIM_HIVE else null
             converting -> Sign.STOP_MAKING
             bag > 0 || balloon > 0 -> Sign.MAKE_HONEY
@@ -214,6 +225,6 @@ fun FakeBeeSwarm.play(minutes: Int, trouble: () -> Unit = {}) {
     val travel = Travel(clock, this, this) { }
     lateinit var host: ScriptHost
     host = ScriptHost(clock, this, this, Speed(28.0), { travel.gotoCannon(host) }, { }) { Buffs() }
-    try { Macro(clock, this, this, this, host) { bss.ahk.NatroVars.path(3, 50, "Cannon") }.run() } catch (_: Stop) { releaseAll() }
+    try { Macro(clock, this, this, this, host) { bss.ahk.NatroVars.path(settings.getValue("HiveSlot").toInt(), 50, "Cannon") }.run() } catch (_: Stop) { releaseAll() }
     clock.ticks -= watch
 }

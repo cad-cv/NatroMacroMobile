@@ -223,7 +223,7 @@ class MacroRunner(private val instance: Instance) {
         val n = instance.screen.frameCount
         if (n != seen) instance.screen.strip(BuffReader.ROWS)?.let {
             seen = n
-            if (!BuffReader.covered(it)) last = tracker.read(it).also { b -> if (b != last) synchronized(strips) { strips.addLast(it); if (strips.size > 40) strips.removeFirst() } }
+            last = tracker.read(it).also { b -> if (b != last) synchronized(strips) { strips.addLast(it); if (strips.size > 40) strips.removeFirst() } }
         }
         if (tracker.see(last)) say("[${instance.id}] haste ${last.haste}${if (last.coconutHaste) " + coconut" else ""}")
         return tracker.current

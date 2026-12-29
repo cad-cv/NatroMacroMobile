@@ -64,6 +64,23 @@ class BuffReaderTest {
         for (n in 1..2) assertEquals("0-after$n", 0, tracker.read(frame("0-after$n")).haste)
     }
 
+    /** The icon is hidden long before haste ends, and at the hive a sign covers it for a minute: then the clock counts. */
+    @Test fun hasteEndsByTheClock() {
+        val clock = FakeClock()
+        val tracker = BuffTracker(clock)
+        fun look(name: String) { tracker.see(tracker.read(frame(name))); clock.sleep(25) }
+        repeat(20) { look("10-made") }
+        assertEquals(1.0, BuffReader.left(frame("10-made")), 0.3)
+        val time = (BuffReader.left(frame("10-made")) * 20_000).toLong()
+        assertEquals(true, time > 5000)
+        clock.sleep(time - 2000)
+        repeat(20) { look("0-gone1") }
+        assertEquals("not over yet", 10, tracker.current.haste)
+        clock.sleep(60_000)
+        look("0-gone1")
+        assertEquals("the first picture after a pause counts at once", 0, tracker.current.haste)
+    }
+
     private fun frame(name: String): Frame {
         val strip = ImageIO.read(javaClass.getResource("/buffs/$name.png"))
         val px = IntArray(960 * 540)

@@ -33,6 +33,16 @@ object BuffReader {
         return Buffs(haste = found.firstOrNull()?.let { stacks(f, it) } ?: 0, coconutHaste = found.size > 1)
     }
 
+    /** How much of the first haste icon is still white, 0 to 1: it drains evenly from the top, so this is the share of its time that is left. */
+    fun left(f: Frame): Double {
+        val x0 = (0..LAST).firstOrNull { runner(f, it, false) > 0 }?.let { x -> (x..x + 4).maxBy { runner(f, it, false) } } ?: return 0.0
+        // Its left edge is free of the runner and the counter; one row may be hidden.
+        fun edge(y: Int) = (0..3).any { lit(f[x0 + it, y]) }
+        var top = BOTTOM + 1
+        while (top > ROWS.first && (edge(top - 1) || top - 2 >= ROWS.first && edge(top - 2))) top--
+        return (BOTTOM + 1 - top).toDouble() / (BOTTOM + 1 - ROWS.first)
+    }
+
     /** An action sign or its Tap box lies over the icons, so they tell nothing. */
     fun covered(f: Frame): Boolean {
         fun all(xs: IntProgression, ys: IntProgression, test: (Int) -> Boolean): Boolean { val p = ys.flatMap { y -> xs.map { x -> f[x, y] } }; return p.count(test) >= p.size * 0.9 }
@@ -119,18 +129,32 @@ class BuffTracker(private val clock: Clock) {
     private var since = 0L
     private var bright = Long.MIN_VALUE / 2
     private var stacks = 0
+    private val ends = ArrayDeque<Long>() // when haste runs out, by the last clear pictures
+    private var asked = Long.MIN_VALUE / 2
+
+    /** Haste never ends early. Until its time is over a picture without it only means that a sign or a colorful background hides the icon. */
+    private fun running() = ends.isNotEmpty() && clock.ms() < ends.sorted()[ends.size / 2]
 
     /** The last two seconds of an icon look like grey rock, so they only count right after a clear one. */
     fun read(f: Frame): Buffs {
+        if (BuffReader.covered(f)) return if (running()) current else Buffs()
         val clear = BuffReader.read(f)
-        if (clear.haste > 0) { bright = clock.ms(); stacks = clear.haste; return clear }
-        return if (clock.ms() - bright < ENDING_MS) BuffReader.read(f, stacks) else clear
+        if (clear.haste > 0) {
+            if (clock.ms() - bright > PAUSE_MS) ends.clear()
+            bright = clock.ms(); stacks = clear.haste
+            ends.addLast(bright + (BuffReader.left(f) * HASTE_MS).toLong()); if (ends.size > 9) ends.removeFirst()
+            return clear
+        }
+        val fading = if (clock.ms() - bright < ENDING_MS) BuffReader.read(f, stacks) else clear
+        return if (fading.haste == 0 && running()) current else fading
     }
 
     /** Returns true if [current] changed. */
     fun see(b: Buffs): Boolean {
+        val paused = clock.ms() - asked > PAUSE_MS // nobody walked, so [current] is old: at the hive even a minute
+        asked = clock.ms()
         if (b != next) { next = b; since = clock.ms() }
-        if (next == current || clock.ms() - since < HOLD_MS) return false
+        if (next == current || !paused && clock.ms() - since < HOLD_MS) return false
         current = next
         return true
     }
@@ -138,5 +162,7 @@ class BuffTracker(private val clock: Clock) {
     companion object {
         const val HOLD_MS = 300L
         private const val ENDING_MS = 3000
+        private const val PAUSE_MS = 1000
+        private const val HASTE_MS = 20_000
     }
 }
