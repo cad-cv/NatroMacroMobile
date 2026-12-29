@@ -148,6 +148,7 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
         if (ignoredTaps > 0) { ignoredTaps--; return }
         if (x == Hud.SLOT_X && y == Hud.SLOT_Y) { if (place == Place.FIELD) sprinklers++; slotAt = clock.now; return }
         if (x == Hud.slotX(5) && y == Hud.SLOT_Y) { glitterTaps++; if (place == Place.FIELD && refuseGlitter-- <= 0) { glitters += now(); glitterAt = clock.now } else refusedAt = clock.now; return }
+        if (x == Hud.slotX(3) && y == Hud.SLOT_Y) { snowflakes += clock.ms(); return }
         if (x == Hud.slotX(4) && y == Hud.SLOT_Y) { enzymes += now(); if (enzymesShow) enzymesAt = clock.now; return }
         if (!menu && garden.click(x, y)) return
         if (x == Camera.MENU_X && y == Camera.MENU_Y) { menu = !menu; question = false }
@@ -166,6 +167,11 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
     var glitterTaps = 0
     val enzymes = ArrayList<Long>() // slot 4
     var enzymesShow = true
+    val snowflakes = ArrayList<Long>() // slot 3, in milliseconds
+    var leaderConverts = false
+    var saidHoney = 0
+    override fun makingHoney() { check(converting); saidHoney++ }
+    override fun leaderMakesHoney() = leaderConverts
     private var enzymesAt = Long.MIN_VALUE / 2
     var refuseGlitter = 0
     private var glitterAt = Long.MIN_VALUE / 2

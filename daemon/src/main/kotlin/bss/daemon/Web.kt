@@ -77,6 +77,7 @@ class WebServer(private val daemon: Daemon, address: () -> InetAddress) : AutoCl
 
     init {
         Sync.tell = peers::tell
+        Sync.tellHoney = peers::honey
         thread(isDaemon = true, name = "web") {
             while (!port.isClosed) port.accept()?.let { runCatching { accept(it) } }
         }
@@ -178,12 +179,12 @@ class WebServer(private val daemon: Daemon, address: () -> InetAddress) : AutoCl
         }
     }
 
-    override fun close() { Sync.tell = {}; peers.close(); port.close() }
+    override fun close() { Sync.tell = {}; Sync.tellHoney = {}; peers.close(); port.close() }
 
     private companion object {
         const val MAX_CONNECTIONS = 24
         const val LEASE_NS = 1_000_000_000L
-        val ALLOWED = setOf("walk", "tap", "key", "hold", "click", "drag", "wheel", "release", "restart", "join", "macro", "set", "unset", "copy", "choices", "take", "sync", "report")
+        val ALLOWED = setOf("walk", "tap", "key", "hold", "click", "drag", "wheel", "release", "restart", "join", "macro", "set", "unset", "copy", "choices", "take", "sync", "honey", "report")
 
         /** Commands that explain later why a clone stopped or left the game. */
         val LOGGED = setOf("macro", "walk", "release", "restart", "join", "copy")

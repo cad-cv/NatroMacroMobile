@@ -153,3 +153,5 @@ On the F4 since 16:28 (67701a7, backup `out/f4-before-fullhour`), with the dashb
 The user said yes: clone 1 walks home in boosted fields and DullyBFF lines up every 2 rounds (fca04bc), on the F4 since 19:44 (backup `out/f4-before-walkhome`). Not judged yet: count the ways home from Blue Flower.
 A second jump does not cure every missed cannon: clone 3 failed twice and clone 1 once right after the 19:27 start, each with three more jumps; clone 3 had 15 of 15 before that. Cause open.
 **Enzymes** (`Enzymes.kt`, 2026-12-28 20:00): `EnzymesSlot`, every `EnzymesMins` (10) while a boost is on. For clone 1, slot 4. PC tests, lint and Level 3 (27/27) green; not yet seen in the real game.
+**Snowflakes** (`Snowflakes.kt`, 2026-12-28 20:15): clone 3 uses one every 3 s from slot 3 while clone 1's macro makes honey (`Sync.honey`, command `honey`). Needs this version on both phones; the X7 went offline at 20:12 with 4% battery. Not yet seen in the real game.
+**Full bag before the glitter** (20:15): leaving a boosted field with 3 minutes or less left uses the glitter first (`Glitter.leaving`).

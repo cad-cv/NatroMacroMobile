@@ -104,6 +104,9 @@ class Peers(val list: List<Peer>) : AutoCloseable {
         }
     }
 
+    /** Tad sync: the leader makes honey. Said again every few seconds, so one that gets lost does not matter. */
+    fun honey() = list.forEach { p -> thread(isDaemon = true, name = "honey-${p.id}") { runCatching { p.command("honey") } } }
+
     fun find(id: String?) = list.firstOrNull { it.id == id?.toIntOrNull() }
     fun addTo(status: JSONObject): JSONObject {
         wantedAt = System.nanoTime()

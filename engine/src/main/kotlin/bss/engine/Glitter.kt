@@ -5,12 +5,13 @@ package bss.engine
 class Glitter(private val clock: Clock, private val input: Input, private val eyes: Eyes, private val session: Session) {
     private var used = false // for this boost
     private var tapped = Long.MIN_VALUE / 2
+    private var left = LEFT // seconds of the boost at which the glitter is due
     private var open = false // waiting for the game's answer to the last tap
 
     fun restart() { used = false; open = false }
 
     /** The boost that needs a glitter now, or null. */
-    fun due(): Boost? = if (ready()) session.boost()?.takeIf { it.until - session.now() in 1..LEFT } else null
+    fun due(): Boost? = if (ready()) session.boost()?.takeIf { it.until - session.now() in 1..left } else null
 
     /** A boost this short is still worth the way to the field if a glitter can extend it. */
     fun worth(b: Boost) = b.until - session.now() >= if (ready()) WAY else TadSync.WORTH
@@ -46,7 +47,14 @@ class Glitter(private val clock: Clock, private val input: Input, private val ey
         while (due()?.field == field) { eyes.clearFrame(clock)?.takeIf(Hud::visible)?.let { look(it, field) }; clock.sleep(150) }
     }
 
+    /** Going home soon: a glitter that comes due at the hive would call us away from a full bag, so it is used now. */
+    fun leaving(field: String) {
+        left = HOME
+        try { use(field) } finally { left = LEFT }
+    }
+
     companion object {
+        private const val HOME = 180L // the way home, a full bag and the way back
         const val LEFT = 60L
         private const val WAY = 15L
         private const val AGAIN_MS = 8000L

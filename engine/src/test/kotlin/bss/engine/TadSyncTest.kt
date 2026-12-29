@@ -92,7 +92,7 @@ class TadSyncTest {
         var over = 0L
         play(24) { if (over == 0L && "gathering in Pine Tree" in game.statuses) over = game.now() }
         assertEquals("one, after a refused try: ${game.statuses}", 1 to 2, game.glitters.size to game.glitterTaps)
-        assertTrue("in the last minute: ${game.glitters[0] - start}", game.glitters[0] - start in 240..299)
+        assertTrue("in the last three minutes, on the way home with a full bag: ${game.glitters[0] - start}", game.glitters[0] - start in 120..299)
         assertTrue("then 15 more minutes: ${over - game.glitters[0]}", over - game.glitters[0] in 830..1000)
         assertTrue("${game.statuses}", game.statuses.none { "problem" in it })
     }
@@ -106,6 +106,37 @@ class TadSyncTest {
         }
         assertTrue("from the hive in time: ${game.glitters.map { it - left }}", game.glitters.size == 1 && game.glitters[0] - left in 5..64)
         assertEquals("then its own field until the next booster: ${game.statuses}", "Pine Tree", fields().last())
+    }
+
+    @Test fun aFullBagGoesHomeAfterTheGlitter() {
+        game.settings += mapOf("TadSync" to "Lead", "GlitterSlot" to "5", "ConvertBalloon" to "Never")
+        game.boost = Boost("Bamboo", game.now() + 900)
+        var from = 0
+        play(14) { // the bag gets full with more than a minute left, and emptying it takes longer than that
+            if (from == 0 && game.place == FakeBeeSwarm.Place.FIELD && game.bag > 0.9) { from = game.statuses.size; game.boost = Boost("Bamboo", game.now() + 110) }
+            if (from > 0 && game.converting && game.glitters.isEmpty()) game.bag = maxOf(game.bag, 0.5)
+        }
+        val s = game.statuses.drop(from)
+        assertTrue("the glitter comes before the honey: $s", from > 0 && s.indexOfFirst { "used a glitter" in it } in 0 until s.indexOf("making honey") && s.none { "problem" in it })
+    }
+
+    @Test fun snowflakesWhileTheLeaderMakesHoney() {
+        game.settings += mapOf("TadSync" to "Follow", "SnowflakeSlot" to "3", "FieldUntilMins1" to "120")
+        var from = 0L; var to = 0L
+        play(12) {
+            if (from == 0L && game.place == FakeBeeSwarm.Place.FIELD && game.bag > 0.2) { from = game.clock.ms(); game.leaderConverts = true }
+            if (from != 0L && to == 0L && game.clock.ms() - from > 90_000) { to = game.clock.ms(); game.leaderConverts = false }
+        }
+        assertTrue("about 30 in 90 s: ${game.snowflakes.size}", game.snowflakes.size in 24..31)
+        assertTrue("only then, never faster", game.snowflakes.all { it in from..to } && game.snowflakes.zipWithNext().all { (a, b) -> b - a >= 3000 })
+        assertEquals("a follower does not call others", 0, game.saidHoney)
+    }
+
+    @Test fun theLeaderSaysWhenItMakesHoney() {
+        game.settings += mapOf("TadSync" to "Lead")
+        game.balloonFill = 40.0
+        play(12)
+        assertTrue("${game.saidHoney}", game.saidHoney >= 30 && game.snowflakes.isEmpty())
     }
 
     @Test fun onlyTheLeaderUsesGlitter() {

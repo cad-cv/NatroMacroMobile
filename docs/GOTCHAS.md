@@ -149,3 +149,4 @@
 - A music note icon over grey ground reads as haste 1 for a moment (X7, 17:03:15). Not fixed: only 10% of speed. `BuffReader.covered` no longer sees the signs at the hive (they sit about 3 rows lower now); the clock in `BuffTracker` makes up for it.
 - `gather` looked at the bag only once per lap and needed it full for the whole lap: with DullyBFF (46 s) clone 1 ran on for over a minute with a full bag. Ten seconds full in a row end the lap now (`Full`).
 - Going home by Reset deletes the bag: 902M pollen at 17:30 on 2026-12-28, 779M at 19:14. All DullySetup patterns (`setups.txt`) say convert=Reset. Stopping and starting the macro respawns too.
+- Clone 1 went home with a full bag 70 s before the end of a boost, was called away for the glitter after 4 s of making honey, and stood in the field with the same full bag (20:03, 2026-12-28). The glitter now comes before the way home. A test that only looked at what follows the glitter passed with the fault too.

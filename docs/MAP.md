@@ -32,6 +32,7 @@
 | `Signs.kt` | `Signs.read`: blue/red action signs; templates in `resources/signs/` |
 | `Health.kt` | `Health.read` (health bar at the top right, only there while hurt), `Health.died` (a low bar vanished); `Died` ends a pattern |
 | `Glitter.kt` | `Glitter.due/look/use`: the leader extends a boost with a glitter from the hotbar in its last minute (`GlitterSlot`) |
+| `Snowflakes.kt` | `Snowflakes.look`: a snowflake every `SnowflakeSecs` while the leader makes honey (`SnowflakeSlot`); the news travels by `Sync.honey` and the command `honey` |
 | `Enzymes.kt` | `Enzymes.look/use`: enzymes from the hotbar every `EnzymesMins` while a boost is on, in the field and at the hive (`EnzymesSlot`) |
 | `Hud.kt` | `Hud.visible` (is the game on screen), `Hud.bag` (fill of the pollen bar), menus, `question` (Yes/No box), `refused` (red message) |
 | `Options.kt` | `Options`: every setting with Natro's name, range and default; the dashboard draws itself from it |

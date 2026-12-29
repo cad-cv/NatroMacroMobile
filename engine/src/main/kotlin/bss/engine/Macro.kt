@@ -17,6 +17,9 @@ interface Session {
     /** Tad sync: the field that is boosted now, and the news that we have boosted one. */
     fun boost(): Boost? = null
     fun boosted(boost: Boost) = Unit
+    /** Tad sync: the leading account says every second that it makes honey, and the others ask if it does. */
+    fun makingHoney() = Unit
+    fun leaderMakesHoney() = false
 }
 
 /** Ends a pattern because a planter's sign came by. */
@@ -36,6 +39,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
     private val gardener = Gardener(clock, input, eyes, session, inventory, { run(it) }, ::findSign, ::recover)
     private val glitter = Glitter(clock, input, eyes, session)
     private val enzymes = Enzymes(clock, input, session)
+    private val snowflakes = Snowflakes(clock, input, session)
     private var hive = 0
     private var fresh = false // just joined, so we stand at the spawn and own no hive
     private var turnBack = "" // camera turn to undo before any walk home
@@ -98,6 +102,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         } finally { if (field.shiftLock) press("SHIFT") } // it is a toggle
         failures = 0 // it works again; joining would cost the hour of the report
         if (reason == null) return hop()
+        glitter.leaving(field.name)
         run(turnBack)
         turnBack = ""
         session.status("$reason; going home")
@@ -270,7 +275,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
                     var looked = clock.ms()
                     host.watch = {
                         if (planter && eyes.frame()?.let(Signs::prompt) == true) throw Passing()
-                        eyes.frame()?.takeIf(Hud::visible)?.let { if (health.died(it, clock.ms())) throw Died(); glitter.look(it, field.name); enzymes.look(it, field.name) }
+                        eyes.frame()?.takeIf(Hud::visible)?.let { if (health.died(it, clock.ms())) throw Died(); glitter.look(it, field.name); enzymes.look(it, field.name); snowflakes.look(it) }
                         if (clock.ms() - looked >= 1000) { leave(); looked = clock.ms(); eyes.frame()?.takeIf(Hud::visible)?.let {
                             low = minOf(low, Hud.bag(it))
                             if (Hud.bag(it) * 100 < field.percent - 2) room = clock.ms() else if (clock.ms() - room > FULL_MS) throw Full()
@@ -336,6 +341,8 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
             enzymes.use(eyes)
             val f = eyes.clearFrame(clock)?.takeIf(Hud::visible) ?: throw Lost("the game is not on screen")
             val signs = Signs.read(f)
+            snowflakes.look(f)
+            if (Sign.STOP_MAKING in signs && TadSync.role(session::setting) == "Lead") session.makingHoney()
             looks = if (done(Hud.bag(f), signs)) looks + 1 else 0
             if (looks >= 3) return true
             if (looks == 0 && Sign.MAKE_HONEY in signs) press("E")

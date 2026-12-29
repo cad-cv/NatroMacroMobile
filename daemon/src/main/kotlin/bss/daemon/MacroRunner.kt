@@ -154,6 +154,8 @@ class MacroRunner(private val instance: Instance) {
             override fun join(public: Boolean) = PUBLIC.let { instance.join(if (public) it else settings["ServerLink", it]) }
             override fun boost() = Sync.now()
             override fun boosted(boost: Boost) { Sync.set(boost) }
+            override fun makingHoney() = Sync.honey(ours = true)
+            override fun leaderMakesHoney() = Sync.leaderMakesHoney()
             override fun status(text: String) { status = text; say("[${instance.id}] macro: $text"); report.status(text) }
         }
         onSince = android.os.SystemClock.elapsedRealtime()
