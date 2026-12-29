@@ -22,6 +22,9 @@ interface Session {
 /** Ends a pattern because a planter's sign came by. */
 private class Passing : Exception()
 
+/** Ends a pattern because the bag is full; a lap can take 46 seconds. */
+private class Full : Exception()
+
 /** Ends a pattern because another field is boosted (TadSync). */
 private class Called(val field: String) : Exception()
 
@@ -260,13 +263,17 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
                 if (byTouch) tool(false, true)
                 tool(true, byTouch)
                 var low = 1.0 // the emptiest the bag looked during this lap
+                var room = clock.ms() // when the bag last had room
                 try {
                     val planter = gardener.looksFor(field.name)
                     var looked = clock.ms()
                     host.watch = {
                         if (planter && eyes.frame()?.let(Signs::prompt) == true) throw Passing()
                         eyes.frame()?.takeIf(Hud::visible)?.let { if (health.died(it, clock.ms())) throw Died(); glitter.look(it, field.name) }
-                        if (clock.ms() - looked >= 1000) { leave(); looked = clock.ms(); eyes.frame()?.takeIf(Hud::visible)?.let { low = minOf(low, Hud.bag(it)) } }
+                        if (clock.ms() - looked >= 1000) { leave(); looked = clock.ms(); eyes.frame()?.takeIf(Hud::visible)?.let {
+                            low = minOf(low, Hud.bag(it))
+                            if (Hud.bag(it) * 100 < field.percent - 2) room = clock.ms() else if (clock.ms() - room > FULL_MS) throw Full()
+                        } }
                     }
                     run(pattern, field.patternVars())
                 } catch (_: Passing) {
@@ -278,6 +285,9 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
                     if (ours) gardener.loot()
                     session.status("gathering in ${field.name}")
                     centred = 0
+                } catch (_: Full) {
+                    host.letGo()
+                    return "the bag is full"
                 } catch (e: Exception) {
                     if (e is Called || e is Died) host.letGo()
                     throw e
@@ -419,6 +429,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         const val TAP_MS = 60L // the game acts when the finger lifts
         const val TOOL_X = 700
         const val TOOL_Y = 400
+        const val FULL_MS = 10_000L // off the field the capacity drops, and the bag looks full for some seconds
         const val CENTRE_MS = 90_000L // drift grows slowly; the way to the corner and back takes about five seconds
         const val NO_CHANGE_MS = 300_000L
         /** A join takes about 20 s. Roblox sometimes ignores the link and stays on its home screen. */

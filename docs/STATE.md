@@ -148,3 +148,4 @@ Ways home on `wf-pinetree-glide` until 17:03: clone 3 9 of 15, almost all misses
 goes on to the ramp, a second jump at the cannon, haste ends by the clock, and only three problems without a field between them (or three missed ways home in a row) rejoin.
 Tests on this build: PC and lint green, Level 3 27/27, `test_report.py` 6/6.
 On the F4 since 16:28 (67701a7, backup `out/f4-before-fullhour`), with the dashboard port fix. The user stopped clone 1 on the dashboard at 16:27:48: leave it off until they start it. Clone 2 plays, its report hour began at 16:32:36.
+Waiting for the user's yes (2026-12-28 19:20): clone 1 walks home in boosted fields, DullyBFF lines up every 2 rounds instead of 5, and an F4 install with the haste, cannon and full-bag fixes.

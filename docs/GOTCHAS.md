@@ -147,3 +147,5 @@
 - Natro's ways home stop right at hive 3 if that is ours. Its sign takes a moment, and `findHive` had already walked off to the left. Now `Travel.arrived` waits, and if the landing was off `walkHome` goes on to the ramp.
 - Failed cannon trips stood on the wooden ramp pushing against the edge of the roof for 10 s; `gotoCannon` jumps again after 2.5 s.
 - A music note icon over grey ground reads as haste 1 for a moment (X7, 17:03:15). Not fixed: only 10% of speed. `BuffReader.covered` no longer sees the signs at the hive (they sit about 3 rows lower now); the clock in `BuffTracker` makes up for it.
+- `gather` looked at the bag only once per lap and needed it full for the whole lap: with DullyBFF (46 s) clone 1 ran on for over a minute with a full bag. Ten seconds full in a row end the lap now (`Full`).
+- Going home by Reset deletes the bag: 902M pollen at 17:30 on 2026-12-28, 779M at 19:14. All DullySetup patterns (`setups.txt`) say convert=Reset. Stopping and starting the macro respawns too.

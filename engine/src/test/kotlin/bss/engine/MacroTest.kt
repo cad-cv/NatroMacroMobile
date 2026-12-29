@@ -291,6 +291,16 @@ class MacroTest {
         assertTrue("$calm rounds, with dips ${other.honey}: ${other.statuses}", other.honey in calm - 1..calm)
     }
 
+    /** Clone 1 on 2026-12-28: a lap of DullyBFF takes 46 seconds, and it ran on with a full bag. */
+    @Test fun goesHomeSoonAfterTheBagIsFull() {
+        game.settings["FieldPattern1"] = "DullyBFF"
+        game.settings["FieldUntilMins1"] = "10"
+        var full = 0L
+        var worst = 0L
+        play(12) { if (game.place != FakeBeeSwarm.Place.FIELD || game.bag < 1) full = clock.now else if (game.holding) worst = maxOf(worst, clock.now - full) }
+        assertTrue("ran on for ${worst / 1_000_000_000} s; ${game.statuses}", worst > 0 && worst < 15_000_000_000 && "the bag is full; going home" in game.statuses)
+    }
+
     @Test fun respawnsIfEscIsIgnored() {
         game.hideCannon = 1
         game.deafToEsc = true
