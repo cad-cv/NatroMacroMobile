@@ -105,6 +105,7 @@ class PhoneInput(private val i: () -> Instance) : Input, Eyes {
     override fun hold(x: Int, y: Int, down: Boolean) = if (down) i().touch.down(Touch.TOOL, x.toFloat(), y.toFloat()) else i().touch.up(Touch.TOOL)
     override fun releaseAll() { i().stick.use(false); i().touch.letGo(); i().keyboard.releaseAll() }
     override fun frame() = i().screen.frame()
+    override fun strip(rows: IntRange) = i().screen.strip(rows)
     override fun ageMs() = i().screen.frameAgeMs
 }
 
@@ -156,6 +157,7 @@ class MacroRunner(private val instance: Instance) {
             override fun boosted(boost: Boost) { Sync.set(boost) }
             override fun makingHoney() = Sync.honey(ours = true)
             override fun leaderMakesHoney() = Sync.leaderMakesHoney()
+            override fun note(text: String) { say("[${instance.id}] macro: $text"); report.message(text) }
             override fun status(text: String) { status = text; say("[${instance.id}] macro: $text"); report.status(text) }
         }
         onSince = android.os.SystemClock.elapsedRealtime()
@@ -179,7 +181,7 @@ class MacroRunner(private val instance: Instance) {
     }
 
     /** Keys and taps sent to another screen, such as Roblox's home page, could press anything. */
-    private fun needGame() = check(phone.frame()?.let(Hud::visible) == true) { "the game is not on screen" }
+    private fun needGame() = check(phone.ageMs() <= 500 && phone.strip(Hud.BAR_ROWS)?.let(Hud::visible) == true) { "the game is not on screen" }
 
     private fun travel(host: ScriptHost) = Travel(SystemClock, phone, phone) { host.warn(it) }
 

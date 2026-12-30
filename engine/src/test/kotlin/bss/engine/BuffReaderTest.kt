@@ -17,7 +17,8 @@ class BuffReaderTest {
             val ending = if (listOf("last", "gone", "fading", "after").any { it in f.name }) maxOf(expected.haste, 1).let { if ("after" in f.name) 10 else it } else 0
             BuffReader.read(Frame(960, 540, px, 0), ending).let { if (it != expected) wrong += "${f.name} read as ${it.haste}" }
             val rows = px.copyOfRange(BuffReader.ROWS.first * 960, (BuffReader.ROWS.last + 1) * 960)
-            assertEquals(f.name, false, BuffReader.covered(Frame(960, 540, px, 0)))
+            val covered = f.nameWithoutExtension in setOf("0-hive", "0-tapbox", "0-stop", "0-logo1", "0-logo2")
+            assertEquals(f.name, covered, BuffReader.covered(Frame(960, 540, px, 0)))
             assertEquals(f.name, BuffReader.read(Frame(960, 540, px, 0)), BuffReader.read(Frame(960, 540, rows, 0, BuffReader.ROWS.first)))
         }
         assertEquals(emptyList<String>(), wrong)
@@ -29,6 +30,34 @@ class BuffReaderTest {
         val px = IntArray(960 * 540)
         for (y in 0 until strip.height) for (x in 0 until strip.width) px[(y + 78) * 960 + x] = strip.getRGB(x, y)
         assertEquals(true, BuffReader.covered(Frame(960, 540, px, 0)))
+    }
+
+    @Test fun aCoveredRowStillShowsHasteOnTheLeft() {
+        val clock = FakeClock()
+        val tracker = BuffTracker(clock)
+        val f = frame("0-stop")
+        val haste = frame("10-made")
+        for (y in BuffReader.ROWS) for (x in 0..26) f.pixels[y * 960 + x] = haste[495 + x, y]
+        assertEquals(true, BuffReader.covered(f))
+        assertEquals(10, tracker.read(f).haste)
+        tracker.see(Buffs(haste = 10))
+        clock.sleep(500)
+        assertEquals(10, tracker.read(frame("0-stop")).haste)
+        clock.sleep(21_000)
+        assertEquals(0, tracker.read(frame("0-stop")).haste)
+    }
+
+    @Test fun dimmerIconRowsKeepTheirStacks() {
+        for (file in File(javaClass.getResource("/buffs")!!.toURI()).listFiles()!!.sorted()) for (round in listOf(0.0, 0.5)) {
+            val name = file.nameWithoutExtension
+            if (listOf("last", "fading", "gone").any { it in name }) continue
+            val f = frame(name)
+            for (i in 80 * 960 until 107 * 960) {
+                val p = f.pixels[i]
+                f.pixels[i] = ((p.r * 0.927 + round).toInt() shl 16) or ((p.g * 0.927 + round).toInt() shl 8) or (p.b * 0.927 + round).toInt()
+            }
+            assertEquals(name, Buffs(haste = name.substringBefore('-').toInt()), BuffReader.read(f))
+        }
     }
 
     @Test fun ignoresBouncingIcons() {

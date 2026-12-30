@@ -25,7 +25,7 @@ class Enzymes(private val clock: Clock, private val input: Input, private val se
         else if (clock.ms() - tapped > ANSWER_MS) {
             open = false
             // Every tap may have used one, so it does not go on tapping.
-            if (++unseen >= TRIES) done("could not see if the enzymes worked") else session.status("the enzymes did not work; trying again")
+            if (++unseen >= TRIES) done("could not see if the enzymes worked") else session.note("the enzymes did not work; trying again")
         }
         return open
     }
@@ -34,7 +34,7 @@ class Enzymes(private val clock: Clock, private val input: Input, private val se
         open = false
         unseen = 0
         session.save("LastEnzymes", "${session.now()}")
-        session.status(text)
+        session.note(text)
     }
 
     /** At the hive: the slot is dark for only a second, so this looks more often than the honey needs. */

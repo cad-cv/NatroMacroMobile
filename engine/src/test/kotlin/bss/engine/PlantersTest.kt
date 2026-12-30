@@ -53,6 +53,14 @@ class PlantersTest {
         for (name in listOf("refused-none1", "refused-none2", "refused-none3")) assertEquals(name, false, Hud.refused(picture(name, 640, 430)))
     }
 
+    @Test fun requiresTheDialogPanelAndToleratesOneDamagedButtonCorner() {
+        val f = picture("question-place", 250, 180)
+        f.pixels[310 * 960 + 330] = 0
+        assertTrue(Hud.question(f))
+        for (x in listOf(320, 480, 642)) f.pixels[328 * 960 + x] = 0
+        assertEquals(false, Hud.question(f))
+    }
+
     @Test fun growTimesCoverEveryFieldAndPlanter() {
         for (field in Field.all.keys) for (planter in Planters.CHOICES) assertTrue("$planter in $field", Planters.grow(field, planter).hours in 0.5..24.0)
         assertEquals(5.34, Planters.grow("Blue Flower", "Tacky").hours, 0.0)
@@ -143,6 +151,30 @@ class PlantersTest {
         slot(1, "Plastic" to "Rose")
         game.play(10)
         assertTrue(told, "rose" in game.garden.growing)
+    }
+
+    @Test fun droppedScrollIsNotTheEndOfTheInventory() {
+        game.place = FakeBeeSwarm.Place.PATCH
+        game.appear(0)
+        game.garden.own("Plastic Planter")
+        val input = object : Input by game {
+            var dropped = false
+            override fun wheel(x: Int, y: Int, notches: Int) {
+                if (notches < 0) dropped = false
+                else if (!dropped) { dropped = true; return }
+                game.wheel(x, y, notches)
+            }
+        }
+        val inventory = Inventory(game.clock, input, game)
+        assertTrue(inventory.find("Plastic Planter") != null)
+    }
+
+    @Test fun damagedTitleEdgeDoesNotHideAnItemOrInventOneOnABlankPanel() {
+        val f = picture("list-planters", 0, 165)
+        f.pixels[320 * 960 + 88] = 0
+        assertEquals(listOf("Candy Planter", "Red Clay Planter", "Blue Clay Planter"), Titles.read(f).map { Titles.match(it, Planters.TITLES) })
+        f.pixels.fill(0xFFE0E0E0.toInt())
+        assertTrue(Titles.read(f).isEmpty())
     }
 
     @Test fun findsThePlanterWhileTheGameStutters() {

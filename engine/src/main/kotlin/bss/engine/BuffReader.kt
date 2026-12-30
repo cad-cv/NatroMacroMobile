@@ -45,9 +45,21 @@ object BuffReader {
 
     /** An action sign or its Tap box lies over the icons, so they tell nothing. */
     fun covered(f: Frame): Boolean {
-        fun all(xs: IntProgression, ys: IntProgression, test: (Int) -> Boolean): Boolean { val p = ys.flatMap { y -> xs.map { x -> f[x, y] } }; return p.count(test) >= p.size * 0.9 }
-        return all(334..376 step 3, 82..84) { minOf(it.r, it.g, it.b) > 215 && maxOf(it.r, it.g, it.b) - minOf(it.r, it.g, it.b) <= 24 } ||
-            all(336..626 step 5, 87..90) { it.r > 90 && it.r - it.g > 50 && it.r - it.b > 50 }
+        // The Tap panel moves down four pixels as it settles. The blue "Collect Pollen" sign
+        // has no Tap panel, so also check for a full-width colored band with lettering beneath.
+        fun white(p: Int) = minOf(p.r, p.g, p.b) > 215 && maxOf(p.r, p.g, p.b) - minOf(p.r, p.g, p.b) <= 24
+        fun tap(y: Int) = (334..376 step 3).count { x -> white(f[x, y]) && white(f[x, y + 2]) } >= 14
+        if (grey(f[326, 87]) && grey(f[386, 87]) && (tap(82) || tap(86))) return true
+        var red = 0
+        var blue = 0
+        for (x in 336..626 step 5) {
+            val p = f[x, 88]
+            if (p.r > 90 && p.r - p.g > 50 && p.r - p.b > 50) red++
+            if (p.b - p.r > 40 && p.b > 130 && p.r < 200) blue++
+        }
+        return red >= 54 || blue >= 56 && (94..106 step 2).sumOf { y ->
+            (395..626 step 3).count { x -> white(f[x, y]) }
+        } >= 50
     }
 
     private val icon = BuffReader::class.java.getResourceAsStream("/haste.txt")!!.reader().readLines().drop(1)
@@ -64,7 +76,12 @@ object BuffReader {
         if (dark >= USED_UP && empty.count { (k, y) -> black(f[x0 + k, y]) } >= empty.size * DARK) return dark
         fun litRow(y: Int) = (4..7).count { k -> lit(f[x0 + k, y]) } >= 3
         if (!litRow(BOTTOM) || !litRow(BOTTOM - 1)) return 0.0
-        val score = figure.count { (k, y) -> grey(f[x0 + k, y]) }.toDouble() / figure.size
+        // Scale the runner as well as its background. A dim Melody otherwise looks like one stack.
+        val dim = (4..7).count { f[x0 + it, BOTTOM].g in 219..226 } >= 3
+        val score = figure.count { (k, y) ->
+            val p = f[x0 + k, y]
+            if (dim) grey(p, 101, 163, 25) else grey(p)
+        }.toDouble() / figure.size
         if (score < FIGURE) return 0.0
         val rows = white.filter { (k, y) -> k > 2 && litRow(y) }
         return if (rows.count { (k, y) -> lit(f[x0 + k, y]) } >= rows.size * MATCH) score else 0.0
@@ -77,9 +94,13 @@ object BuffReader {
         return counter(f, x0, digits.getValue(stacks)) > COUNTER
     }
 
-    /** Pure light grey; the "Tap" boxes nearby are slightly blue. */
-    private fun lit(p: Int) = minOf(p.r, p.g, p.b) >= 236 && maxOf(p.r, p.g, p.b) <= 244 && maxOf(p.r, p.g, p.b) - minOf(p.r, p.g, p.b) <= 2
-    private fun grey(p: Int, from: Int = 110) = minOf(p.r, p.g, p.b).let { it >= from && maxOf(p.r, p.g, p.b) - it <= 28 } && maxOf(p.r, p.g, p.b) <= 175
+    /** Same two brightness levels as nectar. Tap boxes nearby are slightly blue. */
+    private fun lit(p: Int): Boolean {
+        val high = maxOf(p.r, p.g, p.b)
+        val low = minOf(p.r, p.g, p.b)
+        return (low >= 236 && high <= 244 || low >= 219 && high <= 226) && high - low <= 2
+    }
+    private fun grey(p: Int, from: Int = 110, to: Int = 175, spread: Int = 28) = minOf(p.r, p.g, p.b).let { it >= from && maxOf(p.r, p.g, p.b) - it <= spread } && maxOf(p.r, p.g, p.b) <= to
 
     private fun black(p: Int) = maxOf(p.r, p.g, p.b).let { it in 30..95 && it - minOf(p.r, p.g, p.b) <= 28 }
 
@@ -137,7 +158,7 @@ class BuffTracker(private val clock: Clock) {
 
     /** The last two seconds of an icon look like grey rock, so they only count right after a clear one. */
     fun read(f: Frame): Buffs {
-        if (BuffReader.covered(f)) return if (running()) current else Buffs()
+        // The leftmost icons can still be read while the sign covers the rest.
         val clear = BuffReader.read(f)
         if (clear.haste > 0) {
             if (clock.ms() - bright > PAUSE_MS) ends.clear()
@@ -145,6 +166,7 @@ class BuffTracker(private val clock: Clock) {
             ends.addLast(bright + (BuffReader.left(f) * HASTE_MS).toLong()); if (ends.size > 9) ends.removeFirst()
             return clear
         }
+        if (BuffReader.covered(f)) return if (running()) current else Buffs()
         val fading = if (clock.ms() - bright < ENDING_MS) BuffReader.read(f, stacks) else clear
         return if (fading.haste == 0 && running()) current else fading
     }

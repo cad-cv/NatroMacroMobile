@@ -23,16 +23,28 @@ class SignsTest {
         for (f in files) {
             val expected = f.name.substringBefore('-').let { if (it == "none") emptySet() else setOf(Sign.valueOf(it)) }
             println(f.name + Sign.entries.joinToString("") { " %s=%.2f".format(it, Signs.score(frame(f), it)) })
-            assertEquals(f.name, expected, Signs.read(frame(f)))
+            val full = frame(f)
+            val rows = Signs.ROWS
+            val strip = Frame(960, 540, full.pixels.copyOfRange(rows.first * 960, (rows.last + 1) * 960), 0, rows.first)
+            assertEquals(f.name, expected, Signs.read(full))
+            assertEquals(f.name, expected, Sign.entries.filter { Signs.sees(strip, it) }.toSet())
+            assertEquals(f.name, Signs.prompt(full), Signs.prompt(strip))
             assertEquals(f.name, expected, Sign.entries.filter { Signs.score(frame(f), it) >= 0.85 }.toSet())
         }
     }
 
-    /** BLUE_CANNON-1 was taken while the sign slid in, so its box lies between two pixels (0.94, the limit is 0.95). */
+    /** Includes the blue cannon while the sign is still sliding in. */
     @Test fun theTapBoxMeansThereIsSomethingToPress() {
-        for (f in files) if (f.name != "BLUE_CANNON-1.png") for (background in listOf(0, -1)) {
-            val action = listOf("CLAIM_HIVE", "RED_CANNON", "MAKE_HONEY", "STOP_MAKING").any(f.name::startsWith)
+        for (f in files) for (background in listOf(0, -1)) {
+            val action = listOf("CLAIM_HIVE", "RED_CANNON", "BLUE_CANNON", "MAKE_HONEY", "STOP_MAKING").any(f.name::startsWith)
             assertEquals(f.name, action, Signs.prompt(frame(f, background)))
+        }
+    }
+
+    @Test fun settledSignsCoverTheBuffRow() {
+        for (file in files) {
+            val sign = !file.name.startsWith("none") || file.name == "none-cooldown.png"
+            assertEquals(file.name, sign, BuffReader.covered(frame(file)))
         }
     }
 

@@ -56,6 +56,57 @@ class HudTest {
         }
     }
 
+    @Test fun readsPastDamageButNotAcrossAnEmptyStretch() {
+        val f = frame(File(javaClass.getResource("/bars/0.png")!!.toURI()))
+        for (y in 54..56) for (x in 533..717) {
+            if (y == 55 || x == 548 || x in 632..643) continue
+            f.pixels[y * 960 + x] = color(55)
+        }
+        f.pixels[57 * 960 + 515] = 0
+        assertEquals(true, Hud.visible(f))
+        assertEquals(0.54, Hud.bag(f), 0.01)
+        val rows = Hud.BAR_ROWS
+        val strip = Frame(960, 540, f.pixels.copyOfRange(960 * rows.first, 960 * (rows.last + 1)), 0, rows.first)
+        assertEquals(true, Hud.visible(strip))
+        assertEquals(Hud.bag(f), Hud.bag(strip), 0.0)
+        f.pixels.fill(0xFFBBBBBB.toInt())
+        assertEquals(false, Hud.visible(f))
+        for (y in 54..56) for (x in 533..717) f.pixels[y * 960 + x] = 0xFF2070FF.toInt()
+        assertEquals(false, Hud.visible(f))
+    }
+
+    @Test fun redMessageBehindTheLastHotbarSlot() {
+        val f = Frame(960, 540, IntArray(960 * 540), 0)
+        fun paint(xs: IntRange, ys: IntRange) {
+            for (y in ys) for (x in xs) f.pixels[y * 960 + x] = 0xFFC9291E.toInt()
+        }
+        paint(695..945, 500..501)
+        assertEquals(false, Hud.refused(f))
+        paint(695..945, 502..516)
+        assertEquals(true, Hud.refused(f))
+        paint(640..959, 430..520)
+        assertEquals(false, Hud.refused(f))
+    }
+
+    @Test fun aFrozenOrCoveredPictureCannotConfirmAnAction() {
+        val clock = FakeClock()
+        val game = FakeBeeSwarm(clock)
+        game.place = FakeBeeSwarm.Place.FIELD
+        game.appear(0)
+        val stale = object : Eyes by game { override fun ageMs() = 600L }
+        assertEquals(null, stale.clearFrame(clock))
+        assertEquals(false, Hud.waitFor(stale, clock, 200, Hud::visible))
+        game.popup = true
+        val popup = game.frame()
+        popup.pixels[34 * 960 + 560] = -1
+        assertEquals(true, Hud.popup(popup))
+        assertEquals(null, game.clearFrame(clock))
+        val until = clock.ms() + 300
+        val stutter = object : Eyes by game { override fun ageMs() = if (clock.ms() < until) 600L else 10L }
+        game.popup = false
+        assertEquals(true, stutter.clearFrame(clock)?.let(Hud::visible))
+    }
+
     @Test fun knowsWhenTheCameraLooksAwayFromTheHive() {
         for (f in java.io.File(javaClass.getResource("/hive")!!.toURI()).listFiles()!!) for (night in listOf(1, 3)) {
             val strip = javax.imageio.ImageIO.read(f)
@@ -64,6 +115,14 @@ class HudTest {
                 px[(y + 290) * 960 + x + 180] = (it.r / night shl 16) or (it.g / night shl 8) or it.b / night }
             assertEquals("${f.name} night $night", f.name.startsWith("away"), Hud.facesAway(Frame(960, 540, px, 0)))
         }
+    }
+
+    @Test fun solidBlueAndRedScenesDoNotLookLikeButtonsOrCooldowns() {
+        val f = Frame(960, 540, IntArray(960 * 540) { 0xFF253776.toInt() }, 0)
+        assertEquals(false, Hud.menu(f))
+        assertEquals(false, Hud.respawnQuestion(f))
+        f.pixels.fill(0xFFC03020.toInt())
+        assertEquals(false, Signs.cooldown(f))
     }
 
     @Test fun knowsRobloxsMenuAndTheRespawnQuestion() {

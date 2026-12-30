@@ -21,8 +21,10 @@ object Titles {
         while (y <= 488 - BAND) {
             val paper = light(f[88, y])
             if (paper in 195.0..240.0 && f[88, y].let { maxOf(it.r, it.g, it.b) - minOf(it.r, it.g, it.b) } < 6 &&
-                (0 until BAND).all { k -> kotlin.math.abs(light(f[88, y + k]) - paper) < 4 && kotlin.math.abs(light(f[258, y + k]) - paper) < 4 }) {
-                found += Title(y, Array(ROWS) { k -> DoubleArray(RIGHT - LEFT) { x -> ((paper - light(f[LEFT + x, y + SKIP + k])) / (paper * 0.83)).coerceIn(0.0, 1.0) } })
+                (0 until BAND).count { k -> kotlin.math.abs(light(f[88, y + k]) - paper) < 4 && kotlin.math.abs(light(f[258, y + k]) - paper) < 4 } >= BAND - 1) {
+                val ink = Array(ROWS) { k -> DoubleArray(RIGHT - LEFT) { x -> ((paper - light(f[LEFT + x, y + SKIP + k])) / (paper * 0.83)).coerceIn(0.0, 1.0) } }
+                // A plain grey wall is not a list of items. The shortest real name has over 110 pixels of ink.
+                if (ink.sumOf { it.sum() } >= 50) found += Title(y, ink)
                 y += BAND
             } else y++
         }
@@ -30,7 +32,12 @@ object Titles {
     }
 
     /** The best of [names] for this title, or null if it is none of them. */
-    fun match(title: Title, names: List<String>): String? = names.map { it to score(title, it) }.minByOrNull { it.second }?.takeIf { it.second < MATCH }?.first
+    fun match(title: Title, names: List<String>): String? {
+        val scores = names.distinct().map { it to score(title, it) }.sortedBy { it.second }
+        val best = scores.firstOrNull() ?: return null
+        // The two clay planters share most of their letters. Do not drag either on a near tie.
+        return best.first.takeIf { best.second < MATCH && (scores.size == 1 || scores[1].second - best.second > 0.04) }
+    }
 
     fun score(title: Title, name: String) = letters.score(title.ink, name)
 

@@ -316,6 +316,52 @@ class MacroTest {
         assertTrue("ran on for ${worst / 1_000_000_000} s; ${game.statuses}", worst > 0 && worst < 15_000_000_000 && "the bag is full; going home" in game.statuses)
     }
 
+    @Test fun neverLeavesOnASingleFullReadingAtTheEndOfALap() {
+        game.settings += mapOf("FieldPattern1" to "Stationary", "FieldUntilMins1" to "10")
+        var start = 0L
+        play(6) {
+            if (game.holding) {
+                if (start == 0L) start = clock.ms()
+                game.bag = if ((clock.ms() - start) % 10_000 >= 8000) 1.0 else 0.3
+            }
+        }
+        assertTrue("${game.statuses}", start > 0 && game.statuses.none { "going home" in it || "problem" in it })
+    }
+
+    @Test fun doesNotClaimAHiveOnTheHomeScreenAfterFailedJoins() {
+        game.ignoreJoins = 3
+        play(12)
+        assertEquals("${game.statuses}", 4, game.joins)
+        assertTrue("${game.statuses}", "waiting 5 minutes before trying to join again" in game.statuses &&
+            game.statuses.none { "problem" in it || "looking for our hive" in it } && game.honey > 0)
+    }
+
+    @Test fun aLateHiveSignAfterRespawnDoesNotTriggerAnotherClaim() {
+        game.claimed = true
+        game.place = FakeBeeSwarm.Place.FIELD
+        game.appear(0)
+        game.respawnSignMs = 9400
+        play(8)
+        assertEquals(0, game.joins)
+        assertEquals(1, game.respawns)
+        assertTrue("${game.statuses}", "claiming a hive" !in game.statuses && game.honey > 0)
+    }
+
+    @Test fun pausesAtTheRoofWhenAPopupHidesTheCannon() {
+        var coveredAt = 0L
+        play(7) {
+            if (coveredAt == 0L && game.place == FakeBeeSwarm.Place.RAMP && "D" in game.held && "W" !in game.held && "SPACE" !in game.held) {
+                coveredAt = clock.ms()
+            }
+            if (coveredAt > 0) {
+                val elapsed = clock.ms() - coveredAt
+                game.popup = elapsed in 610..2800
+                if (elapsed in 700..2700) check("D" !in game.held) { "walking blind" }
+            }
+        }
+        assertTrue("${game.statuses}", coveredAt > 0 && game.honey > 0 && game.respawns == 0)
+    }
+
     @Test fun respawnsIfEscIsIgnored() {
         game.hideCannon = 1
         game.deafToEsc = true

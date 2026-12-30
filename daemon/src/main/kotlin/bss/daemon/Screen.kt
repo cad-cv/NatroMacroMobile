@@ -31,9 +31,9 @@ class Screen(id: Int, private val width: Int, private val height: Int, dpi: Int)
                 val next = r.acquireLatestImage() ?: return@synchronized
                 latest?.close()
                 latest = next
+                lastFrameNs = System.nanoTime()
+                frames.incrementAndGet()
             }
-            frames.incrementAndGet()
-            lastFrameNs = System.nanoTime()
         }, Handler(thread.looper))
         Hidden.createDisplay("bss-$id", width, height, dpi, reader.surface, FLAGS)
     }

@@ -146,6 +146,19 @@ class TadSyncTest {
         assertEquals(0, game.glitterTaps)
     }
 
+    @Test fun confirmsEnzymesDuringStationaryGathering() {
+        game.settings += mapOf("TadSync" to "Lead", "FieldPattern1" to "Stationary", "EnzymesSlot" to "4")
+        var start = 0L
+        play(5) {
+            if (game.holding && start == 0L) {
+                start = game.now()
+                game.boost = Boost("Pine Tree", start + 900)
+            }
+        }
+        assertEquals("${game.statuses}", 1, game.enzymes.size)
+        assertTrue("${game.statuses}", game.enzymes.single() - start in 0..1 && "used enzymes" in game.statuses)
+    }
+
     @Test fun enzymesEveryTenMinutesOfABoost() {
         game.settings += mapOf("TadSync" to "Lead", "GlitterSlot" to "5", "EnzymesSlot" to "4", "ConvertBalloon" to "Every", "ConvertMins" to "8")
         game.balloonFill = 40.0

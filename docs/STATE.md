@@ -1,5 +1,13 @@
 # State (rewrite at the end of every session)
 
+## Detection and recovery · 2026-12-30
+
+The macro now checks the bag during long sleeps and across lap boundaries. It pauses a cannon or hive search when a popup covers the sign, waits for a delayed hive sign after respawning, and verifies a planter dialog before tapping. The inventory search retries a dropped scroll. A rejected sprinkler placement stays eligible for the next visit. An explicit warning that the character is outside the field starts recovery immediately.
+
+The build passed 201 tests and Android lint with warnings. The Android 17 emulator passed all 71 daemon checks, 27 dashboard checks and five report checks with a local mock server. The phones are still on their previous builds. Live verification is still needed for the missed-field warning and dimmer haste icons. Their tests use recorded letter shapes and brightness-scaled buff rows.
+
+## Earlier field notes
+
 **Milestone:** unattended loop with both accounts on the F4: join, claim hive, travel, gather, make honey, dispensers, boosters, planters
 (`bss.sh macro <id> on`, or "Start macro" on the dashboard). All big features planned for version 1 exist; the long tests are still running.
 

@@ -23,6 +23,21 @@ class HealthTest {
         }
     }
 
+    @Test fun twoMissesSeparatedByAScreenStallDoNotMeanDeath() {
+        val health = Health()
+        game.place = FakeBeeSwarm.Place.FIELD
+        game.appear(0)
+        game.health = 0.3
+        assertEquals(false, health.died(game.frame(), 0))
+        game.health = 1.0
+        assertEquals(false, health.died(game.frame(), 100))
+        assertEquals(false, health.died(game.frame(), 3000))
+        game.health = 0.9
+        assertEquals(false, health.died(game.frame(), 3200))
+        game.health = 1.0
+        repeat(20) { assertEquals(false, health.died(game.frame(), 3400L + 200 * it)) }
+    }
+
     @Test fun goesBackToTheFieldAfterDying() {
         game.settings += mapOf("TadSync" to "Follow", "FieldUntilMins1" to "120")
         game.boost = Boost("Bamboo", game.now() + 900)

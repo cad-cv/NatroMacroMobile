@@ -34,17 +34,17 @@ class Glitter(private val clock: Clock, private val input: Input, private val ey
         if (Messages.boosted(f) == field || waited in COOLING_MS..ANSWER_MS && Hud.slotUsed(f, slot)) {
             open = false
             used = true
-            session.status("used a glitter in $field; 15 more minutes")
+            session.note("used a glitter in $field; 15 more minutes")
             session.boosted(Boost(field, session.now() - waited / 1000 + TadSync.SECONDS))
         } else if (waited > ANSWER_MS) {
             open = false
-            session.status("the glitter did not work; trying again")
+            session.note("the glitter did not work; trying again")
         }
     }
 
     /** Right after arriving, before anything else. */
     fun use(field: String) {
-        while (due()?.field == field) { eyes.clearFrame(clock)?.takeIf(Hud::visible)?.let { look(it, field) }; clock.sleep(150) }
+        while (due()?.field == field) { look(eyes.gameFrame(clock), field); clock.sleep(150) }
     }
 
     /** Going home soon: a glitter that comes due at the hive would call us away from a full bag, so it is used now. */

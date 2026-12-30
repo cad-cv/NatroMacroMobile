@@ -44,6 +44,10 @@ class Reporter(private val instance: Instance) : AutoCloseable {
     fun status(text: String) {
         // A disconnect starts the hour at 0 again; what there was stays on the dashboard only.
         hourly.status(seconds(), text)?.let { thread(isDaemon = true, priority = Thread.MIN_PRIORITY) { runCatching { keepPart(it) }.onFailure { e -> say("[${instance.id}] ERROR report not kept: $e") } } }
+        message(text)
+    }
+
+    fun message(text: String) {
         val bad = PROBLEMS.any(text::startsWith)
         val wanted = when (settings["DiscordMessages", "Problems"]) { "All" -> true; "Problems" -> bad; else -> false }
         if (wanted) discord.message("[${clock(seconds())}] ${text.replaceFirstChar(Char::uppercase)}", if (bad) Discord.BAD else Discord.COLOR)

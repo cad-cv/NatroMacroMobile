@@ -9,7 +9,7 @@ class Snowflakes(private val clock: Clock, private val input: Input, private val
     fun look(f: Frame) {
         val slot = session.setting("SnowflakeSlot")?.toIntOrNull() ?: return
         val wanted = session.leaderMakesHoney()
-        if (wanted != on) { on = wanted; session.status(if (on) "using snowflakes while the leader makes honey" else "no more snowflakes; the leader is done") }
+        if (wanted != on) { on = wanted; session.note(if (on) "using snowflakes while the leader makes honey" else "no more snowflakes; the leader is done") }
         val every = ((session.setting("SnowflakeSecs")?.toDoubleOrNull() ?: 3.0) * 1000).toLong()
         if (!on || clock.ms() - tapped < every || Hud.slotUsed(f, slot)) return
         tapped = clock.ms()

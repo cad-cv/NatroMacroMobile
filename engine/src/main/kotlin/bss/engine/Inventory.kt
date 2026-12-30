@@ -30,23 +30,42 @@ class Inventory(private val clock: Clock, private val input: Input, private val 
         settle()
         val names = Planters.TITLES + name
         val found = HashSet<String>()
-        var before: List<Title>? = null
+        var before = emptyList<Title>()
+        var unchanged = 0
         repeat(MAX_STEPS) {
-            val now = titles()
-            if (before?.let { same(it, now) } == true) { seen = found; return null }
-            for (title in now) Titles.match(title, names)?.let { if (it == name && title.y <= LOWEST) return title.y; found += it }
+            var now = titles()
+            if (now.isEmpty()) {
+                clock.sleep(300)
+                now = titles()
+                if (now.isEmpty()) throw Lost("lost sight of the inventory")
+            }
+            // A dropped wheel event looks exactly like the end. Give it another notch on a fresh picture.
+            if (same(before, now)) {
+                if (++unchanged == 2) { seen = found; return null }
+            } else {
+                unchanged = 0
+                for (title in now) Titles.match(title, names)?.let {
+                    if (it == name && title.y <= LOWEST) return title.y
+                    found += it
+                }
+            }
             before = now
             input.wheel(WHEEL_X, WHEEL_Y, step)
             settle()
         }
-        return null
+        throw Lost("could not reach the end of the inventory")
     }
 
     /** The list glides for a moment. If the game stands still meanwhile, the picture is old and the next step would skip items. */
     private fun settle() {
         clock.sleep(550)
         val end = clock.ms() + 10_000
-        while (eyes.ageMs() > 150 && clock.ms() < end) { while (eyes.ageMs() > 150 && clock.ms() < end) clock.sleep(50); clock.sleep(400) }
+        var stalled = false
+        while (eyes.ageMs() > 150 || stalled) {
+            if (clock.ms() >= end) throw Lost("the inventory stopped updating")
+            stalled = eyes.ageMs() > 150
+            clock.sleep(if (stalled) 50 else 400)
+        }
     }
 
     /** Uses one [name] where we stand by dragging it into the game. False if we have none. */

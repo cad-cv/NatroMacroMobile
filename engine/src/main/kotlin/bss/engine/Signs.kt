@@ -9,26 +9,37 @@ object Signs {
 
     private val templates = Sign.entries.mapNotNull { sign -> load(sign.file)?.let { sign to it } }.toMap()
 
+    /** Includes the sliding Tap box, both edges of a cooldown and the search margin. */
+    val ROWS = 76..144
+
+    fun sees(f: Frame, sign: Sign) = templates[sign]?.let { matches(f, it) } == true
+
     /** Which signs are on screen. The letters must be white and the sign around them blue. */
     fun read(f: Frame): Set<Sign> = templates.filterValues { matches(f, it) }.keys
 
     /** The "Tap" box in front of an action, whatever the action is; Natro's e_button. Always at the same place. */
     fun prompt(f: Frame) = (-SHIFT..SHIFT).any { dy -> (-SHIFT..SHIFT).any { dx ->
-        val right = tapBox.count { (x, y, light) -> f[x + dx, y + dy].let { p ->
-            maxOf(p.r, p.g, p.b) - minOf(p.r, p.g, p.b) <= 24 && if (light) minOf(p.r, p.g, p.b) > 215 else maxOf(p.r, p.g, p.b) < 165 } }
-        right >= tapBox.size * 0.95
+        // During the slide the rim blends into the scene (88% dark, 97% light on the blue cannon).
+        // Check both parts independently so a blank white panel cannot make up for missing text.
+        enough(f, tapBox, tapBox.white, dx, dy, 0.90) { grey(it) && minOf(it.r, it.g, it.b) > 215 } &&
+            enough(f, tapBox, tapBox.back, dx, dy, 0.82) { grey(it) && maxOf(it.r, it.g, it.b) < 165 }
     } }
 
     /** A red sign without a Tap box, such as "Use the Wealth Clock (58:59)": the right place, but too early. */
     fun cooldown(f: Frame): Boolean {
-        val edge = listOf(87, 88, 89, 90, 130, 131, 132, 133).flatMap { y -> (336..626 step 5).map { x -> f[x, y] } }
-        return !prompt(f) && edge.count { it.r > 90 && it.r - it.g > 50 && it.r - it.b > 50 } >= edge.size * 0.9
+        fun darkRed(p: Int) = p.r > 90 && p.r - p.g > 50 && p.r - p.b > 50
+        val rows = listOf(87, 88, 89, 90, 130, 131, 132, 133)
+        if (rows.all { darkRed(f[325, it]) && darkRed(f[637, it]) }) return false
+        val xs = 336..626 step 5
+        return rows.sumOf { y -> xs.count { darkRed(f[it, y]) } } >= rows.size * xs.count() * 0.9 && !prompt(f)
     }
 
     private val tapBox = Signs::class.java.getResourceAsStream("/signs/tapbox.txt")!!.reader().readLines().let { lines ->
         val (x0, y0) = lines[0].split(" ").map(String::toInt)
-        lines.drop(1).flatMapIndexed { j, row -> row.indices.filter { row[it] != '.' }.map { Triple(x0 + it, y0 + j, row[it] == '#') } }
+        val points = lines.drop(1).flatMapIndexed { j, row -> row.indices.filter { row[it] != '.' }.map { it to j } }
             .filterIndexed { i, _ -> i % 5 == 0 }
+        val (white, dark) = points.partition { (x, y) -> lines[y + 1][x] == '#' }
+        Template(x0, y0, white, dark, false)
     }
 
     /** 0..1, the worse of the letter match and the sign match, best over small shifts. */
@@ -43,10 +54,10 @@ object Signs {
 
     /** The same as score >= MATCH, but it gives up on a position as soon as too many pixels are wrong. */
     private fun matches(f: Frame, t: Template) = (-SHIFT..SHIFT).any { dy -> (-SHIFT..SHIFT).any { dx ->
-        enough(f, t, t.white, dx, dy, ::white) && enough(f, t, t.back, dx, dy) { if (t.red) red(it) else blue(it) } } }
+        enough(f, t, t.white, dx, dy, MATCH, ::white) && enough(f, t, t.back, dx, dy, MATCH) { if (t.red) red(it) else blue(it) } } }
 
-    private inline fun enough(f: Frame, t: Template, points: List<Pair<Int, Int>>, dx: Int, dy: Int, test: (Int) -> Boolean): Boolean {
-        val most = points.size - kotlin.math.ceil(points.size * MATCH - 1e-9).toInt()
+    private inline fun enough(f: Frame, t: Template, points: List<Pair<Int, Int>>, dx: Int, dy: Int, threshold: Double, test: (Int) -> Boolean): Boolean {
+        val most = points.size - kotlin.math.ceil(points.size * threshold - 1e-9).toInt()
         var wrong = 0
         for ((x, y) in points) if (!test(f[t.x + x + dx, t.y + y + dy]) && ++wrong > most) return false
         return true
@@ -55,6 +66,7 @@ object Signs {
     private inline fun part(f: Frame, t: Template, points: List<Pair<Int, Int>>, dx: Int, dy: Int, test: (Int) -> Boolean) =
         points.count { (x, y) -> test(f[t.x + x + dx, t.y + y + dy]) }.toDouble() / points.size
 
+    private fun grey(p: Int) = maxOf(p.r, p.g, p.b) - minOf(p.r, p.g, p.b) <= 24
     private fun white(p: Int) = minOf(p.r, p.g, p.b) > 200
     private fun blue(p: Int) = p.b - p.r > 40 && p.b > 130 && p.r < 200
 

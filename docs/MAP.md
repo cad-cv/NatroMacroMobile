@@ -38,7 +38,7 @@
 | `Options.kt` | `Options`: every setting with Natro's name, range and default; the dashboard draws itself from it |
 | `Jobs.kt` | `Jobs.due`: which dispenser or booster trip is next; `Macro.visit` makes it; `upcoming`: the list for the dashboard |
 | `TadSync.kt` | tad sync: `Boost`, `TadSync.field` (settings for a boosted field); `Macro.called`, `hop`, `announce` act on it |
-| `Messages.kt` | `Messages.boosted`: which field the game says was boosted; shapes in `resources/message_letters.txt` (`scripts/message_letters.py`) |
+| `Messages.kt` | `Messages.boosted` identifies the boosted field and `Messages.outsideField` reads the sprinkler warning. Letter shapes live in `resources/message_letters.txt` (`scripts/message_letters.py`) |
 | `Letters.kt` | `Letters.score`: compares text on screen with a name by letter shapes; for `Titles` and `Messages` |
 | `Camera.kt` | `Camera.setClassic` after joining, `Camera.read`: the camera row of Roblox's menu; words in `resources/camera.txt` (`scripts/camera_words.py`) |
 | `Absence.kt` | `Absence.seen`, `restarted`: moves planter times and restarts the Wealth Clock's hour after time out of the game |

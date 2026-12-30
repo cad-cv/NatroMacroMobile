@@ -3,23 +3,39 @@ package bss.engine
 
 object Hud {
     /** A Roblox message such as "You joined ..." covers the pollen bar and the signs for some seconds. */
-    fun popup(f: Frame) = listOf(34, 38, 100, 104).all { y -> (560..740 step 12).all { x ->
-        f[x, y].let { it.r in 37..41 && it.g in 39..43 && it.b in 46..50 } } }
+    fun popup(f: Frame) = listOf(34, 38, 100, 104).all { y -> (560..740 step 12).count { x ->
+        f[x, y].let { it.r in 37..41 && it.g in 39..43 && it.b in 46..50 } } >= 15 }
 
     /** Roblox's own menu is open (its dark blue "Resume" button). */
-    fun menu(f: Frame) = button(f, 795..895, listOf(190, 194, 216, 220))
+    fun menu(f: Frame) = button(f, 795..895, listOf(190, 194, 216, 220), 244)
     /** The question whether to respawn is open (its "Respawn" button). */
-    fun respawnQuestion(f: Frame) = button(f, 200..460, listOf(322, 328, 366, 372))
+    fun respawnQuestion(f: Frame) = button(f, 200..460, listOf(322, 328, 366, 372), 305)
 
     /** The game's own blue box with a green "Yes" and a red "No", for planters and other items. */
-    fun question(f: Frame) = listOf(330 to 310, 330 to 341, 460 to 310, 460 to 341).all { (x, y) -> f[x, y].let { it.g > 75 && it.g > it.r * 2 && it.g > it.b * 1.8 } } &&
-        listOf(500 to 310, 500 to 341, 630 to 310, 630 to 341).all { (x, y) -> f[x, y].let { it.r > 130 && it.r > it.g * 3 && it.r > it.b * 3 } }
+    fun question(f: Frame): Boolean {
+        // Sample the blue panel around both buttons. The game also draws a slightly darker version.
+        if (listOf(320, 480, 642).any { x -> f[x, 328].let { it.r !in 35..65 || it.g !in 105..145 || it.b < 215 } }) return false
+        fun corners(left: Int, right: Int, matches: (Int) -> Boolean) =
+            listOf(f[left, 310], f[left, 341], f[right, 310], f[right, 341]).count(matches) >= 3
+        return corners(330, 460) { it.g > 75 && it.g > it.r * 2 && it.g > it.b * 1.8 } &&
+            corners(500, 630) { it.r > 130 && it.r > it.g * 3 && it.r > it.b * 3 }
+    }
 
     fun answer(input: Input, yes: Boolean) = if (yes) input.click(394, 326) else input.click(564, 326)
 
+    internal fun redMessage(p: Int) = p.r in 185..215 && p.g in 28..52 && p.b in 18..42
+
     /** A red message at the bottom right, such as "You can only have 3 Planters active at a time". */
-    fun refused(f: Frame) = (430..515).windowed(3, 2).any { rows -> rows.all { y -> (660..940 step 7).count { x ->
-        f[x, y].let { it.r in 185..215 && it.g in 28..52 && it.b in 18..42 } } >= 39 } }
+    fun refused(f: Frame): Boolean {
+        // Slot 7 and AUTO can cover the left end. Require a band with a right edge, not a red scene.
+        var rows = 0
+        for (y in 430..519) {
+            if (redMessage(f[940, y]) && !redMessage(f[953, y]) && (700..938 step 7).count { redMessage(f[it, y]) } >= 33) {
+                if (++rows == 3) return true
+            } else rows = 0
+        }
+        return false
+    }
 
     const val SLOT_X = 292
     const val SLOT_Y = 482
@@ -41,38 +57,87 @@ object Hud {
         return true
     }
 
-    private fun button(f: Frame, xs: IntRange, ys: List<Int>) = ys.all { y -> (xs step 5).count { x ->
-        f[x, y].let { it.r < 70 && it.g in 35..85 && it.b in 85..150 && it.b - it.r in 42..105 } } >= xs.count() / 5 * 0.95 }
+    private fun button(f: Frame, xs: IntRange, ys: List<Int>, outside: Int): Boolean {
+        fun blue(p: Int) = p.r < 70 && p.g in 35..85 && p.b in 85..150 && p.b - p.r in 42..105
+        // A blue wall can fill the entire sample. Check that the button ends before the next row.
+        val samples = xs step 5
+        return ys.all { y -> samples.count { blue(f[it, y]) } >= samples.count() * 0.90 } &&
+            samples.count { blue(f[it, outside]) } < samples.count() / 2
+    }
 
     /** On our hive pad after a respawn: true if the camera looks away, because then the back of the hive fills the bottom. */
     fun facesAway(f: Frame): Boolean {
-        val points = (290 until 390 step 4).flatMap { y -> (180 until 760 step 4).map { x -> f[x, y] } }
-        return points.count { it.r > 25 && it.r >= it.g && it.g > it.b * 1.6 && it.g > it.r * 0.6 } > points.size * 0.8
+        var hits = 0
+        var total = 0
+        for (y in 290 until 390 step 4) for (x in 180 until 760 step 4) {
+            val p = f[x, y]
+            if (p.r > 25 && p.r >= p.g && p.g > p.b * 1.6 && p.g > p.r * 0.6) hits++
+            total++
+        }
+        return hits > total * 0.8
     }
 
     private const val Y = 55 // below the numbers printed on the bar
+    /** Smallest strip containing both the bar and its label, also used by the dashboard. */
+    val BAR_ROWS = Y - 1..57
     private const val LEFT = 533
     private const val RIGHT = 717
     private const val HIDDEN = 2.5 // the first pixels of the bar are under the label
     private val LABEL = listOf(485, 500, 515, 526) // the white "Pollen" label left of the bar
 
     /** False on loading screens, in Roblox's menu, on the home screen and when disconnected: all of these hide or dim the bar. */
-    fun visible(f: Frame) = LABEL.all { f[it, 57].let { p -> minOf(p.r, p.g, p.b) > 160 } } && (LEFT..RIGHT step 8).count { filled(f[it, Y]) || empty(f[it, Y]) } >= 20
+    fun visible(f: Frame): Boolean {
+        if (LABEL.count { f[it, 57].let { p -> minOf(p.r, p.g, p.b) > 160 } } < 3) return false
+        // A blank light grey panel can match both the label and the old empty-bar test.
+        return (LEFT..RIGHT step 8).count { x -> bar(f, x) { filled(it) || empty(it) } } >= 20
+    }
 
-    /** 0.0 to 1.0. The filled part goes from green over olive (dullest, spread 59) to red; the rest is grey (spread up to 25). */
+    /** The three rows below the numbers agree even when text or a stray pixel cuts through one row. */
+    private inline fun bar(f: Frame, x: Int, test: (Int) -> Boolean): Boolean {
+        val a = test(f[x, Y])
+        val b = test(f[x, Y + 1])
+        return if (a == b) a else test(f[x, Y - 1])
+    }
+
+    /** 0.0 to 1.0. Bridge an isolated damaged column within the fill, never a gap into a second patch. */
     fun bag(f: Frame): Double {
-        var x = LEFT
-        while (x <= RIGHT && filled(f[x, Y])) x++
-        return if (x == LEFT) 0.0 else (x - LEFT + HIDDEN) / (RIGHT - LEFT + 1 + HIDDEN)
+        var end = LEFT
+        for (x in LEFT..RIGHT) {
+            if (bar(f, x, ::filled)) end = x + 1
+            else if (x > end) break
+        }
+        return if (end == LEFT) 0.0 else (end - LEFT + HIDDEN) / (RIGHT - LEFT + 1 + HIDDEN)
     }
 
     private fun spread(p: Int) = maxOf(p.r, p.g, p.b) - minOf(p.r, p.g, p.b)
-    private fun filled(p: Int) = spread(p) > 40 && maxOf(p.r, p.g, p.b) > 120
-    private fun empty(p: Int) = spread(p) <= 40 && maxOf(p.r, p.g, p.b) in 60..210
+    private fun filled(p: Int) = spread(p) > 40 && maxOf(p.r, p.g) > 120 && p.b < maxOf(p.r, p.g)
+    private fun empty(p: Int) = spread(p) <= 40 && maxOf(p.r, p.g, p.b) in 60..160
 }
 
-/** The screen once no Roblox message covers it. */
+/** Never act on a frozen picture. Allow brief rendering stalls without treating them as a disconnect. */
+internal fun Eyes.freshFrame(rows: IntRange? = null): Frame? {
+    if (ageMs() > 500) return null
+    return if (rows == null) frame() else strip(rows)
+}
+
+/** A brief fade or an unreadable bar should cost a second, not the bag and a respawn. */
+internal fun Eyes.gameFrame(clock: Clock): Frame {
+    val end = clock.ms() + 1000
+    do {
+        val f = clearFrame(clock)
+        if (f != null && Hud.visible(f)) return f
+        if (clock.ms() >= end) throw Lost("the game is not on screen")
+        clock.sleep(100)
+    } while (true)
+}
+
+/** A persistent overlay is not evidence that a sign or dialog underneath has disappeared. */
 fun Eyes.clearFrame(clock: Clock): Frame? {
-    val end = clock.ms() + 15_000
-    while (true) { val f = frame() ?: return null; if (!Hud.popup(f) || clock.ms() > end) return f; clock.sleep(200) }
+    val start = clock.ms()
+    while (true) {
+        val f = freshFrame()
+        if (f != null && !Hud.popup(f)) return f
+        if (clock.ms() - start >= if (f == null) 1500 else 15_000) return null
+        clock.sleep(if (f == null) 100 else 200)
+    }
 }

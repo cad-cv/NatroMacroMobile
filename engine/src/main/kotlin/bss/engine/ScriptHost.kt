@@ -12,7 +12,15 @@ class ScriptHost(private val clock: Clock, private val input: Input, private val
     private val held = LinkedHashSet<String>()
 
     override fun nanos() = clock.nanos()
-    override fun sleepUntil(at: Long) = clock.sleepUntil(at)
+    override fun sleepUntil(at: Long) {
+        // Stationary is a ten-second Sleep. Watch through long rests without moving a script's deadline
+        // or interrupting the short holds and gaps used for key taps.
+        while (watch != null && at - clock.nanos() > WATCH_NS) {
+            clock.sleepUntil(clock.nanos() + WATCH_NS)
+            look()
+        }
+        clock.sleepUntil(at)
+    }
     override fun gotoCannon() = cannon()
     private val warned = HashSet<String>()
     override fun warn(message: String) { if (warned.add(message)) log("script: $message") }
@@ -50,7 +58,7 @@ class ScriptHost(private val clock: Clock, private val input: Input, private val
         }
     }
 
-    /** Asked while walking, at most five times a second; it may throw to end the walk. Call [letGo] after that. */
+    /** Asked while walking or resting, at most five times a second; it may throw to end the walk. Call [letGo] after that. */
     var watch: (() -> Unit)? = null
     private var watched = 0L
 

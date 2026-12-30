@@ -65,8 +65,8 @@
 - Level 2 on an emulator that has just booted: once both copies got one key 84 ms late, 4 s into the first walk. The repeat was 64/64.
 - With the F4 connected, always name the device: `SERIAL=emulator-5554 ./test.sh`, or `level2.py -s ...`. Without it a test could reach the F4.
 - Nectar icons come in two shades: 100 % and 92.7 % (`78B375` or `6FA66C`), the same for a whole game session, maybe day and night. Only the first was known, so
-  in darker sessions all nectar read 0 and the automatic planters chose wrongly. `BuffReader.lit` wants white from 236 up; darker would be 222, so haste is
-  probably missed there too. Not fixed: no picture of haste in a darker session yet.
+  in darker sessions all nectar read 0 and the automatic planters chose wrongly. `BuffReader` also checks for the runner at 92.7% brightness.
+  The dimmer haste tests use scaled copies of the recorded rows. A live capture in that lighting is still needed.
 - `adb` hangs without an error when the F4 goes offline; `adb devices` still lists it. Put `timeout` before every adb command.
 - Level 2, 2026-12-27 evening: "phone in use" timing failed in every run (20 to 51 ms), old and new version alike, also after restarting the emulator, with no
   CPU taken by the host. d3f4ad8 had passed 64/64 earlier. Cause unknown. Compare with an older version in a `git worktree` before blaming a change.
@@ -81,7 +81,7 @@
 - `:engine` has no `lint` task (plain Kotlin); a wrong task name fails the whole Gradle call, and level2/3 then test the old APK. Stop when Gradle fails.
 - A full private server shows "Tu posición en la fila: 1" (a queue) instead of an error; the macro only sees that the game did not open.
 - Haste read 0 in every other picture: a nearly used up icon scored 0.70 at a limit of 0.70. `bss.sh strips <id>` saves the last 40 icon rows; look at them first.
-- Action signs lie over the buff icons from x=324, so near any sign haste cannot be read (`BuffReader.covered`); the last value counts.
+- Action signs cover the buff icons from x=324. `BuffTracker` uses a visible runner when possible and otherwise keeps the last known haste until its timer expires.
 - Action signs slide in from above for a moment. A template cut from such a picture sits too high; align it with a resting sign that shares words.
 - A game joined by hand (or with Roblox's "Reconnect" button) comes up with the camera on Follow; the macro must check it at its start, not only after its own join.
 - Bee Swarm can start without hotbar keys (no "[One]" on the slots) although walking and jumping keys work. A tap on the slot always works; after use it is dark with "0s" for a second.
@@ -94,7 +94,7 @@
   waits; repeats of the old key go on, so the character walks on. Touches do not wait. Proof: `dumpsys dropbox --print system_server_pre_watchdog`, and `MiuiInputKeyEventLog` lines 5.0 s apart. No trouble on the F4, whose screen nobody uses.
 - `/proc/uptime` counts sleep, `sent.log` does not; use `mLastWakeTime` in `dumpsys power` to line up a film with the keys.
 - The haste icon loses its last white about 2 s before it ends; reading 0 there made the walk far too long. Its grey figure alone looks like rock, so it only counts right after a clear icon.
-- The bag can look full at a third: a capacity boost (x8 on the X7's account) ends the moment the character is off the field, and the one look per lap sent it home after 6 minutes. `Macro.gather` takes the emptiest look of the lap.
+- The bag can look full at a third: a capacity boost (x8 on the X7's account) ends the moment the character is off the field, and the one look per lap sent it home after 6 minutes. `Macro.BagWatch` checks for ten seconds of sustained readings across laps and resets the check after gaps longer than 2.5 seconds.
 - ActualPineSkirt lines itself up on the wall in front and the tree on the left. A few tiles too far back it misses the tree and walks out over the snow. Pictures off the field show a red bag (capacity 42M instead of 340M), which counts them.
 - A new haste is reported 0.3 s late (`BuffTracker`); at 10 stacks that was 2.6 tiles. `ScriptHost.walk` corrects it within the same leg.
 - A haste icon in its last two seconds is see-through: over blue bubbles it is not dark, so haste seemed to end 1 s early and one leg went 10 tiles too far. The counter stays readable; `BuffReader.fading` uses it. The old dark rule is only for one stack (it saw x1 on night ground).
@@ -146,8 +146,13 @@
 - Walks failed mostly with much haste (cannon: 28% of 25 trips with 8 or more, else 4%; way home about 35% from haste 5 on, else 5%). Two causes. The sign at the hive covers the icons, so haste 10 from the field still counted when setting off a minute later; and a nearly used up icon is see-through and read as 0 over the colorful hives. `BuffTracker` now knows from the white level when haste ends (20 s, drains evenly), and the first picture after a pause counts at once.
 - Natro's ways home stop right at hive 3 if that is ours. Its sign takes a moment, and `findHive` had already walked off to the left. Now `Travel.arrived` waits, and if the landing was off `walkHome` goes on to the ramp.
 - Failed cannon trips stood on the wooden ramp pushing against the edge of the roof for 10 s; `gotoCannon` jumps again after 2.5 s.
-- A music note icon over grey ground reads as haste 1 for a moment (X7, 17:03:15). Not fixed: only 10% of speed. `BuffReader.covered` no longer sees the signs at the hive (they sit about 3 rows lower now); the clock in `BuffTracker` makes up for it.
+- Melody over grey ground can look like haste 1. Keep the dim runner’s color tolerance tight and test the `0-melody` rows in both shades. The Tap panel slides from rows 82–84 to 86–88. The blue Collect Pollen sign covers buffs without a Tap panel.
 - `gather` looked at the bag only once per lap and needed it full for the whole lap: with DullyBFF (46 s) clone 1 ran on for over a minute with a full bag. Ten seconds full in a row end the lap now (`Full`).
 - Going home by Reset deletes the bag: 902M pollen at 17:30 on 2026-12-28, 779M at 19:14. All DullySetup patterns (`setups.txt`) say convert=Reset. Stopping and starting the macro respawns too.
 - Clone 1 went home with a full bag 70 s before the end of a boost, was called away for the glitter after 4 s of making honey, and stood in the field with the same full bag (20:03, 2026-12-28). The glitter now comes before the way home. A test that only looked at what follows the glitter passed with the fault too.
 - Satisfying read 22% at any level from about 25% to full (the user saw it on 2026-12-28, 20:33; icons at 93% and 74%): the white mark covers both sides for 13 rows, more than the gap of 6. The outermost column is always plain, so it is read too. Reports before that show Satisfying too low, and the planters may have favoured it.
+
+- During a cannon or hive search, holding a movement key while a popup hides the sign can carry the character past it. `Travel.approach` releases the key, waits for a clear picture, then checks again before moving.
+- Both successful and rejected sprinkler taps darken the hotbar slot. The last slot can cover the left edge of red messages. A new rejection prevents caching that placement. Only the specific missed-field warning triggers immediate recovery. `MessagesTest` uses the recorded letter shapes to simulate this warning.
+- The Stationary pattern is a ten-second sleep. `ScriptHost` checks the screen during long waits so a one-second item confirmation is visible. Keep the script’s original deadline when adding work to these checks.
+- The dashboard and the macro both need all of `Hud.BAR_ROWS`. The third row only gets read when the first two disagree, so a cropped capture can appear to work on clean bars and fail on a noisy one.

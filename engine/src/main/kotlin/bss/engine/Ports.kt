@@ -26,6 +26,8 @@ class Frame(val width: Int, val height: Int, val pixels: IntArray, val nanos: Lo
 
 interface Eyes {
     fun frame(): Frame?
+    /** Read just the needed rows during fast movement. Coordinates stay in screen space. */
+    fun strip(rows: IntRange): Frame? = frame()
     /** How old the newest picture is. A game that stopped drawing cannot be steered. */
     fun ageMs(): Long
 }

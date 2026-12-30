@@ -8,14 +8,16 @@ class Died : Exception()
 class Health {
     private var last: Double? = null
     private var goneAt = 0L
+    private var missing = 0
 
     /** True once a low bar has been gone for a moment. Healing takes the bar through its upper part before it goes. */
     fun died(f: Frame, now: Long): Boolean {
         val level = read(f)
-        if (level != null) { last = level; goneAt = 0; return false }
+        if (level != null) { last = level; missing = 0; return false }
         if ((last ?: 1.0) > LOW) return false
-        if (goneAt == 0L) goneAt = now
-        return now - goneAt >= GONE_MS
+        // A long gap between two misses (popup, recentering or lag) is not sustained evidence.
+        if (++missing == 1) goneAt = now
+        return missing >= 3 && now - goneAt >= GONE_MS
     }
 
     companion object {

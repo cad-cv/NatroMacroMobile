@@ -40,7 +40,7 @@ class Gauges(private val screen: Screen) {
     /** The screen now belongs to a game that starts again. */
     @Synchronized fun forget() { bag = null; nectar = null; looks.clear() }
 
-    private companion object { val ROWS = 55..107 }
+    private companion object { val ROWS = Hud.BAR_ROWS.first..107 }
 }
 
 /** Uses cached health values: fetching them live would lock the window manager and delay keys. */

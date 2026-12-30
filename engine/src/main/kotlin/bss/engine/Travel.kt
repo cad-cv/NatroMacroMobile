@@ -11,54 +11,67 @@ open class Lost(message: String) : Exception(message)
 class NoHive : Lost("no free hive found")
 
 class Travel(private val clock: Clock, private val input: Input, private val eyes: Eyes, private val log: (String) -> Unit) {
-    fun sees(sign: Sign) = eyes.frame()?.let { sign in Signs.read(it) } == true
+    fun sees(sign: Sign) = eyes.freshFrame(Signs.ROWS)?.let { Signs.sees(it, sign) } == true
 
     /** From the ramp: jump onto the roof, hold right until the cannon sign shows, step back if it was passed. */
     fun gotoCannon(host: ScriptHost) {
         val run = { source: String -> Interpreter(host, KEYS).run(Parser.parse(source)) }
         run("Send \"{Space down}{\" RightKey \" down}\"\nSleep 100\nSend \"{Space up}\"\nWalk(2)\nSend \"{\" FwdKey \" down}\"\n" +
             "Walk(1.5)\nSend \"{\" FwdKey \" up}{\" RightKey \" up}\"")
-        host.key("D", true)
-        try {
-            val end = clock.ms() + 10_000
-            var jump = clock.ms() + JUMP_MS
-            while (!sees(Sign.RED_CANNON)) {
-                if (clock.ms() > end) throw Lost("the cannon sign did not show up")
-                if (clock.ms() > jump) { // too early the first time: we push against the edge of the roof
-                    log("jumping onto the roof again")
-                    host.key("SPACE", true); clock.sleep(100); host.key("SPACE", false)
-                    jump = clock.ms() + JUMP_MS
-                }
-                clock.sleep(15)
+        var jump = clock.ms() + JUMP_MS
+        approach(host, "D", 10_000, "the cannon sign did not show up", { Signs.sees(it, Sign.RED_CANNON) }) {
+            if (clock.ms() > jump) { // too early the first time: we push against the edge of the roof
+                log("jumping onto the roof again")
+                host.key("SPACE", true)
+                try { clock.sleep(100) } finally { host.key("SPACE", false) }
+                jump = clock.ms() + JUMP_MS
             }
-        } finally { host.key("D", false) }
+        }
         repeat(9) {
             clock.sleep(500)
-            if (sees(Sign.RED_CANNON)) return
+            if (shows(250) { Signs.sees(it, Sign.RED_CANNON) }) return
             log("walked past the cannon, stepping back")
             run("nm_Walk(1.5, LeftKey)")
         }
         throw Lost("the cannon sign went away")
     }
 
+    /** Stop moving while a notification hides the sign or the display stalls. A fast walk can pass a hive in half a second. */
+    private fun approach(host: ScriptHost, key: String, ms: Long, miss: String, found: (Frame) -> Boolean, moving: () -> Unit = {}) {
+        var end = clock.ms() + ms
+        val limit = end + 15_000
+        var held = false
+        try {
+            while (clock.ms() <= end) {
+                val f = eyes.freshFrame(34..Signs.ROWS.last)
+                if (f == null || Hud.popup(f)) {
+                    if (held) { host.key(key, false); held = false }
+                    val paused = clock.ms()
+                    val clear = eyes.clearFrame(clock) ?: throw Lost("the game is not on screen")
+                    if (found(clear)) return
+                    end = minOf(limit, end + clock.ms() - paused)
+                } else {
+                    if (found(f)) return
+                    if (!held) { host.key(key, true); held = true }
+                    moving()
+                }
+                clock.sleep(15)
+            }
+            throw Lost(miss)
+        } finally { if (held) host.key(key, false) }
+    }
+
+    private fun ours(f: Frame) = OUR_SIGNS.any { Signs.sees(f, it) }
+
     /** The sign of our hive; it takes a moment after the last step. */
-    fun arrived() = shows(1000) { f -> Signs.read(f).any { it in OUR_SIGNS } }
+    fun arrived() = shows(1000, ::ours)
 
     /** From the ramp: hold left until one of our hive signs shows, step back if it was passed (nm_findHiveSlot). */
     fun findHive(host: ScriptHost) {
-        if (!arrived()) {
-            host.key("A", true)
-            try {
-                val end = clock.ms() + 15_000
-                while (!atHive()) {
-                    if (clock.ms() > end) throw Lost("our hive did not show up")
-                    clock.sleep(15)
-                }
-            } finally { host.key("A", false) }
-        }
+        if (!arrived()) approach(host, "A", 15_000, "our hive did not show up", ::ours)
         repeat(9) {
             clock.sleep(500)
-            if (atHive()) return
+            if (shows(250, ::ours)) return
             log("walked past the hive, stepping back")
             Interpreter(host, KEYS).run(Parser.parse("nm_Walk(1.5, RightKey)"))
         }
@@ -76,13 +89,20 @@ class Travel(private val clock: Clock, private val input: Input, private val eye
     }
 
     private fun backAtHive(host: ScriptHost): Boolean {
-        if (!atHive()) return false
+        // A slow spawn can show the bar before the sign. Do not start claiming another hive on that first frame.
+        if (!shows(3000, ::ours)) return false
+        fun facingHive(f: Frame) = ours(f) && !Hud.facesAway(f)
+        if (shows(200, ::facingHive)) return true
         repeat(2) {
-            if (eyes.frame()?.let(Hud::facesAway) != true) return true
+            val f = eyes.gameFrame(clock)
+            if (!ours(f)) throw Lost("the hive sign went away")
+            if (!Hud.facesAway(f)) return true
             log("turning the camera to the hive")
             Interpreter(host, KEYS).run(Parser.parse("Send \"{\" RotRight \" 4}\"\nSleep 500"))
+            // A late turn must not immediately trigger a second half-turn that undoes it.
+            if (shows(1000, ::facingHive)) return true
         }
-        return eyes.frame()?.let(Hud::facesAway) == false
+        throw Lost("the camera still faces away from the hive")
     }
 
     /** Respawns through Roblox's menu; the phone version ignores Natro's "R" key. Ends on our hive pad, or at the spawn without a hive. */
@@ -90,7 +110,8 @@ class Travel(private val clock: Clock, private val input: Input, private val eye
         lives++
         input.releaseAll()
         repeat(4) { i ->
-            if (!shows(0, Hud::menu) && !shows(0, Hud::respawnQuestion)) {
+            val start = eyes.clearFrame(clock) ?: throw Lost("the game is not on screen")
+            if (!Hud.menu(start) && !Hud.respawnQuestion(start)) {
                 // The logo opens the same menu as ESC. Keys can be late or lost while someone uses the phone.
                 if (i % 2 == 0) input.click(Camera.MENU_X, Camera.MENU_Y) else { input.key("ESC", true); clock.sleep(60); input.key("ESC", false) }
                 if (!shows(3000, Hud::menu)) return@repeat
@@ -101,7 +122,8 @@ class Travel(private val clock: Clock, private val input: Input, private val eye
             clock.sleep(300)
             input.click(328, 349)
             clock.sleep(700)
-            if (!shows(0, Hud::respawnQuestion)) return clock.sleep(RESPAWN_MS)
+            // A missing image cannot confirm the tap. Re-read the dialog before attempting another reset.
+            if (shows(1200) { !Hud.respawnQuestion(it) && !Hud.menu(it) }) return clock.sleep(RESPAWN_MS)
         }
         throw Lost("could not respawn")
     }
@@ -139,17 +161,17 @@ class Travel(private val clock: Clock, private val input: Input, private val eye
                 Interpreter(host, KEYS).run(Parser.parse("nm_Walk(${"%.1f".format(java.util.Locale.ROOT, HIVE_TILES * abs(slot - at))}, ${if (slot > at) "LeftKey" else "RightKey"})"))
             }
             at = slot
-            if (!shows(1000) { Sign.CLAIM_HIVE in Signs.read(it) }) { log("hive $slot is taken"); continue }
+            if (!shows(1000) { Signs.sees(it, Sign.CLAIM_HIVE) }) { log("hive $slot is taken"); continue }
             repeat(2) {
                 if (sees(Sign.CLAIM_HIVE)) { input.key("E", true); clock.sleep(100); input.key("E", false) }
-                if (shows(4000) { f -> Signs.read(f).any { it in OUR_SIGNS } }) { log("hive $slot is ours"); ours(slot) }
+                if (shows(4000, ::ours)) { log("hive $slot is ours"); ours(slot) }
             }
             return slot
         }
         return null
     }
 
-    fun atHive() = eyes.clearFrame(clock)?.let { f -> Signs.read(f).any { it in OUR_SIGNS } } == true
+    fun atHive() = shows(1000, ::ours)
 
     private companion object {
         val KEYS = NatroVars.KEYS

@@ -12,6 +12,49 @@ class MessagesTest {
     private fun real(name: String) = frame { px -> ImageIO.read(javaClass.getResource("/messages/$name.png")).let { im ->
         for (y in 0 until im.height) for (x in 0 until im.width) px[(380 + y) * 960 + 640 + x] = im.getRGB(x, y) } }
 
+    private val shapes = javaClass.getResource("/message_letters.txt")!!.readText().lines().drop(1)
+        .filter { it.isNotEmpty() }.chunked(18).groupBy({ it[0][0] }, { it.drop(1) })
+
+    /** Use the real message alphabet. Blanks stand in for the unavailable letters Y and g. */
+    private fun red(text: String, variant: Int = 0): (IntArray) -> Unit = { px ->
+        for (y in 500..516) for (x in 656..945) px[y * 960 + x] = 0xFFC9291E.toInt()
+        var x = 681
+        for (c in text) {
+            if (c == ' ') { x += 5; continue }
+            val shape = shapes.getValue(c).let { it[variant % it.size] }
+            for (y in 0..16) for (i in shape[y].indices) {
+                val v = shape[y][i].digitToInt(16) / 15.0
+                px[(500 + y) * 960 + x + i] = 0xFF000000.toInt() or ((201 + v * 54).toInt() shl 16) or
+                    ((41 + v * 214).toInt() shl 8) or (30 + v * 225).toInt()
+            }
+            x += shape[0].length + variant % 2
+        }
+        for (y in 500..516) for (i in 656..692) px[y * 960 + i] = 0xFFB4B4B4.toInt()
+    }
+
+    @Test fun recognizesOnlyTheMissedFieldWarning() {
+        for (variant in 0..3) {
+            val f = frame(red(" ou must be standin  in a field", variant))
+            assertTrue(Hud.refused(f))
+            assertTrue(Messages.outsideField(f))
+            assertEquals(null, Messages.boosted(f))
+            for (other in listOf("must be standin", "in a field", "Activated Pine Tree Forest Boost", "")) {
+                assertEquals(other, false, Messages.outsideField(frame(red(other, variant))))
+            }
+        }
+    }
+
+    @Test fun recoversFromAMissedFieldButRetriesOrdinarySprinklerRefusalsNextTrip() {
+        for (miss in listOf(true, false)) {
+            val game = FakeBeeSwarm(FakeClock(20_000_000))
+            game.firstSprinklerError = red(if (miss) " ou must be standin  in a field" else "")
+            game.play(10)
+            assertEquals("${game.statuses}", if (miss) 1 else 0, game.respawns)
+            assertEquals("${game.statuses}", 2, game.sprinklers)
+            assertTrue("${game.statuses}", game.honey >= 2 && game.joins == 1)
+        }
+    }
+
     @Test fun realBoosts() {
         for ((file, field) in listOf("blue-flower" to "Blue Flower", "blue-flower-covered" to "Blue Flower", "bamboo-1" to "Bamboo", "bamboo-2" to "Bamboo", "pine-tree-1" to "Pine Tree", "pine-tree-2" to "Pine Tree")) assertEquals(file, field, Messages.boosted(real(file)))
     }
@@ -29,7 +72,6 @@ class MessagesTest {
     @Test fun everyFieldIsTold() { told(covered = false); told(covered = true) }
 
     private fun told(covered: Boolean) {
-        val shapes = javaClass.getResource("/message_letters.txt")!!.readText().lines().drop(1).filter { it.isNotEmpty() }.chunked(18).groupBy({ it[0][0] }, { it.drop(1) })
         for (field in Field.all.keys) for (variant in 0..11) {
             val text = "Activated  $field ${listOf("Field", "Forest", "Patch")[variant / 4]} Boost"
             val width = text.sumOf { c -> if (c == ' ') 4 else shapes.getValue(c).let { it[variant % it.size] }[0].length + variant % 2 } + 32 // the end is: " x 3

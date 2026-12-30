@@ -15,6 +15,7 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
     var joins = 0
     var respawns = 0
     var sprinklers = 0
+    var firstSprinklerError: ((IntArray) -> Unit)? = null
     var shiftLock = false
     private var slotAt = Long.MIN_VALUE / 2
     var missBlue = false // the way home ends beside the blue cannon, at a shop
@@ -107,6 +108,7 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
     private var heading = 0 // camera, in steps of 45 degrees; 0 = towards the hives
     private val facingAway get() = heading.mod(8) == 4
     var deafToEsc = false
+    var respawnSignMs = 0L
     var awayAfterRespawn = false // Roblox picks one of the two on every respawn
     var earlyMachines = 0
     var offBy = 0 // steps between the landing and the machine
@@ -153,7 +155,7 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
         if (!menu && garden.click(x, y)) return
         if (x == Camera.MENU_X && y == Camera.MENU_Y) { menu = !menu; question = false }
         else if (menu && !question && y == 205) question = true
-        else if (question && y == 349) { question = false; menu = false; respawns++; garden.field = ""; hideCannon = maxOf(0, hideCannon - 1); place = if (claimed) Place.HIVE else Place.SPAWN; along = ours.toDouble(); signFrom = 0; converting = false; if (looked) { looked = false; earlyMachines-- }; heading = if (awayAfterRespawn) 4 else 0 }
+        else if (question && y == 349) { question = false; menu = false; respawns++; garden.field = ""; hideCannon = maxOf(0, hideCannon - 1); place = if (claimed) Place.HIVE else Place.SPAWN; along = ours.toDouble(); signFrom = clock.now + respawnSignMs * 1_000_000; converting = false; if (looked) { looked = false; earlyMachines-- }; heading = if (awayAfterRespawn) 4 else 0 }
     }
     override fun drag(x1: Int, y1: Int, x2: Int, y2: Int, ms: Long) = garden.drag(x1, y1)
     override fun wheel(x: Int, y: Int, notches: Int) = garden.wheel(notches)
@@ -196,6 +198,7 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
         for (x in 475..532) for (y in 33..60) px[y * 960 + x] = 0xFFF0F0F0.toInt()
         for (x in 533..717) for (y in 33..57) px[y * 960 + x] = if (x - 533 < (if (place == Place.FIELD && dips && clock.now / 1_000_000_000 % 5 < 3) 1.0 else bag) * 185) 0xFF41FF86.toInt() else 0xFF6E6E6E.toInt()
         if (health < 1) for (y in 36..56) for (x in 762..940) px[y * 960 + x] = when (x) { in 772..931 -> if (x - 774 < health * 157) 0xFFEC8F08.toInt() else 0xFF737676.toInt(); in 932..936 -> 0xFF141414.toInt(); else -> 0xFFB4C2C4.toInt() }
+        if (sprinklers == 1 && clock.now - slotAt < 3_000_000_000) firstSprinklerError?.invoke(px)
         if (clock.now - slotAt < 1_000_000_000) for (x in 285..300) for (y in 476..488) px[y * 960 + x] = -1
         if (clock.now - glitterAt < 840_000_000_000 || clock.now - refusedAt < 1_000_000_000) for (x in 533..548) for (y in 476..488) px[y * 960 + x] = -1
         else for (x in 517..563) for (y in 460..505) px[y * 960 + x] = 0xFFE0E8E4.toInt()

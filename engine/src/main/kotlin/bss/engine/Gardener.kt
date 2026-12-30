@@ -71,7 +71,7 @@ class Gardener(private val clock: Clock, private val input: Input, private val e
 
     /** Icons move for a moment when their number changes, so the middle one of three looks counts. */
     private fun levels(): Map<String, Double> {
-        val looks = List(3) { i -> if (i > 0) clock.sleep(400); Nectar.read(eyes.clearFrame(clock) ?: throw Lost("the game is not on screen")) }
+        val looks = List(3) { i -> if (i > 0) clock.sleep(400); Nectar.read(eyes.gameFrame(clock)) }
         return looks[0].keys.associateWith { name -> looks.map { it.getValue(name) }.sorted()[1] }
     }
 
@@ -113,7 +113,9 @@ class Gardener(private val clock: Clock, private val input: Input, private val e
         session.status("traveling to $field to place the ${Planters.title(planter)}")
         run(path(field))
         clock.sleep(500)
-        if (eyes.clearFrame(clock)?.let(Signs::prompt) == true) {
+        val landing = eyes.gameFrame(clock)
+        if (Signs.read(landing).isNotEmpty()) throw Lost("missed the planter spot in $field")
+        if (Signs.prompt(landing)) {
             if (automatic) { taken[field] = session.now() + BLOCKED; later.remove(n) } else later[n] = session.now() + BLOCKED
             return session.status("there is already a planter in $field")
         }
@@ -207,7 +209,7 @@ class Gardener(private val clock: Clock, private val input: Input, private val e
             when (afterE()) {
                 After.NOTHING -> return@repeat
                 After.QUESTION -> if (session.setting("PlanterHarvestFull$n") != "Timed") {
-                    answer(yes = false)
+                    if (!answer(yes = false)) throw Lost("the question about the $title stayed open")
                     val wait = maxOf(600, (Planters.grow(field, planter).hours * 360).toLong()) // a tenth of its time
                     session.save("PlanterHarvestTime$n", "${session.now() + wait}")
                     later.remove(n)
@@ -248,11 +250,18 @@ class Gardener(private val clock: Clock, private val input: Input, private val e
     }
 
     private fun answer(yes: Boolean): Boolean {
+        // A lost frame is not an answer. Never tap through to the screen under a closing dialog.
+        clock.sleep(250)
+        var f = eyes.clearFrame(clock) ?: throw Lost("could not see the planter question")
+        if (!Hud.question(f)) throw Lost("the planter question disappeared before the tap")
         repeat(4) {
-            clock.sleep(250)
             Hud.answer(input, yes)
-            clock.sleep(400)
-            if (eyes.clearFrame(clock)?.let(Hud::question) != true) return true
+            clock.sleep(650)
+            f = eyes.clearFrame(clock) ?: throw Lost("could not confirm the planter answer")
+            if (!Hud.question(f)) {
+                if (!Hud.visible(f)) eyes.gameFrame(clock)
+                return true
+            }
         }
         return false
     }

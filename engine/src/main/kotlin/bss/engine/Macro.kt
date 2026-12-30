@@ -14,6 +14,8 @@ interface Session {
     /** Unix time in seconds. */
     fun now(): Long
     fun status(text: String)
+    /** Report an item use without changing the current step or ending its time in the hourly report. */
+    fun note(text: String) = status(text)
     /** Tad sync: the field that is boosted now, and the news that we have boosted one. */
     fun boost(): Boost? = null
     fun boosted(boost: Boost) = Unit
@@ -59,7 +61,11 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         if (inGame() && !touchWalk()) camera.setClassic()
         while (true) {
             try {
-                if (failures >= 3 || strays >= 3 || (touchWalk() && !joined) || !stillInGame()) { rejoin(); failures = 0; strays = 0 }
+                if (failures >= 3 || strays >= 3 || (touchWalk() && !joined) || !stillInGame()) {
+                    if (!rejoin()) continue
+                    failures = 0
+                    strays = 0
+                }
                 if (hive == 0) claim() else if (failures > 0) recover()
                 while (called() == null) if (!gardener.work()) visit(Jobs.due(session.now(), lastBooster, session::setting) ?: break)
                 called().let { boost ->
@@ -120,7 +126,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
     private fun hop() {
         session.status("respawning")
         if (!travel.backToHive(host)) throw Lost("not at hive $hive after respawning")
-        val f = eyes.clearFrame(clock)?.takeIf(Hud::visible) ?: throw Lost("the game is not on screen")
+        val f = eyes.gameFrame(clock)
         if (Hud.bag(f) >= ROOM || byTheClock() && balloonIsDue()) convert()
     }
 
@@ -155,7 +161,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
 
     private fun findBlueCannon(): Boolean {
         fun look() = travel.sees(Sign.BLUE_CANNON)
-        if (Hud.waitFor(eyes, clock, 600) { look() }) return true
+        if (Hud.waitFor(eyes, clock, 600) { Signs.sees(it, Sign.BLUE_CANNON) }) return true
         for ((key, tiles) in listOf("BackKey" to 2, "FwdKey" to 4, "BackKey" to 2, "LeftKey" to 2, "RightKey" to 4)) {
             run("nm_Walk($tiles, $key)\nSleep 400")
             if (look()) return true
@@ -174,38 +180,37 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         if (sprinklers == here) return
         sprinklers = ""
         val steps = field.sprinklerSteps(type)
-        var all = true
-        if (steps.isEmpty()) { all = placeOne(); if (!all) session.status("the sprinkler in the first slot did not react") }
-        else {
-            all = jumpAndPlace()
-            for (step in steps.dropLast(1)) { run(step); all = jumpAndPlace() && all }
-            run(steps.last())
+        val jump = steps.isNotEmpty()
+        var all = placeOne(jump)
+        for (step in steps.dropLast(1)) {
+            run(step)
+            all = placeOne(jump) && all
         }
+        if (jump) run(steps.last())
         if (all) sprinklers = here
     }
 
-    /** nm_JumpSprinkler. The game refuses with a red message if the jump was too low or too high; then another height is tried. */
-    private fun jumpAndPlace(): Boolean {
+    /** The slot darkens even on refusal. Wait for the previous cooldown and message to clear before attributing either to a tap. */
+    private fun placeOne(jump: Boolean): Boolean {
         var reacted = false
-        for (delay in listOf(200L, 150L, 250L)) {
-            input.key("SPACE", true)
-            clock.sleep(delay - TAP_MS)
-            input.click(Hud.SLOT_X, Hud.SLOT_Y)
-            input.key("SPACE", false)
-            reacted = Hud.waitFor(eyes, clock, 800, Hud::slotUsed)
+        val delays = if (jump) listOf(200L, 150L, 250L) else listOf(0L, 0L)
+        for (delay in delays) {
+            if (!Hud.waitFor(eyes, clock, 4000) { Hud.visible(it) && !Hud.slotUsed(it) && !Hud.refused(it) }) break
+            if (jump) input.key("SPACE", true)
+            try {
+                if (jump) clock.sleep(delay - TAP_MS)
+                input.click(Hud.SLOT_X, Hud.SLOT_Y)
+            } finally { if (jump) input.key("SPACE", false) }
+            reacted = Hud.waitFor(eyes, clock, 1000) { Hud.visible(it) && Hud.slotUsed(it) }
             clock.sleep(600)
-            if (!reacted) continue
-            if (eyes.clearFrame(clock)?.let(Hud::refused) != true) return true
-            clock.sleep(3000) // until the message is gone, or it would count for the next try too
+            val f = eyes.gameFrame(clock)
+            if (Hud.refused(f)) {
+                if (Messages.outsideField(f)) throw Lost("the sprinkler says we are outside the field")
+                if (!jump) break
+            } else if (reacted) return true
         }
-        session.status(if (reacted) "could not place a sprinkler" else "the sprinkler in the first slot did not react")
+        session.note(if (reacted) "could not place a sprinkler" else "the sprinkler in the first slot did not react")
         return false
-    }
-
-    /** Taps the first slot of the hotbar; true if it was used. The key "1" does nothing in some sessions, where the slot shows no "[One]". */
-    private fun placeOne(): Boolean {
-        input.click(Hud.SLOT_X, Hud.SLOT_Y)
-        return Hud.waitFor(eyes, clock, 800, Hud::slotUsed)
     }
 
     /** One dispenser or booster: two tries, then it waits for its next turn. Starts and ends at the hive. */
@@ -241,7 +246,9 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
 
     /** The picture with a sign on it. A landing can be a step off, even on top of the machine, so it looks around a little. */
     private fun findSign(): Frame? {
-        fun look() = eyes.clearFrame(clock)?.takeIf { Signs.prompt(it) || Signs.cooldown(it) }
+        fun look() = eyes.gameFrame(clock).takeIf { (Signs.prompt(it) || Signs.cooldown(it)) && Signs.read(it).isEmpty() }
+        look()?.let { return it }
+        clock.sleep(300) // the sign can slide in after the landing
         look()?.let { return it }
         for ((key, tiles) in listOf("BackKey" to 2, "FwdKey" to 4, "BackKey" to 2, "LeftKey" to 2, "RightKey" to 4)) {
             run("nm_Walk($tiles, $key)\nSleep 400")
@@ -257,7 +264,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
             clock.sleep(700)
             val f = eyes.clearFrame(clock) ?: return false
             if (Signs.cooldown(f)) return true
-            if (!Signs.prompt(f)) return false
+            if (!Hud.visible(f) || !Signs.prompt(f) || Signs.read(f).isNotEmpty()) return false
         }
         return false
     }
@@ -268,10 +275,10 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         val end = clock.ms() + (field.minutes * 60_000).toLong()
         fun goesOn() = if (until == null) clock.ms() < end else session.now() < (session.boost()?.takeIf { it.field == field.name }?.until ?: until) // a glitter moves the end
         fun leave() = called()?.takeIf { it.field != field.name }?.let { throw Called(it.field) }
-        var seen = -1.0
         val recenter = field.recenter()
         var centred = clock.ms()
-        var lastChange = clock.ms()
+        val bag = BagWatch(field.percent)
+        var looked = clock.ms()
         // Shift lock needs the keyboard. Without the camera on Classic a walk by touch would be a curve.
         val byTouch = touchWalk() && steady && !field.shiftLock
         try {
@@ -280,18 +287,19 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
                 // Again for every lap: a key from the trip that arrives late (GOTCHAS) makes the game drop the fingers.
                 if (byTouch) tool(false, true)
                 tool(true, byTouch)
-                var low = 1.0 // the emptiest the bag looked during this lap
-                var room = clock.ms() // when the bag last had room
                 try {
                     val planter = gardener.looksFor(field.name)
-                    var looked = clock.ms()
-                    host.watch = {
-                        if (planter && eyes.frame()?.let(Signs::prompt) == true) throw Passing()
-                        eyes.frame()?.takeIf(Hud::visible)?.let { if (health.died(it, clock.ms())) throw Died(); glitter.look(it, field.name); enzymes.look(it, field.name); snowflakes.look(it) }
-                        if (clock.ms() - looked >= 1000) { leave(); looked = clock.ms(); eyes.frame()?.takeIf(Hud::visible)?.let {
-                            low = minOf(low, Hud.bag(it))
-                            if (Hud.bag(it) * 100 < field.percent - 2) room = clock.ms() else if (clock.ms() - room > FULL_MS) throw Full()
-                        } }
+                    host.watch = watch@{
+                        val now = clock.ms()
+                        val sample = now - looked >= 1000
+                        if (sample) { leave(); looked = now }
+                        val f = eyes.freshFrame()?.takeIf(Hud::visible) ?: return@watch
+                        if (health.died(f, now)) throw Died()
+                        if (planter && Signs.prompt(f)) throw Passing()
+                        if (sample && bag.full(f, now)) throw Full()
+                        glitter.look(f, field.name)
+                        enzymes.look(f, field.name)
+                        snowflakes.look(f)
                     }
                     run(pattern, field.patternVars())
                 } catch (_: Passing) {
@@ -311,17 +319,31 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
                     throw e
                 } finally { host.watch = null }
                 if (recenter != null && clock.ms() - centred > CENTRE_MS) { run(recenter); centred = clock.ms() }
-                val f = eyes.clearFrame(clock)?.takeIf(Hud::visible) ?: throw Lost("the game is not on screen")
-                val bag = Hud.bag(f)
-                // A boost to the capacity can drop out for a moment, and a third of a bag looks full then.
-                if (minOf(bag, low) * 100 >= field.percent - 2) return "the bag is ${(bag * 100).toInt()}% full"
+                val f = eyes.gameFrame(clock)
+                if (bag.full(f, clock.ms())) return "the bag is full"
                 if (balloonCalls(until != null)) return "the balloon is due"
-                // Any change counts: bees that turn pollen into honey on the spot can keep the bag from filling.
-                if (kotlin.math.abs(bag - seen) > 0.004) { seen = bag; lastChange = clock.ms() }
-                if (clock.ms() - lastChange > NO_CHANGE_MS) throw Lost("no pollen for ${NO_CHANGE_MS / 60_000} minutes")
             }
         } finally { tool(false, byTouch) }
         return if (until != null) "the boost is over" else "gathered ${field.minutes.toInt()} minutes"
+    }
+
+    /** Capacity bonuses can disappear for several seconds. Require sustained readings across lap boundaries. */
+    private class BagWatch(private val percent: Int) {
+        private var last = -1L
+        private var fullFrom = -1L
+        private var seen = -1.0
+        private var changed = 0L
+
+        fun full(f: Frame, now: Long): Boolean {
+            val level = Hud.bag(f)
+            // Bees converting in the field can keep the bag hovering. Any real change counts.
+            if (kotlin.math.abs(level - seen) > 0.004) { seen = level; changed = now }
+            if (now - changed > NO_CHANGE_MS) throw Lost("no pollen for ${NO_CHANGE_MS / 60_000} minutes")
+            if (level * 100 < percent - 2) fullFrom = -1
+            else if (fullFrom < 0 || now - last > 2500) fullFrom = now
+            last = now
+            return fullFrom >= 0 && now - fullFrom >= FULL_MS
+        }
     }
 
     private fun tool(on: Boolean, byTouch: Boolean) {
@@ -351,7 +373,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         var looks = 0
         while (clock.ms() < end) {
             enzymes.use(eyes)
-            val f = eyes.clearFrame(clock)?.takeIf(Hud::visible) ?: throw Lost("the game is not on screen")
+            val f = eyes.gameFrame(clock)
             val signs = Signs.read(f)
             snowflakes.look(f)
             if (Sign.STOP_MAKING in signs && TadSync.role(session::setting) == "Lead") session.makingHoney()
@@ -400,7 +422,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         convert()
     }
 
-    private fun rejoin() {
+    private fun rejoin(): Boolean {
         hive = 0
         // The private server comes first every time, so the next join after a stay on a public one goes back to it.
         val fallback = session.setting("PublicFallback") == "1" && !session.setting("ServerLink").isNullOrBlank()
@@ -411,27 +433,31 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
             val end = clock.ms() + patience
             clock.sleep(5000)
             while (clock.ms() < end) {
-                if (inGame()) { clock.sleep(4000); if (inGame()) { fresh = true; joined = true; sprinklers = ""; steady = camera.setClassic(); return } }
+                if (inGame()) { clock.sleep(4000); if (inGame()) { fresh = true; joined = true; sprinklers = ""; steady = camera.setClassic(); return true } }
                 clock.sleep(1000)
             }
             session.status("the game did not open")
         }
         session.status("waiting 5 minutes before trying to join again")
         clock.sleep(5 * 60_000)
+        return false
     }
 
     /** Something can cover the pollen bar for a moment; leaving the game for that would cost a minute and the hive. */
     private fun stillInGame(): Boolean {
         val end = clock.ms() + PATIENCE_MS
-        while (!inGame()) {
-            if (eyes.ageMs() < 5000 && eyes.frame()?.let(Hud::question) == true) { Hud.answer(input, yes = false); clock.sleep(500) } // stopped while placing a planter
-            if (eyes.ageMs() < 5000 && eyes.frame()?.let { Hud.menu(it) || Hud.respawnQuestion(it) } == true) return true // stopped during a respawn; the next one goes on from here
-            if (clock.ms() > end) return false; clock.sleep(250)
-        }
-        return true
+        do {
+            val f = eyes.clearFrame(clock)
+            if (f != null) {
+                if (Hud.visible(f) || Hud.menu(f) || Hud.respawnQuestion(f)) return true
+                if (Hud.question(f)) { Hud.answer(input, yes = false); clock.sleep(500) } // stopped while placing a planter
+            }
+            if (clock.ms() > end) return false
+            clock.sleep(250)
+        } while (true)
     }
 
-    private fun inGame() = eyes.ageMs() < 5000 && eyes.clearFrame(clock)?.let(Hud::visible) == true
+    private fun inGame() = eyes.clearFrame(clock)?.let(Hud::visible) == true
     private fun press(key: String) { input.key(key, true); clock.sleep(100); input.key(key, false) }
     private fun touchWalk() = session.setting("TouchWalk") == "1"
     private fun setting(name: String, default: Double) = session.setting(name)?.toDoubleOrNull() ?: default

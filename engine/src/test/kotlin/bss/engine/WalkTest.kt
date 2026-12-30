@@ -59,6 +59,18 @@ class WalkTest {
         }
     }
 
+    @Test fun watchingDuringRestKeepsTheScriptDeadline() {
+        val w = World()
+        val start = w.clock.ms()
+        var looks = 0
+        w.host.watch = { looks++; w.clock.sleep(10) }
+        w.run("Sleep 10000")
+        assertTrue("watched $looks times", looks in 45..50)
+        assertEquals(10_000L, w.clock.ms() - start)
+        w.run("Sleep 100")
+        assertEquals(10_100L, w.clock.ms() - start)
+    }
+
     @Test fun shortFreezeDoesNotCostDistance() {
         val w = World()
         w.game.frozenFrom = w.clock.now + 1_000_000_000; w.game.frozenTo = w.game.frozenFrom + 2_000_000_000
