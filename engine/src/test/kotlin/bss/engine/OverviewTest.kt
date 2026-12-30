@@ -32,6 +32,8 @@ class OverviewTest {
         assertEquals(listOf("Plastic Planter", "Pine Tree", 0L, 100), listOf(ready.planter, ready.field, ready.left, ready.grown))
         assertEquals(listOf("Blue Clay Planter", "Rose", 2700L), listOf(growing.planter, growing.field, growing.left))
         assertEquals(62.0, growing.grown.toDouble(), 1.0) // 75 of 120 minutes
+        val timed = own + mapOf("PlanterDuration1" to "7200", "PlanterEstPercent1" to "12.1")
+        assertEquals(62, Overview.planters(now, timed::get).last().grown)
         assertEquals(emptyList<Any>(), Overview.planters(now) { null })
         assertEquals("a file with nonsense in it", 0, Overview.planters(now, mapOf("PlanterName1" to "Gold", "PlanterField1" to "Moon")::get).size)
     }

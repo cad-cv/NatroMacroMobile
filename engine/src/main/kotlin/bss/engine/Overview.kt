@@ -30,9 +30,9 @@ object Overview {
         val planter = set("PlanterName")?.takeIf { it in Planters.CHOICES } ?: return@mapNotNull null
         val field = set("PlanterField")?.takeIf { it in Field.all } ?: return@mapNotNull null
         val left = ((set("PlanterHarvestTime")?.toLongOrNull() ?: 0) - now).coerceAtLeast(0)
-        // The planned time is not stored, but the expected nectar is, and that follows from the time (NectarPlan.percent).
+        // Older slots only stored an estimate based on the nectar bonus alone.
         val grow = Planters.grow(field, planter)
-        val seconds = (set("PlanterEstPercent")?.toDoubleOrNull()?.let { it * 864 / grow.nectar } ?: (grow.hours * 3600)).coerceAtLeast(1.0)
+        val seconds = (set("PlanterDuration")?.toDoubleOrNull() ?: set("PlanterEstPercent")?.toDoubleOrNull()?.let { it * 864 / grow.nectar } ?: (grow.hours * 3600)).coerceAtLeast(1.0)
         Planted(Planters.title(planter), field, left, (100 - left * 100 / seconds).toInt().coerceIn(0, 100))
     }.sortedBy { it.left }
 }

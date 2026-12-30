@@ -107,7 +107,13 @@ internal class ChartSide(private val c: Chart, private val r: Report, private va
         // What the planters in the ground have collected so far (Natro's projected value).
         val coming = (1..Planters.SLOTS).sumOf { n ->
             if (setting("PlanterName$n").let { it == null || it == "None" } || setting("PlanterField$n")?.let(Nectar::of) != name) 0.0
-            else (setting("PlanterEstPercent$n")?.toDoubleOrNull() ?: 0.0) - maxOf((setting("PlanterHarvestTime$n")?.toLongOrNull() ?: now) - now, 0) / 864.0
+            else {
+                val estimate = setting("PlanterEstPercent$n")?.toDoubleOrNull() ?: 0.0
+                val left = maxOf((setting("PlanterHarvestTime$n")?.toLongOrNull() ?: now) - now, 0)
+                val duration = setting("PlanterDuration$n")?.toLongOrNull()
+                if (duration != null && duration > 0) estimate * (1 - left.toDouble() / duration).coerceIn(0.0, 1.0)
+                else maxOf(0.0, estimate - left / 864.0)
+            }
         }.coerceIn(0.0, 100 - level)
         c.ring(x, y, 200f, -90f, 360f, color and 0xffffff or 0x30000000)
         c.ring(x, y, 200f, -90f, ((level + coming) * 3.6).toFloat(), color and 0xffffff or 0x70000000)

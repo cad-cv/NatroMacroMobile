@@ -36,39 +36,44 @@ class NectarTest {
     private fun levels(com: Int, mot: Int, sat: Int, ref: Int, inv: Int) =
         mapOf("Comforting" to com + 0.0, "Motivating" to mot + 0.0, "Satisfying" to sat + 0.0, "Refreshing" to ref + 0.0, "Invigorating" to inv + 0.0)
 
-    @Test fun theMostImportantLowNectarComesFirst() {
-        fun next(l: Map<String, Double>, vararg g: Growing, here: String? = null) = plan.next(l, g.toList(), { null }, here)?.nectar
-        assertEquals("Comforting", next(levels(60, 0, 0, 0, 0)))
-        assertEquals("Motivating", next(levels(75, 70, 0, 0, 0)))
-        assertEquals("Invigorating", next(levels(75, 85, 85, 85, 30)))
-        assertEquals("the lowest when all are above their limits", "Comforting", next(levels(75, 85, 85, 85, 80)))
-        assertEquals("what grows counts", "Motivating", next(levels(60, 0, 0, 0, 0), Growing("Plastic", "Dandelion", 12.0)))
-        assertEquals("both fields are in use", "Motivating", next(levels(0, 0, 0, 0, 0), Growing("Plastic", "Dandelion", 5.0), Growing("Candy", "Pine Tree", 5.0)))
-        assertEquals("we gather comforting nectar ourselves", "Motivating", next(levels(20, 0, 0, 0, 0), Growing("Plastic", "Dandelion", 5.0), here = "Pine Tree"))
-        assertEquals(null, next(levels(0, 0, 0, 0, 0), Growing("Plastic", "Rose", 5.0), Growing("Candy", "Spider", 5.0), Growing("Tacky", "Clover", 5.0)))
-        assertEquals(null, NectarPlan(blue.order, emptySet(), names, 3).next(levels(0, 0, 0, 0, 0), emptyList(), { null }, null))
-        assertEquals(null, NectarPlan(blue.order, owned, emptySet(), 3).next(levels(0, 0, 0, 0, 0), emptyList(), { null }, null))
+    @Test fun plansAcrossFreeSlotsInPriorityOrder() {
+        val low = levels(0, 0, 0, 0, 0)
+        val tasks = plan.schedule(low, emptyList(), { null }, 7200, mutableMapOf())
+        assertEquals(3, tasks.size)
+        assertEquals(3, tasks.map { it.field }.distinct().size)
+        assertEquals(3, tasks.map { it.planter }.distinct().size)
+        assertEquals(listOf("Comforting", "Comforting", "Motivating"), tasks.map { Nectar.of(it.field) })
+        assertTrue(tasks.all { it.planter in owned && it.field in names && it.seconds == 7200L })
+        val growing = tasks.map { Growing(it.planter, it.field, it.percent, 7200) }
+        assertTrue(plan.schedule(low, growing, { null }, 7200, mutableMapOf()).isEmpty())
+        assertTrue(NectarPlan(blue.order, emptySet(), names, 3).schedule(low, emptyList(), { null }, 7200, mutableMapOf()).isEmpty())
+        assertTrue(NectarPlan(blue.order, owned, emptySet(), 3).schedule(low, emptyList(), { null }, 7200, mutableMapOf()).isEmpty())
     }
 
-    @Test fun fieldsTakeTurnsAndTheBestPlanterIsUsed() {
-        val l = levels(0, 0, 0, 0, 0)
-        assertEquals("Pine Tree", plan.next(l, emptyList(), { "Dandelion" }, null)!!.field)
-        assertEquals("Dandelion", plan.next(l, emptyList(), { "Pine Tree" }, null)!!.field)
-        val first = plan.next(l, emptyList(), { "Dandelion" }, null)!!
-        assertEquals(Planters.best("Pine Tree").filter { it in owned }, first.planters)
-        assertEquals("Blue Clay", first.planters[0]) // blue flowers: 1.2 nectar and quicker
-        val used = plan.next(l, listOf(Growing("Blue Clay", "Rose", 1.0)), { "Dandelion" }, null)!!
-        assertTrue("Blue Clay" !in used.planters)
+    @Test fun pendingHarvestDecaysAndSynchronizesFixedIntervals() {
+        val pending = Growing("Plastic", "Dandelion", 12.0, 3600)
+        val one = NectarPlan(blue.order, owned, names, 2)
+        fun next(level: Int) = one.schedule(levels(level, 0, 0, 0, 0), listOf(pending), { null }, 7200, mutableMapOf()).single()
+        assertEquals("Pine Tree", next(60).field)
+        assertEquals("Motivating", Nectar.of(next(65).field))
+        assertEquals(3600L, next(65).seconds)
+        assertTrue(next(60).planter != "Plastic")
     }
 
-    /** Worked out with the formulas in ba_SavePlacedPlanter. */
-    @Test fun automaticHarvestTimes() {
-        fun hours(planter: String, total: Double) = plan.automaticHours("Comforting", Planters.grow("Pine Tree", planter), total)
-        assertEquals(1.0, hours("Plastic", 0.0), 0.001) // no bonus: half an hour, twice
-        assertEquals(8.46, hours("Hydroponic", 0.0), 0.001) // nothing yet: until it is grown
-        assertEquals(4.350, hours("Hydroponic", 50.0), 0.01) // (20 + 3.976) / 1.4 * 0.24 / 1.42 = 2.894, and 2.894 / 1.988 more
-        assertEquals(50.0, NectarPlan.percent(12.0, 1.0), 0.001)
-        assertTrue(NectarPlan.overfull(95.0, 20.0) && NectarPlan.overfull(60.0, 61.0) && !NectarPlan.overfull(89.0, 25.0))
+    @Test fun skippedNectarsAndFieldRotationBreakTies() {
+        val one = NectarPlan(blue.order, setOf("Plastic"), names, 1)
+        val high = levels(100, 100, 100, 100, 100)
+        val task = one.schedule(high, emptyList(), { "Spider" }, 7200, mutableMapOf("Motivating" to 5)).single()
+        assertEquals("Rose", task.field)
+    }
+
+    @Test fun growthSpeedAndAutomaticCycles() {
+        assertEquals(12.1, Planters.grow("Pine Tree", "Blue Clay").yieldPercent(7200), 0.001)
+        val one = NectarPlan(listOf("Comforting" to 70), setOf("Hydroponic"), setOf("Pine Tree"), 1)
+        fun duration(level: Int, interval: Long?) = one.schedule(levels(level, 0, 0, 0, 0), emptyList(), { null }, interval, mutableMapOf()).single().seconds
+        assertEquals(21600L, duration(100, 0))
+        assertEquals(5400L, duration(70, 0))
+        assertEquals(30456L, duration(70, null))
     }
 
     private val game = FakeBeeSwarm(FakeClock(20_000_000)).apply {
@@ -99,13 +104,13 @@ class NectarTest {
         assertTrue("${game.garden.harvests}", game.garden.harvests.size in 9..12 && game.joins == 1)
     }
 
-    @Test fun harvestsBeforeTheNectarRunsOver() {
+    @Test fun highNectarDoesNotForceAnImmediateHarvest() {
         game.settings += mapOf("AutomaticHarvestInterval" to "1", "PlanterName1" to "Tacky", "PlanterField1" to "Pine Tree", "PlanterHarvestTime1" to "${game.now() + 99_999}", "PlanterHarvestFull1" to "Full")
         game.garden.items.remove("Tacky Planter")
         game.garden.growing["pinetree"] = FakeGarden.Growing("Tacky Planter", game.now() - 9999, game.now() + 9999)
         game.garden.nectar["Comforting"] = 100.0
         game.play(5)
-        assertTrue(told, "Comforting is nearly full" in game.statuses && "Tacky Planter in pinetree" in game.garden.harvests)
+        assertTrue(told, "Tacky Planter in pinetree" !in game.garden.harvests && "pinetree" in game.garden.growing)
     }
 
     @Test fun leavesAFieldWithSomeoneElsesPlanter() {
@@ -121,8 +126,10 @@ class NectarTest {
         val due = game.now() + 1800
         game.garden.growing["strawberry"] = FakeGarden.Growing("Candy Planter", game.now() - 9000, due)
         game.settings += mapOf("PlanterName2" to "Candy", "PlanterField2" to "Strawberry", "PlanterHarvestTime2" to "$due", "PlanterHarvestFull2" to "Full")
-        game.play(60)
-        assertEquals(told, listOf("Candy Planter in strawberry"), game.garden.harvests)
-        assertTrue(told, game.garden.early == 0 && game.garden.growing.size == 3)
+        game.play(60) { if (game.now() < due) assertTrue(game.garden.harvests.isEmpty()) }
+        assertEquals(told, 1, game.garden.harvests.count { it == "Candy Planter in strawberry" })
+        assertEquals(told, 3, game.garden.harvests.size)
+        assertEquals(told, 2, game.garden.early)
+        assertEquals(told, 3, game.garden.growing.size)
     }
 }

@@ -13,7 +13,10 @@ object Planters {
     fun key(choice: String) = choice.replace(Regex("[ -]"), "")
 
     /** How a planter grows in a field: its bonus for the nectar, its speed bonus, and the hours it takes. */
-    class Grow(val nectar: Double, val speed: Double, val hours: Double)
+    class Grow(val nectar: Double, val speed: Double, val hours: Double) {
+        val seconds = Math.round(hours * 3600)
+        fun yieldPercent(duration: Long) = NectarPlan.percent(duration / 3600.0, nectar * speed)
+    }
 
     /** Field to its planters, best first. */
     private val table = Planters::class.java.getResourceAsStream("/planters.txt")!!.reader().readLines().filter { !it.startsWith("#") }.associate { line ->

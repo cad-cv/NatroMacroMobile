@@ -6,6 +6,7 @@ package bss.engine
 class Gardener(private val clock: Clock, private val input: Input, private val eyes: Eyes, private val session: Session,
                private val inventory: Inventory, private val run: (String) -> Unit, private val findSign: () -> Frame?, private val home: () -> Unit) {
     private val later = HashMap<Int, Long>() // slot: not before this time, whatever went wrong
+    private val skipped = mutableMapOf<String, Int>()
     private val missing = HashMap<String, Long>()
 
     /** A field where someone has a planter already. */
@@ -17,19 +18,26 @@ class Gardener(private val clock: Clock, private val input: Input, private val e
     fun work(): Boolean {
         val automatic = session.setting("PlanterMode") == "2"
         if (!automatic && session.setting("PlanterMode") != "1") return false
-        val levels = if (automatic) levels() else emptyMap()
-        if (automatic && on("AutomaticHarvestInterval")) harvestBeforeItRunsOver(levels)
         for (n in 1..Planters.SLOTS) if (planter(n) != null && session.now() >= time(n) && ready(n)) return trip(n) { harvest(n, planter(n)!!, field(n)) }
         for (n in 1..Planters.SLOTS) if (planter(n) == null && ready(n)) {
             if (automatic) {
                 val plan = automaticPlan()
-                val next = plan.next(levels, growing(), { session.setting("Last${it}Field") }, here) ?: return false
+                val levels = levels()
+                val interval = when {
+                    on("AutomaticHarvestInterval") -> 0L
+                    on("HarvestFullGrown") -> null
+                    else -> Math.round((session.setting("HarvestInterval")?.toDoubleOrNull() ?: 2.0) * 3600).coerceAtLeast(1)
+                }
+                val next = plan.schedule(levels, growing(), { session.setting("Last${it}Field") }, interval, skipped)
+                    .firstOrNull() ?: return false
                 session.status("nectar " + plan.order.joinToString { (name, _) -> "$name ${(levels[name] ?: 0.0).toInt()}%" })
-                return trip(n) { plant(n, next.field, next.planters) { choice -> automaticHours(plan, next, choice, levels) } }
+                // Replan after every trip so missing items and occupied fields are excluded immediately.
+                return trip(n) { plant(n, next.field, next.planter, next.seconds, interval == null) }
             }
-            val next = choose(n) ?: continue
-            return trip(n) { plant(n, next.first, listOf(next.second)) { choice ->
-                if (cycle(n, "AutoFull") != "Timed") Planters.grow(next.first, choice).hours else Planters.HOURS[session.setting("MHarvestInterval") ?: "2 hours"] ?: 2.0 } }
+            val (field, choice) = choose(n) ?: continue
+            val full = cycle(n, "AutoFull") != "Timed"
+            val hours = if (full) Planters.grow(field, choice).hours else Planters.HOURS[session.setting("MHarvestInterval") ?: "2 hours"] ?: 2.0
+            return trip(n) { plant(n, field, choice, Math.round(hours * 3600), full) }
         }
         return false
     }
@@ -67,8 +75,13 @@ class Gardener(private val clock: Clock, private val input: Input, private val e
         return looks[0].keys.associateWith { name -> looks.map { it.getValue(name) }.sorted()[1] }
     }
 
-    private fun growing() = (1..Planters.SLOTS).mapNotNull { n -> planter(n)?.let { Growing(it, field(n), session.setting("PlanterEstPercent$n")?.toDoubleOrNull()
-        ?: Planters.grow(field(n), it).let { g -> NectarPlan.percent(g.hours, g.nectar) }) } }
+    private fun growing() = (1..Planters.SLOTS).mapNotNull { n ->
+        planter(n)?.let {
+            val grow = Planters.grow(field(n), it)
+            val gain = session.setting("PlanterEstPercent$n")?.toDoubleOrNull() ?: grow.yieldPercent(grow.seconds)
+            Growing(it, field(n), gain, time(n) - session.now())
+        }
+    }
 
     private fun automaticPlan(): NectarPlan {
         val now = session.now()
@@ -78,28 +91,6 @@ class Gardener(private val clock: Clock, private val input: Input, private val e
             Planters.CHOICES.filter { chosen(Planters.key(it) + "PlanterCheck", Planters.key(it) in Nectar.PLANTERS) && (missing[it] ?: 0) <= now }.toSet(),
             Field.all.keys.filter { chosen(it.replace(" ", "") + "FieldCheck", it.replace(" ", "") in preset.fields) && (taken[it] ?: 0) <= now }.toSet(),
             session.setting("MaxAllowedPlanters")?.toIntOrNull() ?: Planters.SLOTS)
-    }
-
-    private fun automaticHours(plan: NectarPlan, next: Planting, planter: String, levels: Map<String, Double>): Double {
-        val grow = Planters.grow(next.field, planter)
-        val total = (levels[next.nectar] ?: 0.0) + growing().filter { it.nectar == next.nectar }.sumOf { it.percent }
-        return when {
-            on("AutomaticHarvestInterval") -> plan.automaticHours(next.nectar, grow, total)
-            on("HarvestFullGrown") -> grow.hours
-            else -> minOf(grow.hours, session.setting("HarvestInterval")?.toDoubleOrNull() ?: 2.0)
-        }
-    }
-
-    private fun harvestBeforeItRunsOver(levels: Map<String, Double>) {
-        val growing = growing()
-        for (n in 1..Planters.SLOTS) if (planter(n) != null && time(n) > session.now()) {
-            val nectar = Nectar.of(field(n))
-            if (NectarPlan.overfull(levels[nectar] ?: 0.0, growing.filter { it.nectar == nectar }.sumOf { it.percent })) {
-                session.status("$nectar is nearly full")
-                session.save("PlanterHarvestFull$n", "Timed")
-                session.save("PlanterHarvestTime$n", "${session.now()}")
-            }
-        }
     }
 
     /** Field and planter of the slot's next cycle. No field and no planter can be used twice at once. */
@@ -117,34 +108,40 @@ class Gardener(private val clock: Clock, private val input: Input, private val e
         return null
     }
 
-    /** Places the first of [planters] that we have. */
-    private fun plant(n: Int, field: String, planters: List<String>, hours: (String) -> Double) {
+    private fun plant(n: Int, field: String, planter: String, seconds: Long, full: Boolean) {
         val automatic = session.setting("PlanterMode") == "2"
-        session.status("traveling to $field to place the ${Planters.title(planters[0])}")
+        session.status("traveling to $field to place the ${Planters.title(planter)}")
         run(path(field))
         clock.sleep(500)
         if (eyes.clearFrame(clock)?.let(Signs::prompt) == true) {
             if (automatic) { taken[field] = session.now() + BLOCKED; later.remove(n) } else later[n] = session.now() + BLOCKED
             return session.status("there is already a planter in $field")
         }
-        val planter = planters.firstOrNull { choice ->
-            val title = Planters.title(choice)
-            // One look through the whole inventory tells about all of them.
-            val take = if (choice != planters[0] && title !in inventory.seen) Inventory.Take.MISSING else inventory.take(title)
-            if (take == Inventory.Take.IGNORED) throw Lost("the game did not ask to place the $title")
-            if (take == Inventory.Take.MISSING) {
-                missing[choice] = session.now() + if (automatic) 6 * MISSING else MISSING
-                session.status("the $title is missing in the inventory")
-            }
-            take == Inventory.Take.ASKED
-        } ?: run { later.remove(n); return }
         val title = Planters.title(planter)
-        val time = hours(planter)
-        val full = if (automatic) on("HarvestFullGrown") && !on("AutomaticHarvestInterval") else cycle(n, "AutoFull") != "Timed"
+        when (inventory.take(title)) {
+            Inventory.Take.IGNORED -> throw Lost("the game did not ask to place the $title")
+            Inventory.Take.MISSING -> {
+                missing[planter] = session.now() + if (automatic) 6 * MISSING else MISSING
+                later.remove(n)
+                return session.status("the $title is missing in the inventory")
+            }
+            Inventory.Take.ASKED -> Unit
+        }
+        val now = session.now()
+        val grow = Planters.grow(field, planter)
+        val due = when {
+            full -> now + seconds
+            !automatic -> together(now + seconds)
+            on("AutomaticHarvestInterval") -> now + seconds
+            else -> (1..Planters.SLOTS).filter { planter(it) != null }.map(::time)
+                .filter { it > now }.minOrNull()?.coerceAtMost(now + seconds) ?: now + seconds
+        }
+        val time = (due - now) / 3600.0
         // Saved before the tap: a stop right after it must not lose the planter.
         session.save("PlanterHarvestFull$n", if (full) "Full" else "Timed")
-        session.save("PlanterHarvestTime$n", "${together(session.now() + (time * 3600).toLong(), full)}")
-        session.save("PlanterEstPercent$n", "%.1f".format(java.util.Locale.ROOT, NectarPlan.percent(time, Planters.grow(field, planter).nectar)))
+        session.save("PlanterHarvestTime$n", "$due")
+        session.save("PlanterDuration$n", "${due - now}")
+        session.save("PlanterEstPercent$n", grow.yieldPercent(minOf(grow.seconds, due - now)).toString())
         session.save("PlanterField$n", field)
         session.save("PlanterName$n", planter)
         if (!answer(yes = true)) { clear(n); throw Lost("the question about the $title stayed open") }
@@ -153,13 +150,34 @@ class Gardener(private val clock: Clock, private val input: Input, private val e
             for (slot in 1..Planters.SLOTS) if (slot == n || automatic && planter(slot) == null) later[slot] = session.now() + BLOCKED
             return session.status("the game did not accept the $title in $field; are 3 planters placed already?")
         }
+        if (automatic) {
+            skipped.keys.toList().forEach { name ->
+                if (name == Nectar.of(field)) skipped.remove(name) else skipped[name] = skipped.getValue(name) + 1
+            }
+            if (!full) synchronize(n, due)
+        }
         session.save("Last${Nectar.of(field)}Field", field)
         later.remove(n)
         session.status("placed the $title in $field, harvest in ${"%.1f".format(java.util.Locale.ROOT, time)} hours")
     }
 
+    private fun synchronize(placed: Int, due: Long) {
+        for (slot in 1..Planters.SLOTS) {
+            val choice = planter(slot) ?: continue
+            val reduction = time(slot) - due
+            if (slot == placed || reduction !in 1L..599L || session.setting("PlanterHarvestFull$slot") == "Full") continue
+            val grow = Planters.grow(field(slot), choice)
+            val estimate = session.setting("PlanterEstPercent$slot")?.toDoubleOrNull() ?: grow.yieldPercent(grow.seconds)
+            session.setting("PlanterDuration$slot")?.toLongOrNull()?.let {
+                session.save("PlanterDuration$slot", (it - reduction).coerceAtLeast(1).toString())
+            }
+            session.save("PlanterHarvestTime$slot", "$due")
+            session.save("PlanterEstPercent$slot", (estimate - grow.yieldPercent(reduction)).coerceAtLeast(0.0).toString())
+        }
+    }
+
     /** Timed planters that are due within 10 minutes of each other are harvested together. */
-    private fun together(time: Long, full: Boolean): Long = if (full) time else (1..Planters.SLOTS).filter { planter(it) != null }
+    private fun together(time: Long): Long = (1..Planters.SLOTS).filter { planter(it) != null }
         .map(::time).filter { it in time - 599 until time }.minOrNull() ?: time
 
     private fun harvest(n: Int, planter: String, field: String) {
@@ -196,7 +214,13 @@ class Gardener(private val clock: Clock, private val input: Input, private val e
                     session.status("the $title is still growing; coming back in ${wait / 60} minutes")
                     return false
                 } else if (!answer(yes = true)) throw Lost("the question about the $title stayed open")
-                After.GONE -> Unit
+                After.GONE -> if (planter != "Paper" && planter != "Ticket") {
+                    try {
+                        if (inventory.find(title) == null) throw Lost("could not confirm the return of the $title")
+                    } finally {
+                        inventory.close()
+                    }
+                }
             }
             clear(n)
             later.remove(n)
@@ -233,7 +257,7 @@ class Gardener(private val clock: Clock, private val input: Input, private val e
         return false
     }
 
-    private fun clear(n: Int) { session.save("PlanterName$n", "None"); session.save("PlanterField$n", "None"); session.save("PlanterEstPercent$n", "") }
+    private fun clear(n: Int) { session.save("PlanterName$n", "None"); session.save("PlanterField$n", "None"); session.save("PlanterEstPercent$n", ""); session.save("PlanterDuration$n", "") }
     private fun on(name: String) = session.setting(name) == "1"
     private fun time(n: Int) = session.setting("PlanterHarvestTime$n")?.toLongOrNull() ?: 0
     private fun cycles(n: Int) = (session.setting("MSlot${n}MaxCycle")?.toIntOrNull() ?: 1).coerceIn(1, 9)

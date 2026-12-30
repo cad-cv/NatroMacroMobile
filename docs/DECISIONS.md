@@ -37,8 +37,10 @@
   Running out of time there is not a failure; a bag that does not empty in 5 minutes is.
 - Automatic planters (`PlanterMode` 2) are Natro's Planters+ with its Blue, Red and White presets. A preset sets the defaults, so changed values show yellow.
   Levels are read at the hive before a planter is chosen. Left out: placing in the gather field ("sipping") and gathering in planter fields.
-- Differences from Natro there: nectars are sorted by number (Natro sorts them as text, so 9 comes after 80), and harvest times are only joined if
-  they are within 10 minutes (Natro gives a new planter the earliest time of all, which can be minutes away).
+- 2026-12-30 Automatic planting follows Natro's rewrite-planters snapshot 6b9f7838. The scheduler compares all free slots together,
+  then recalculates after each trip. It projects nectar decay and harvests in time order. A fixed interval aligns with the earliest
+  upcoming harvest, so the first cycle after a refill can be shorter. Automatic timing compares 6, 4, 3, 2 and 1.5 hours.
+  New slots store PlanterDuration in seconds so the dashboard can show progress independently of speed bonuses and the nectar cap.
 - 2026-12-27 New dashboard (design approved by the user): overview, settings in five tabs, full-screen control. It follows the device's light or dark setting.
   `Overview.step` reads the step from the macro's status text; a new status text in `Macro` or `Gardener` needs a look there (`OverviewTest`).
 - Taps from the dashboard are sent as touches, like the macro's: a mouse click can switch Roblox to its other camera mode, and the macro may start again

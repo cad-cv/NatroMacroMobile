@@ -42,7 +42,7 @@ class FakeGarden(private val game: FakeBeeSwarm) {
 
     private fun harvest() {
         val name = Field.all.keys.first { it.replace(" ", "").lowercase() == field }
-        growing[field]!!.let { g -> nectar.merge(Nectar.of(name)!!, (minOf(game.now(), g.ready) - g.since) * Planters.grow(name, g.planter.removeSuffix(" Planter")).nectar / 864) { a, b -> minOf(100.0, a + b) } }
+        growing[field]!!.let { g -> nectar.merge(Nectar.of(name)!!, Planters.grow(name, g.planter.removeSuffix(" Planter")).yieldPercent(minOf(game.now(), g.ready) - g.since)) { a, b -> minOf(100.0, a + b) } }
         val g = growing.remove(field)!!; harvests += "${g.planter} in $field"; items.add(8, g.planter)
     }
 
