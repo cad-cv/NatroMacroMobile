@@ -6,7 +6,7 @@ The code for all of it is there: steps aside in the engine, settings, collecting
 
 Tested on a PC only: the engine with a painted game (back on the same spot after a step aside, keys released on death, full bag and tad sync; with AI gather off the key presses are the same as before), the training on made-up pictures, the settings page in a browser. The model format runs on the same LiteRT line as in the APK.
 
-**On the F4 since 2026-12-30 17:31:** LiteRT loads under `app_process`; a look takes about 40 ms (at most 138), no change in temperature. Clone 2 kept its fps; clone 1's figure rested on three samples, so measure longer. Both clones run Roblox 2.751.1608 as new clones with a new key. About 300 pictures per clone are collected, then paused. In a sample of 40, tokens could be told apart in about 15: near ones clearly, far ones hidden by bubbles, bees, darkness and, along the walls of Pine Tree, trees.
+**On the F4 since 2026-12-30 17:31:** LiteRT loads under `app_process`; a look takes about 40 ms (at most 138), no change in temperature. Clone 2 kept its fps; clone 1's figure rested on three samples, so measure longer. Both clones run Roblox 2.751.1608 as new clones with a new key. About 600 pictures per clone are collected (the limit). 100 clear ones are picked for a first labelling trial, packed for a phone with `scripts/tokens/page.py`. In a sample of 40, tokens could be told apart in about 15: near ones clearly, far ones hidden by bubbles, bees, darkness and, along the walls of Pine Tree, trees.
 
 **Not proven:** that a trained model finds near tokens reliably (start with about 100 clear pictures); that it makes more honey. Compare one clone with it and one without, then swap them.
 
@@ -14,10 +14,11 @@ Tested on a PC only: the engine with a painted game (back on the same spot after
 
 ## KettleMid · 2026-12-31
 
-Kettle's view in Pine Tree is hidden by the trees along the walls. `KettleMid` walks the same shape around a spot near the middle and relies on drift compensation, which now works from every sprinkler spot. Settings: spot Lower Right, distance 2, camera Right 4, shift lock, drift compensation on. Clone 2 has it for comparison; clone 1 keeps Kettle (spot Lower Left).
+Kettle's view in Pine Tree is hidden by the trees along the walls. `KettleMid` walks the same shape around a spot near the middle and relies on drift compensation, which now works from every sprinkler spot. Settings: spot Lower Right, distance 3, camera Right 4, shift lock, drift compensation on. Clone 2 has it for comparison; clone 1 keeps Kettle (spot Lower Left).
 
 - Around Upper Left 1 (18:21): stayed in the field for ten minutes, but drifted towards the tree on the upper left and was dark for part of every two minutes.
-- Around Lower Right 2 (since 18:34): clear for the first two minutes; after the first trip to the corner a tree blocked 1 picture of 8. The rest of that visit was still running when this was written.
+- Around Lower Right 2 (18:34): stayed in the field; a tree mostly blocked 3 of 36 pictures.
+- Around Lower Right 3 (since 19:11): stayed in the field until the bag was full; 2 of 38 blocked.
 
 Honey per gathering minute differs from 121 to 491 million between hours on Kettle, so compare many hours. Backups on the phone: `bssd-before-<commit>.apk`, `config-before-<commit>`.
 

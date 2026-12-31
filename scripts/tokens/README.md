@@ -7,6 +7,7 @@ AI gather needs three files on the phone: the model (`tokens.tflite`), its list 
    They show names and chat of other players: do not put them in the repository or anywhere public.
 2. **Label.** Open `label.html` in a browser, choose the folder, click the middle of every token, save `labels.json` next to the pictures.
    A token you cannot tell apart is `OtherAbility` or `Other`. Leave out what the camera barely shows. Pictures without tokens matter too.
+   On a phone: `python page.py <folder> page.html` packs the pictures into one page; "Copy labels" gives the text for `labels.json`.
    300 pictures are a start. A kind needs 15 examples; with fewer it is taught as "other".
 3. **Train**, on a PC, better with a graphics card:
    ```
