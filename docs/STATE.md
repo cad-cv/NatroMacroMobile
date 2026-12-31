@@ -2,7 +2,7 @@
 
 ## Planters keep trying · 2026-12-31
 
-Not on any phone yet; tested in the fake game only. The user saw clone 1 with no planters at 03:07 (macro started about 03:02); which failure it was is unknown without its log ("macro:" lines in `daemon.log`).
+**On the F4 since 03:16 on 2026-12-31** (phone time; backups `*-before-9536ad1`), not on the X7. The user saw clone 1 with no planters at 03:07: the game had refused the Tacky Planter in Dandelion at 02:42 and 03:06, and each time all places were blocked for 30 minutes. With the new build all three stood by 03:19:13 (Dandelion, Rose, Pineapple), each at the first trip. Not seen live yet: a retry.
 
 - A failed trip is tried twice more at once, then after 2 minutes, then every 5 for as long as it takes (was 10 minutes, after the visit). Such a retry ends a visit to a field whatever the interrupt switch says, but not a boost.
 - "Did not accept": 10 minutes and another field instead of 30 minutes for all places; if the sign of the new planter shows up it counts as placed. A planter we have had (`PlanterOwned<Name>`) and did not find is looked for again after 10 minutes instead of 6 hours. With nothing in the ground all earlier exclusions are forgotten every 10 minutes.
@@ -10,7 +10,9 @@ Not on any phone yet; tested in the fake game only. The user saw clone 1 with no
 
 ## Walking at low fps · 2026-12-31
 
-Not on any phone yet; tested on a PC only. The user reported getting stuck and drifting at low fps.
+**On the F4 since 03:16 on 2026-12-31** (with the planter change above); not judged there yet. The user reported getting stuck and drifting at low fps. Before it (clone 1, last two hours: 13 to 51 fps, middle 29): two extra jumps at the ramp on nearly every trip, "our hive did not show up" on about half of the ways home, "no sign of the Blue Field Booster" 6 of 6.
+
+`up.sh` without arguments (used by the swap script) switches every macro on, also one that the user had stopped: use `up.sh again` or switch it off afterwards.
 
 - Below 50 fps the walking keys change right after a picture, and what a leg is short of is made up for by later ones (`ScriptHost`, `Eyes.beat`). Fake game at 9 to 20 uneven fps, haste 5, five laps, all patterns: about a fifth of the drift (Kettle 11.3 to 1.8 tiles, KettleMid 8.0 to 1.4).
 - Camera turns and other taps last until the game has drawn two pictures (they were 40 ms, lost below 25 fps).
