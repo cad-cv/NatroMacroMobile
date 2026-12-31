@@ -22,6 +22,10 @@ Kettle's view in Pine Tree is hidden by the trees along the walls. `KettleMid` w
 
 Honey per gathering minute differs from 121 to 491 million between hours on Kettle, so compare many hours. Backups on the phone: `bssd-before-<commit>.apk`, `config-before-<commit>`.
 
+## Field boosts in the hourly report · 2026-12-31
+
+One green row under "Buff uptime" for each field that was boosted in the hour, with the field's picture; the bars are as high as the boost was extended (x2, x3), and the picture grows by a row per field. Checked on saved rows of both clones: Pine Tree in 38 of 38 screenshots, Bamboo and Blue Flower wherever nothing covered the icon, nothing found where no field was boosted. The other 14 fields are only checked with Natro's pictures. A game message in front of the icons and the last half minute of a boost leave gaps.
+
 ## Gather interrupt · 2026-12-31
 
 Three switches (Fields tab, all off by default) let a due trip end a visit to a field: planters to harvest, dispensers with the Wealth Clock, field boosters. The rest of the visit follows in the same field if at least a minute is left. A boosted field (tad sync) is never interrupted. Tested in the fake game only; not on the phone yet.

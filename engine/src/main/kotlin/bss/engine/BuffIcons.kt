@@ -1,4 +1,4 @@
-// Which buffs of Natro's hourly report are on, from the row of icons (DetectBuffs in Natro's StatMonitor.ahk). Icons in resources/buffs.txt.
+// Which buffs of Natro's hourly report are on, from the row of icons (DetectBuffs in Natro's StatMonitor.ahk). Icons in resources/buffs.txt and fields_boosted.txt.
 // Entry point: BuffIcons.read. Haste is not here: BuffReader reads it for walking.
 package bss.engine
 
@@ -17,29 +17,41 @@ object BuffIcons {
     /** Numbers from 1 to 10. A blessing goes to 100; bloat and tide follow from how full the icon is, as in Natro; the others have none. */
     private val COUNTED = setOf("boost", "focus", "bombcombo", "balloonaura", "inspire", "honeymark", "pollenmark", "reindeerfetch", "clock", "mondo")
 
+    /** The name of a field's own boost, such as "field-pinetree"; its number says how often it was extended. Not the boosts of the three colors. */
+    fun ofField(field: String) = FIELD + field.replace(" ", "").lowercase()
+    private const val FIELD = "field-"
+    /** The see-through ground of a field boost, as it looks on average. It empties from the top like the others, so only the picture and the lowest rows count. */
+    private const val GOLD = 0xccb94e
+    private const val NONE = -1
+
     private class Icon(val name: String, val px: IntArray) {
+        val ofField = name.startsWith(FIELD)
         /** The plain color around the picture; it stays longest in the lowest row, because an icon empties from the top. */
-        val ground: Int = GROUND[name] ?: (listOf(1, 2, 3, 23, 24, 25)).flatMap { x -> listOf(px[25 * SIZE + x], px[26 * SIZE + x]) }.let { all ->
+        val ground: Int = GROUND[name] ?: if (ofField) GOLD else (listOf(1, 2, 3, 23, 24, 25)).flatMap { x -> listOf(px[25 * SIZE + x], px[26 * SIZE + x]) }.let { all ->
             fun mid(c: (Int) -> Int) = all.map(c).sorted()[all.size / 2]
             (mid { it.r } shl 16) or (mid { it.g } shl 8) or mid { it.b } }
         /** The picture on it, without the corner with the counter. */
-        val picture = px.indices.filter { k -> val x = k % SIZE; val y = k / SIZE; x in 2..24 && y >= 2 && !(y >= 14 && x >= 8) && apart(px[k], ground) > NEAR }
-        val room = ROOM[name] ?: 16
+        val picture = px.indices.filter { k -> val x = k % SIZE; val y = k / SIZE; x in 2..24 && y >= 2 && !(y >= 14 && x >= 8) && if (ofField) px[k] != NONE else apart(px[k], ground) > NEAR }
+        val room = ROOM[name] ?: if (ofField) 40 else 16
         /** Natro's boost has two red and two blue petals; the game's has four of one color. */
         fun like(p: Int, own: Int) = apart(p, own) < NEAR || name == "boost" && (apart(p, (own.b shl 16) or (own.g shl 8) or own.r) < NEAR || minOf(p.r, p.g, p.b) > 200)
         /** Only its left edge is checked, so its picture must fit better; real ones have 0.86 or more. */
-        val same = if (name == "bloat") 0.75 else SAME
-        /** The long number of a bloat covers the right edge. */
-        private val edge = if (name == "bloat") listOf(0, 1, 2, 3) else listOf(0, 1, 2, 24, 25)
+        val same = if (name == "bloat") 0.75 else if (ofField) 0.85 else SAME
+        /** The long number of a bloat covers the right edge, and the "x2" of a field boost touches it. */
+        private val edge = if (name == "bloat") listOf(0, 1, 2, 3) else if (ofField) listOf(2, 3) else listOf(0, 1, 2, 24, 25)
         /** The lowest row can be covered by a neighbor that bounces, so the one above will do. */
         fun at(f: Frame, x: Int) = (ROWS.last downTo ROWS.last - 1).any { y -> edge.all { apart(f[x + it, y], ground) <= room } }
     }
 
-    private val icons = BuffIcons::class.java.getResourceAsStream("/buffs.txt")!!.reader().readLines().drop(1).chunked(SIZE + 1).map { rows ->
-        Icon(rows[0], IntArray(SIZE * SIZE) { rows[1 + it / SIZE].substring(it % SIZE * 6, it % SIZE * 6 + 6).toInt(16) }) }
+    private fun load(file: String, prefix: String = "") = BuffIcons::class.java.getResourceAsStream(file)!!.reader().readLines().drop(1).chunked(SIZE + 1).map { rows ->
+        Icon(prefix + rows[0], IntArray(SIZE * SIZE) { rows[1 + it / SIZE].substring(it % SIZE * 6, it % SIZE * 6 + 6).toIntOrNull(16) ?: NONE }) }
+    private val buffs = load("/buffs.txt")
+    private val fields = load("/fields_boosted.txt", FIELD)
+    private val icons = buffs + fields
+    val FIELDS = fields.map { it.name }
 
     /** Everything this can find; field boosts come as "whiteboost", "redboost" or "blueboost". */
-    val NAMES = icons.map { it.name } - "boost" + listOf("whiteboost", "redboost", "blueboost")
+    val NAMES = buffs.map { it.name } - "boost" + listOf("whiteboost", "redboost", "blueboost")
 
     /** Buff to its number, 1 without one. What is missing is off. */
     fun read(f: Frame): Map<String, Double> {
@@ -56,7 +68,7 @@ object BuffIcons {
     }
 
     private fun number(f: Frame, x: Int, i: Icon): Double = when (i.name) {
-        in COUNTED -> BuffReader.stacks(f, x).toDouble()
+        in COUNTED, in FIELDS -> BuffReader.stacks(f, x).toDouble()
         "blessing" -> BuffReader.upTo100(f, x).toDouble()
         "bloat" -> 1 + 5 * full(f, x, i.ground)
         "tideblessing" -> 1.01 + 0.19 * full(f, x, i.ground)

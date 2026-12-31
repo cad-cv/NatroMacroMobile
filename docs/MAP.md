@@ -14,7 +14,7 @@
 | `third_party/natro/` | Natro's patterns, paths and license, unmodified (`COMMIT` says which version), plus the user's DullySetupv2 (nine patterns, paths `gtf-*-dullymain/-dullyalt`; Pine Tree also `gtf-/wf-pinetree-dully`, chosen in `Field.path/home`, and `wf-pinetree-glide` from NatroMacroDev; settings in `engine/.../resources/setups.txt`, read by `Field.Setup`), the user's `Kettle` (and `KettleMid`, ours) and `ActualPineSkirt` (and `ActualPineSkirtTrim`, ours); packed into the daemon APK |
 | `scripts/natro_planters.py` | extracts Natro's planter tables, nectars and presets into `engine/src/main/resources/planters.txt` and `nectar.txt` |
 | `scripts/tokens/` | teaching AI gather: `README.md` (all steps), `label.html`, `train.py`, `export.py`, `measure.py` (camera), `test_tokens.py` |
-| `scripts/natro_report.py` | extracts Natro's report art into `third_party/natro/images/` `buffs.txt` and `popstar.txt` |
+| `scripts/natro_report.py` | extracts Natro's report art into `third_party/natro/images/`, `buffs.txt`, `fields_boosted.txt` and `popstar.txt` |
 | `scripts/test_report.py` | emulator: draws the demo report and posts it to a fake Discord; 6 checks, a few seconds |
 | `scripts/letters.py` | cuts letter shapes out of real item names into `engine/src/main/resources/letters.txt` |
 | `scripts/natro_fields.py` | extracts Natro's field defaults and sizes into `engine/src/main/resources/fields.txt` |
@@ -49,7 +49,7 @@
 | `Planters.kt` | `Planters`: names, bonuses and grow times per field |
 | `Gardener.kt` | `Gardener.work`: one planter trip (place, harvest, or answer "No"), manual cycles or automatic; `passing`: harvest while gathering |
 | `Honey.kt` | `Honey.read`: the honey counter, also the digit under Roblox's headphones button; shapes in `resources/honey.txt` |
-| `BuffIcons.kt` | `BuffIcons.read`, `popStarCharging`: buffs for the hourly report, matched with Natro's icons in `resources/buffs.txt` (`scripts/natro_report.py`) |
+| `BuffIcons.kt` | `BuffIcons.read`, `popStarCharging`: buffs for the hourly report, matched with Natro's icons in `resources/buffs.txt` and, for boosted fields, `fields_boosted.txt` (`scripts/natro_report.py`) |
 | `Hourly.kt` | `Hourly.sample/honey/status/finish`: the sums of one hour (60 minutes in the game without a break, not a clock hour) and the session; `Report`; `Hourly.short` = Natro's FormatNumber |
 | `Nectar.kt` | `Nectar.read`: levels from the icons; `NectarPlan.next`: what to plant next (Natro's Planters+); presets in `resources/nectar.txt` |
 | `BuffReader.kt` | `BuffReader.read`: haste stacks and coconut haste; shapes in `resources/haste.txt`, `digits.txt` |
