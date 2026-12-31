@@ -25,7 +25,7 @@ class Option(val name: String, val label: String, val group: String, val default
 
 object Options {
     const val SLOTS = 3
-    val PATTERNS = listOf("ActualPineSkirt", "ActualPineSkirtTrim", "Auryn", "CornerXSnake", "Diamonds", "e_lol", "Fork", "Kettle", "KettleOpen", "Lines", "Slimline", "Snake", "Squares", "Stationary", "SuperCat", "XSnake") + Field.Setup.patterns
+    val PATTERNS = listOf("ActualPineSkirt", "ActualPineSkirtTrim", "Auryn", "CornerXSnake", "Diamonds", "e_lol", "Fork", "Kettle", "KettleMid", "Lines", "Slimline", "Snake", "Squares", "Stationary", "SuperCat", "XSnake") + Field.Setup.patterns
     private val PLACES = listOf("Center", "Upper Left", "Upper", "Upper Right", "Right", "Lower Right", "Lower", "Lower Left", "Left")
     /** Shown greyed out, so that nobody waits for something that never happens. */
     val LATER = listOf("Glitter on planters", "Ant and Robo Pass", "Blender", "Honeystorm", "Quests", "Bug runs", "Bosses", "Memory match", "Stickers")
