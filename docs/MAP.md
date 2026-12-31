@@ -70,6 +70,7 @@ Tests use strips of real screenshots in `engine/src/test/resources/` (cut so tha
 | `Main.kt` | `main`, `Options`, `USAGE`, client side `send` |
 | `Daemon.kt` | `Daemon.run`, `command` (every command), `tick` (10 s log + PNG), socket `bssd` |
 | `Panel.kt` | `Panel.look/set`: the power button while a macro runs, the phone's screen dark but Android awake; `AndroidPower`; command `panel <id> on|off` |
+| `PowerKey.kt` | `PowerKey`: hears the real power button and finds presses that Android forgot because of a key of the macro |
 | `Port.kt` | `Port`: the dashboard's listening port, opens itself again |
 | `Alive.kt` | `Android.lost`, `giveUp`: Android restarted under the daemon; `Wanted`: file `on`, the macros that should be on |
 | `Instance.kt` | one clone: `launch`, `startWalk`, `reviveIfDead`, `report`, `close` |

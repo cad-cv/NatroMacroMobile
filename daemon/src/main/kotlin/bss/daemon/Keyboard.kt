@@ -75,10 +75,12 @@ object Uhid {
 /** Tracks held keys, so nothing is ever left pressed. Thread-safe. */
 abstract class Keyboard(private val sent: SentLog, private val id: Int) : AutoCloseable {
     private val held = linkedSetOf<String>()
+    private val downs = ArrayDeque<Long>()
 
     @Synchronized fun set(key: String, down: Boolean) {
         val changed = if (down) held.add(key) else held.remove(key)
         if (!changed) return
+        if (down) { downs.addLast(System.nanoTime()); if (downs.size > 16) downs.removeFirst() }
         sent.log(id, "KEY $key ${if (down) "down" else "up"}")
         try {
             send(key, down, held)
@@ -91,6 +93,8 @@ abstract class Keyboard(private val sent: SentLog, private val id: Int) : AutoCl
     @Synchronized fun releaseAll() = held.toList().forEach { set(it, false) }
     /** A key that arrives while Android sleeps is lost, and holding it on brings no new one. */
     @Synchronized fun pressAgain() = held.toList().let { keys -> releaseAll(); keys.forEach { set(it, true) } }
+    /** Did a key go down between these two times (System.nanoTime)? Only the last ones are known. */
+    @Synchronized fun pressedBetween(from: Long, to: Long) = downs.any { it in from..to }
     @Synchronized fun heldKeys() = held.toList()
     protected abstract fun send(key: String, down: Boolean, held: Set<String>)
 }

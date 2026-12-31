@@ -24,7 +24,8 @@ class Daemon(private val opts: Options) {
     private val stop = CountDownLatch(1)
     private var web: WebServer? = null
     private val wanted = Wanted(File(dir.parentFile, "on"))
-    private val panel by lazy { Panel(AndroidPower { instances.map { it.screen.displayId } }, { instances.any { it.walking || it.macro.status != "" } }, { instances.forEach { it.keyboard.pressAgain() } }) }
+    private val panel by lazy { Panel(AndroidPower { instances.map { it.screen.displayId } }, { instances.any { it.walking || it.macro.status != "" } }, { instances.forEach { it.keyboard.pressAgain() } }, powerKey) }
+    private val powerKey = PowerKey { from, to -> instances.any { it.keyboard.pressedBetween(from, to) } }
     /** Is the phone's own screen dark although Android is awake? */
     val dark get() = runCatching { panel.dark }.getOrDefault(false) // the dashboard must work on a phone where this does not
     @Volatile var system = "" // last RAM and temperature line, for the dashboard
@@ -65,6 +66,7 @@ class Daemon(private val opts: Options) {
 
     private fun watchPanel() = thread(isDaemon = true, name = "panel") {
         var said = ""
+        runCatching { powerKey.listen() }.onFailure { say("ERROR cannot hear the power button; a press right before a key of the macro gets lost: $it") }
         while (!stop.await(Panel.LOOK_MS, TimeUnit.MILLISECONDS))
             runCatching { panel.look() }.onFailure { if ("$it" != said) { said = "$it"; say("ERROR while watching the power button: ${it.cause ?: it}") } }
     }

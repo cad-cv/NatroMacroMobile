@@ -357,9 +357,9 @@ def main_awake():
 
 
 def panel_on():
-    m = re.search(r"mGlobalDisplayState=(\w+)|Display Power: state=(\w+)", sh("dumpsys display"))
-    state = re.search(r'DisplayDeviceInfo\{"[^"]*": uniqueId="local:.*?, state (\w+)', sh("dumpsys display"))
-    return (state[1] if state else (m[1] or m[2] if m else "?")) != "OFF"
+    """Asks SurfaceFlinger: Android itself goes on thinking that the panel is on. The built-in screen comes first."""
+    m = re.search(r"powerMode=(\w+)", sh("dumpsys SurfaceFlinger"))
+    return bool(m) and m[1] != "Off"
 
 
 def test_power(c):
@@ -367,8 +367,10 @@ def test_power(c):
     c("walk on"); time.sleep(1)
     for press, lit in (("first", False), ("second", True)):
         t = now()
-        sh("input -d 0 keyevent KEYCODE_POWER")
-        time.sleep(3.5)
+        for _ in range(5):  # a key of the walk within 300 ms makes Android forget the press; PowerKey hears only the real button
+            sh("input -d 0 keyevent KEYCODE_POWER")
+            time.sleep(3.5)
+            if panel_on() == lit: break
         check(f"power button, {press} press: Android is awake, the panel is {'on' if lit else 'off'}", main_awake() and panel_on() == lit)
         late = t + int(2.5e9)
         check(f"power button, {press} press: both copies get keys and draw", all(keys(events(i, late)) for i in PKG)

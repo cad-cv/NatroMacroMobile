@@ -4,11 +4,11 @@
 
 For the X7: the power button makes the screen dark and the macro goes on; pressing it again brings the screen back. Also `panel <id> on|off` and "Turn its phone's screen off" under More on the dashboard (does not lock). Without a macro the button works as always.
 
-**Not tried on any device**: PC tests only. The X7 was not reachable, no emulator runs in the cloud session, and the F4 was farming (1baabea on it since 20:44 on 2026-12-30, phone time, without this change; backup `bssd-before-1baabea.apk`). `test_power` in `level2.py` is new and has never run. On the X7, not during a boost, backup first:
+**On the X7 since 21:10 on 2026-12-30** (phone time; `bssd-before-2d476db.apk` and `config-before-2d476db` are from before all of this). Seen there with simulated presses: the phone locks, one flash of 0.16 s, then dark for 28 s although the lock screen dimmed three times, 60-90 fps meanwhile, the character goes on gathering; the next press brings the lock screen back. The first build flickered (GOTCHAS, `requestDisplayPower`).
 
-1. Macro on, `panel 1 off`, then `panel 1 on`. If HyperOS refuses, the log says so and nothing below can work.
-2. Power button while gathering: does the phone lock, does the character walk on, does the game stay connected? Again: is the lock screen back?
-3. 30 minutes dark: fps, trips and battery temperature compared with a lit screen. A phone call and an alarm while dark: the screen may stay dark, the power button brings it back.
+Not tried yet: the real button (needed for presses that come together with a key of the macro, `PowerKey`), a long time in the dark (fps, trips, battery temperature), a call or an alarm while dark, the F4 (nobody looks at its screen), and `test_power` in `level2.py`, which needs an emulator or a phone with the test apps.
+
+**Before an install, stop if a boost is running**: clone 3 was restarted at 21:10 on its way to a Bamboo boost and lost about 2.5 minutes of it. A restart forgets the boost; `sync <Field> <seconds left>` on that phone gives it back.
 
 ## AI gather · 2026-12-31 (branch `claude/youthful-mendel-bxr51g`)
 
