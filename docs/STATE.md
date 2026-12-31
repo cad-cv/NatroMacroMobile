@@ -6,7 +6,9 @@ For the X7: the power button makes the screen dark and the macro goes on; pressi
 
 **On the X7 since 21:10 on 2026-12-30** (phone time; `bssd-before-2d476db.apk` and `config-before-2d476db` are from before all of this). Seen there with simulated presses: the phone locks, one flash of 0.16 s, then dark for 28 s although the lock screen dimmed three times, 60-90 fps meanwhile, the character goes on gathering; the next press brings the lock screen back. The first build flickered (GOTCHAS, `requestDisplayPower`).
 
-Not tried yet: the real button (needed for presses that come together with a key of the macro, `PowerKey`), a long time in the dark (fps, trips, battery temperature), a call or an alarm while dark, the F4 (nobody looks at its screen), and `test_power` in `level2.py`, which needs an emulator or a phone with the test apps.
+**The real button** (user, 21:15 to 21:16 while gathering in Bamboo): Android slept 22 times and the screen changed 22 times, no error, 73-90 fps. Six times a second press came before the macro had woken the phone and woke it itself; the screen then ended the wrong way round (lit, off, on: dark). Fixed after that (`byHand` in `Panel.wake`: such a press always shows the screen), PC tests only, **not installed on the X7 yet**.
+
+Not tried yet: a press that comes together with a key of the macro (`PowerKey`; none did in those 22), a long time in the dark (fps, trips, battery temperature), a call or an alarm while dark, the F4 (nobody looks at its screen), and `test_power` in `level2.py`, which needs an emulator or a phone with the test apps.
 
 **Before an install, stop if a boost is running**: clone 3 was restarted at 21:10 on its way to a Bamboo boost and lost about 2.5 minutes of it. A restart forgets the boost; `sync <Field> <seconds left>` on that phone gives it back.
 

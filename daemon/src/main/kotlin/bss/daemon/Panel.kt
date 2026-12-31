@@ -57,16 +57,19 @@ class Panel(private val phone: Power, private val farming: () -> Boolean, privat
 
     private fun wake(asleep: Set<Int>) {
         pause(SETTLE_MS) // Android locks the phone while it falls asleep; waking it too early could leave it open
-        phone.wake(asleep)
+        val left = phone.asleep()
+        val byHand = Power.MAIN in asleep && Power.MAIN !in left // a second press came first: somebody wants to see the screen
+        if (left.isNotEmpty()) phone.wake(left)
         for (i in 1..20) { if (phone.asleep().isEmpty()) break; pause(50) }
         val still = phone.asleep()
         if (Power.MAIN in asleep && Power.MAIN !in still) {
-            dark = !dark
+            dark = !dark && !byHand
             wokenAt = now()
             say("power button: the screen goes ${if (dark) "dark" else "on"}, the macro goes on")
         }
         if (still.isNotEmpty()) return failed("ERROR cannot wake display ${still.joinToString()}; trying again every ${BACKOFF_MS / 1000} s")
         failures = 0
+        key.forget() // a press that woke the phone has done its work
         woken()
         if (dark) repeat(6) { keepDark(); pause(50) } // the panel comes on at some moment now; keep the flash short
     }

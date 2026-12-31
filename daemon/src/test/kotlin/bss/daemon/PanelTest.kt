@@ -21,7 +21,10 @@ class PanelTest {
         var wakes = true
         var tries = 0
         private var lightsUpAt = Long.MAX_VALUE
-        fun tick() { if (time >= lightsUpAt) { on = true; lightsUpAt = Long.MAX_VALUE } }
+        var pressedAt = Long.MAX_VALUE // a second press: Android itself wakes up
+        fun tick() {
+            if (time >= pressedAt) { pressedAt = Long.MAX_VALUE; sleeping.clear(); on = true }
+            if (time >= lightsUpAt) { on = true; lightsUpAt = Long.MAX_VALUE } }
         override fun asleep(): Set<Int> = sleeping.toSet()
         override fun wake(displays: Set<Int>) { tries++; if (wakes) { sleeping.clear(); lightsUpAt = time + 60 } }
         override fun sleep() { sleeping += Power.MAIN; on = false }
@@ -43,6 +46,16 @@ class PanelTest {
         phone.sleep(); p.looks()
         assertTrue(!p.dark && phone.on && phone.sleeping.isEmpty())
         assertEquals(2, pressedAgain)
+    }
+
+    @Test fun aQuickSecondPressAlwaysShowsTheScreen() {
+        val p = panel()
+        phone.sleep(); phone.pressedAt = time + 300; p.looks()
+        assertTrue("lit, off, on", !p.dark && phone.on)
+        phone.sleep(); p.looks()
+        assertTrue(p.dark && !phone.on)
+        phone.sleep(); phone.pressedAt = time + 300; p.looks()
+        assertTrue("dark, pressed twice out of impatience", !p.dark && phone.on)
     }
 
     @Test fun waitsForTheLockBeforeWaking() {
