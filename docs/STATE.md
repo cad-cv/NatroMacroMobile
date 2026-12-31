@@ -3,10 +3,12 @@
 ## Faster F4, backwards camera, forgotten balloon · 2026-12-31
 
 **On the F4 since 04:18** (phone time; build 894dc2b, backups `*-before-0431`; boot module: `bss-speed/service.before-0431`), not on the X7; all tests and lint green. Macro 1 on, macro 2 off (the user's choice). Clone 1 uses Bowl again since 04:01:48.
-- `scripts/fast.sh`: clone 1 20 fps on average in the first ten minutes (11 to 17 before), battery 33.8 degrees and charging. The other part of the low fps is the full server it joined at 02:08 (44 fps before that); not changed.
+- `scripts/fast.sh`: clone 1 21 fps on average over the first 36 minutes (11 to 17 before), battery 33.7 degrees, charged from 71 to 86%. The other part of the low fps is the full server it joined at 02:08 (44 fps before that); not changed.
 - The camera check knows the view over the pads. Seen in the fake game and on six real pictures; not seen live yet with this build.
-- Balloon: due at 04:27:46, converted from 04:28:34 to 04:30:20. Not seen live yet: taken along early after a missed booster.
-- Ways home from Pine Tree still miss the hive now and then (17 of 40 the night before, also at 44 fps). 3 of 3 arrived with the faster clocks, 1 missed without. Cause unknown; the pictures of two misses (03:55, 04:07) end in the Strawberry Field, so probably the glide fails. `film.sh` on the phone films the next ones.
+- Balloon: due at 04:27:46, converted from 04:28:34 to 04:30:20. Taken along early at 04:47:58 and 04:55:42 (7 and 6.5 of 8 minutes). Not seen live yet: after a missed booster.
+- Ways home from Pine Tree: 17 of 40 missed the hive the night before, also at 44 fps. With the faster clocks 6 of 6 arrived (until 04:55), without them 2 of 2 missed (03:55, 04:06; both end in the Strawberry Field, so probably the glide fails).
+  Five of the good trips were filmed, no miss, so the cause is not proven. Next step if it misses again: film one (4 pictures a second from the dashboard's `/frame`).
+- The Blue Field Booster was used at 04:49:40, the first time since the walking change; at 04:02 it had pressed E without a waiting time showing up.
 
 ## Sprinklers refused in Pine Tree · 2026-12-31
 
