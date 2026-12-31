@@ -181,7 +181,13 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
     private var refusedAt = Long.MIN_VALUE / 2
     var dropped = false // the game let go of the fingers and ignores them until they are pressed again
     var walkedByTouch = false
-    override fun stick(on: Boolean) { check(!on || holding); if (on && !stick) dropped = false; stick = on }
+    var ring: Ring? = Ring.SMALL // the stick the game shows after a touch
+    private val circle by lazy { ring?.let { r -> (0 until 960 * 540).filter { kotlin.math.hypot(it % 960.0 - r.x, it / 960 - r.y.toDouble()) in r.radius - 2.0..r.radius + 2.0 } }?.toIntArray() ?: IntArray(0) }
+    override fun stick(ring: Ring?) {
+        check(ring == null || holding && ring == this.ring) { "touches $ring, the stick is at ${this.ring}" }
+        if (ring != null && !stick) dropped = false
+        stick = ring != null
+    }
     override fun releaseAll() { held.clear(); holding = false; stick = false }
     override fun ageMs() = garden.ageMs
 
@@ -198,6 +204,7 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
         if (garden.paint(px)) return Frame(960, 540, px, clock.now)
         for (x in 475..532) for (y in 33..60) px[y * 960 + x] = 0xFFF0F0F0.toInt()
         for (x in 533..717) for (y in 33..57) px[y * 960 + x] = if (x - 533 < (if (place == Place.FIELD && dips && clock.now / 1_000_000_000 % 5 < 3) 1.0 else bag) * 185) 0xFF41FF86.toInt() else 0xFF6E6E6E.toInt()
+        if (holding) for (i in circle) px[i] = 0xFFA0A0A0.toInt()
         if (health < 1) for (y in 36..56) for (x in 762..940) px[y * 960 + x] = when (x) { in 772..931 -> if (x - 774 < health * 157) 0xFFEC8F08.toInt() else 0xFF737676.toInt(); in 932..936 -> 0xFF141414.toInt(); else -> 0xFFB4C2C4.toInt() }
         if (sprinklers == 1 && clock.now - slotAt < 3_000_000_000) firstSprinklerError?.invoke(px)
         if (clock.now - slotAt < 1_000_000_000) for (x in 285..300) for (y in 476..488) px[y * 960 + x] = -1

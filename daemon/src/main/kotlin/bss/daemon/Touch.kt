@@ -7,6 +7,7 @@ import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.MotionEvent.PointerCoords
 import android.view.MotionEvent.PointerProperties
+import bss.engine.Ring
 
 class Touch(private val sent: SentLog, private val id: Int, private val displayId: Int) {
     private val fingers = LinkedHashMap<Int, Pair<Float, Float>>()
@@ -47,37 +48,42 @@ class Touch(private val sent: SentLog, private val id: Int, private val displayI
     companion object { const val TAP = 0; const val TOOL = 1; const val STICK = 2 }
 }
 
-/** Walks with the stick at the bottom left. It only shows while the last input was a touch, so nothing may be typed meanwhile. */
+/** Walks with the on-screen stick. It only shows while the last input was a touch, so nothing may be typed meanwhile. */
 class Stick(private val touch: Touch) {
     private val held = linkedSetOf<String>()
-    @Volatile var on = false
-        private set
+    private var ring: Ring? = null
+    val on @Synchronized get() = ring != null
 
-    @Synchronized fun use(on: Boolean) {
-        if (on == this.on) return
-        this.on = on
+    /** Puts a finger on the stick at [ring], or takes it away (null). */
+    @Synchronized fun use(ring: Ring?) {
+        if (ring == this.ring) return
+        if (this.ring != null) touch.up(Touch.STICK)
+        this.ring = ring
         held.clear()
-        if (on) touch.down(Touch.STICK, X, Y) else touch.up(Touch.STICK)
+        if (ring != null) touch.down(Touch.STICK, ring.x.toFloat(), ring.y.toFloat())
     }
 
     @Synchronized fun set(key: String, down: Boolean) {
         if (!(if (down) held.add(key) else held.remove(key))) return
-        val (dx, dy) = offset(held)
-        touch.move(Touch.STICK, X + dx, Y + dy)
+        move()
     }
 
-    @Synchronized fun letGo() { if (on && held.isNotEmpty()) { held.clear(); touch.move(Touch.STICK, X, Y) } }
+    @Synchronized fun letGo() { if (held.isNotEmpty()) { held.clear(); move() } }
+
+    private fun move() {
+        val r = ring ?: return
+        val (dx, dy) = offset(held, r.radius * PAST)
+        touch.move(Touch.STICK, r.x + dx, r.y + dy)
+    }
 
     companion object {
-        const val X = 82f
-        const val Y = 463f
-        private const val FULL = 70f // past the edge of the ring, so it is full speed
+        private const val PAST = 1.5f // past the edge of the ring, so it is full speed
         val KEYS = setOf("W", "A", "S", "D")
 
-        fun offset(keys: Set<String>): Pair<Float, Float> {
+        fun offset(keys: Set<String>, full: Float): Pair<Float, Float> {
             fun axis(plus: String, minus: String) = (if (plus in keys) 1 else 0) - (if (minus in keys) 1 else 0)
             val x = axis("D", "A"); val y = axis("S", "W")
-            val reach = if (x != 0 && y != 0) FULL * 0.70710678f else FULL
+            val reach = if (x != 0 && y != 0) full * 0.70710678f else full
             return x * reach to y * reach
         }
     }

@@ -87,7 +87,7 @@ Tests use strips of real screenshots in `engine/src/test/resources/` (cut so tha
 | `Chart.kt`, `ChartSide.kt` | `Chart.png`: draws the report with Natro's layout; right column in `ChartSide`; `demoReport` (`MainKt demo-report <file> [link]`) |
 | `Discord.kt` | `Discord.message/picture/pictureNow`: webhook posts in the background; never logs the link |
 | `Mouse.kt` | `move`, `click`, `drag`, `wheel`; touch variants |
-| `daemon/.../Touch.kt` | `Touch` (several fingers), `Stick` (W A S D on the game's on-screen stick; `Input.stick`, setting `TouchWalk`) |
+| `daemon/.../Touch.kt` | `Touch` (several fingers), `Stick` (W A S D on the game's on-screen stick; `Input.stick`, setting `TouchWalk`); where the stick is: `engine/.../Ring.kt`, `Ring.find` |
 | `TokenModel.kt`, `LiteRt.kt` | `TokenModel.eyes`: the token model, one thread for all clones; `LiteRt.open` loads the native library; `tryModel` (`MainKt tokens`): speed test beside the daemon |
 | `Collector.kt` | `collect <id> on|off`: saves pictures while gathering, to teach the model |
 | `Shell.kt` | `Shell` (am, pm, pidof, `noticeKeyboard`), `Stats` (RAM, temperature), `SentLog`, `sleepUntil` |

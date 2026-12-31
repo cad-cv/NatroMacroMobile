@@ -5,6 +5,7 @@ import android.view.MotionEvent
 import bss.ahk.Interpreter
 import bss.ahk.NatroVars
 import bss.ahk.Parser
+import bss.engine.Ring
 import bss.engine.Boost
 import bss.engine.BuffReader
 import bss.engine.BuffTracker
@@ -98,12 +99,12 @@ class Settings(pkg: String) {
 
 class PhoneInput(private val i: () -> Instance) : Input, Eyes {
     override fun key(key: String, down: Boolean) = Keys.canonical(key).let { if (i().stick.on && it in Stick.KEYS) i().stick.set(it, down) else i().keyboard.set(it, down) }
-    override fun stick(on: Boolean) = i().stick.use(on)
+    override fun stick(ring: Ring?) = i().stick.use(ring)
     override fun click(x: Int, y: Int) = i().mouse.click(x.toFloat(), y.toFloat(), MotionEvent.BUTTON_PRIMARY, 60, true) // touch: a mouse switches Roblox to its other camera mode
     override fun drag(x1: Int, y1: Int, x2: Int, y2: Int, ms: Long) = i().mouse.drag(x1.toFloat(), y1.toFloat(), x2.toFloat(), y2.toFloat(), ms, true)
     override fun wheel(x: Int, y: Int, notches: Int) = i().mouse.wheel(x.toFloat(), y.toFloat(), notches)
     override fun hold(x: Int, y: Int, down: Boolean) = if (down) i().touch.down(Touch.TOOL, x.toFloat(), y.toFloat()) else i().touch.up(Touch.TOOL)
-    override fun releaseAll() { i().stick.use(false); i().touch.letGo(); i().keyboard.releaseAll() }
+    override fun releaseAll() { i().stick.use(null); i().touch.letGo(); i().keyboard.releaseAll() }
     override fun frame() = i().screen.frame()
     override fun strip(rows: IntRange) = i().screen.strip(rows)
     override fun ageMs() = i().screen.frameAgeMs

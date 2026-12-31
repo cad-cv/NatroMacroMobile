@@ -6,7 +6,7 @@ For the X7: the power button makes the screen dark and the macro goes on; pressi
 
 **On the X7 since 21:10 on 2026-12-30** (phone time; `bssd-before-2d476db.apk` and `config-before-2d476db` are from before all of this). Seen there with simulated presses: the phone locks, one flash of 0.16 s, then dark for 28 s although the lock screen dimmed three times, 60-90 fps meanwhile, the character goes on gathering; the next press brings the lock screen back. The first build flickered (GOTCHAS, `requestDisplayPower`).
 
-**The real button** (user, 21:15 to 21:16 while gathering in Bamboo): Android slept 22 times and the screen changed 22 times, no error, 73-90 fps. Six times a second press came before the macro had woken the phone and woke it itself; the screen then ended the wrong way round (lit, off, on: dark). Fixed after that (`byHand` in `Panel.wake`: such a press always shows the screen), PC tests only, **not installed on the X7 yet**.
+**The real button** (user, 21:15 to 21:16 while gathering in Bamboo): Android slept 22 times and the screen changed 22 times, no error, 73-90 fps. Six times a second press came before the macro had woken the phone and woke it itself; the screen then ended the wrong way round (lit, off, on: dark). Fixed after that (`byHand` in `Panel.wake`: such a press always shows the screen), installed on the X7 at 21:39 (2026-12-30), not pressed there since.
 
 Not tried yet: a press that comes together with a key of the macro (`PowerKey`; none did in those 22), a long time in the dark (fps, trips, battery temperature), a call or an alarm while dark, the F4 (nobody looks at its screen), and `test_power` in `level2.py`, which needs an emulator or a phone with the test apps.
 
@@ -124,6 +124,10 @@ hedge much of the time (Kettle works along the walls), so pictures from the fiel
 Display, UHID keyboard and touch work; 80-100 fps, 1.2 GB RAM; warm (battery 38 C after 10 minutes), graphics set to manual level 1. Nothing caps Roblox's fps there either (`cmd game` is ignored).
 The F4's dashboard shows it as clone 3: `Peers.kt` reads `/data/local/tmp/bss/peers` (address, key, number; private, never in the repo) and passes requests on. After a reboot of the
 X7 its daemon must be started again over adb: `SERIAL=<address:port> scripts/bss.sh start com.roblox.client --no-walk --web tailscale`.
+
+**`TouchWalk` broke on 2026-12-30: Roblox now shows a bigger stick in another place** (centre 165,333, radius 78; before 82,464 and 46), and the macro touched the old place blindly.
+`Ring.find` now looks for either ring in every lap; without one the lap is walked with keys and the log says "the on-screen stick did not show up". PC tests with real pictures only, **not on the X7 yet**
+(wireless debugging went off when the phone restarted at 21:46). The user has set clone 3 to keys (`TouchWalk`=0) meanwhile. The bigger jump button does not reach the tool finger at 700,400.
 
 **X7 Pro, 15:33 build: walks fields by touch (`TouchWalk`=1).** Someone uses that phone, and Android holds keys for a hidden display until the animations on the main screen end
 (2.7 to 5 s measured), so it ran out of Pine Tree. Filmed since: 22 app switches in 35 s without leaving the field. Trips (hive, cannon, planters) still use keys, so they can fail while someone switches apps.

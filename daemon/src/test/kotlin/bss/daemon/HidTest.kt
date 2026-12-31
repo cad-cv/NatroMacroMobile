@@ -51,10 +51,10 @@ class HidTest {
     }
 
     @Test fun stickPointsWhereTheKeysDo() {
-        assertEquals(0f to -70f, Stick.offset(setOf("W")))
-        assertEquals(70f to 0f, Stick.offset(setOf("D")))
-        assertEquals(0f to 0f, Stick.offset(setOf("A", "D")))
-        val (x, y) = Stick.offset(setOf("A", "S"))
+        assertEquals(0f to -70f, Stick.offset(setOf("W"), 70f))
+        assertEquals(70f to 0f, Stick.offset(setOf("D"), 70f))
+        assertEquals(0f to 0f, Stick.offset(setOf("A", "D"), 70f))
+        val (x, y) = Stick.offset(setOf("A", "S"), 70f)
         assertEquals(70.0, Math.hypot(x.toDouble(), y.toDouble()), 0.1)
         assertEquals(-x, y, 0f)
     }

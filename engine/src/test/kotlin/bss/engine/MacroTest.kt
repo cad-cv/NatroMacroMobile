@@ -316,6 +316,23 @@ class MacroTest {
         assertEquals("${game.statuses}", 0, game.statuses.count { "problem" in it })
     }
 
+    @Test fun findsTheBigStick() {
+        game.settings["TouchWalk"] = "1"
+        game.classic = true
+        game.ring = Ring.BIG
+        play(15)
+        assertTrue("${game.statuses}", game.walkedByTouch && game.honey >= 5 && game.statuses.none { "problem" in it || "stick" in it })
+    }
+
+    @Test fun walksWithTheKeysIfThereIsNoStick() {
+        game.settings["TouchWalk"] = "1"
+        game.classic = true
+        game.ring = null
+        play(15)
+        assertTrue("${game.statuses}", !game.walkedByTouch && game.honey >= 5 && game.statuses.none { "problem" in it })
+        assertTrue("${game.statuses}", game.statuses.any { "stick did not show up" in it })
+    }
+
     @Test fun pressesTheStickAgainAfterTheGameDroppedIt() {
         game.settings += mapOf("TouchWalk" to "1", "FieldUntilMins1" to "10")
         game.classic = true

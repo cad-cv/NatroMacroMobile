@@ -53,6 +53,8 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
     private var steady = false // the touch camera is on Classic
     private var gathered = false // since the last time the balloon was emptied
     private var fieldIndex = 0
+    private var ring: Ring? = null // of the on-screen stick, as last seen in this visit to a field
+    private var missed = false
     private var rest: Long? = null // of a visit that a trip interrupted, in ms
     private var lastBooster: String? = null
     private var failures = 0 // since the last field
@@ -289,6 +291,8 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         var looked = clock.ms()
         // Shift lock needs the keyboard. Without the camera on Classic a walk by touch would be a curve.
         val byTouch = touchWalk() && steady && !field.shiftLock
+        ring = null
+        missed = false
         val forTokens = tokens.start(recenter != null, byTouch)
         try {
             while (goesOn()) {
@@ -368,8 +372,21 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
 
     private fun tool(on: Boolean, byTouch: Boolean) {
         if (on) input.hold(TOOL_X, TOOL_Y, true)
-        if (byTouch) { if (on) clock.sleep(500); input.stick(on) } // the stick appears after the first touch
+        if (byTouch) input.stick(if (on) ring() else null)
         if (!on) input.hold(TOOL_X, TOOL_Y, false)
+    }
+
+    /** Where the stick is; it appears after the first touch. Null if it does not show up: then the keys walk until the next lap, better than touching a wrong place. */
+    private fun ring(): Ring? {
+        clock.sleep(500)
+        val end = clock.ms() + 1000
+        while (true) {
+            eyes.freshFrame()?.let(Ring::find)?.let { ring = it; return it }
+            if (clock.ms() >= end) break
+            clock.sleep(100)
+        }
+        if (ring == null && !missed) { missed = true; session.note("the on-screen stick did not show up; walking with the keys") }
+        return ring
     }
 
     /** At the hive (nm_convert): press E until the bag is empty, at most five minutes; then the balloon, if it is its turn. */

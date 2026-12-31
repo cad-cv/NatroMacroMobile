@@ -14,8 +14,8 @@ interface Input {
     fun wheel(x: Int, y: Int, notches: Int)
     /** Holds a finger on the screen, which uses the tool. */
     fun hold(x: Int, y: Int, down: Boolean)
-    /** Until turned off, W A S D move the game's on-screen stick. For a phone in use, where keys can arrive seconds late. */
-    fun stick(on: Boolean) = Unit
+    /** Until called with null, W A S D move the game's on-screen stick, which is at [ring]. For a phone in use, where keys can arrive seconds late. */
+    fun stick(ring: Ring?) = Unit
     fun releaseAll()
 }
 
