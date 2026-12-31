@@ -89,6 +89,8 @@ abstract class Keyboard(private val sent: SentLog, private val id: Int) : AutoCl
     }
 
     @Synchronized fun releaseAll() = held.toList().forEach { set(it, false) }
+    /** A key that arrives while Android sleeps is lost, and holding it on brings no new one. */
+    @Synchronized fun pressAgain() = held.toList().let { keys -> releaseAll(); keys.forEach { set(it, true) } }
     @Synchronized fun heldKeys() = held.toList()
     protected abstract fun send(key: String, down: Boolean, held: Set<String>)
 }

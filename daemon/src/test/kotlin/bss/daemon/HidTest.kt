@@ -36,6 +36,20 @@ class HidTest {
             assertThrows(bad, IllegalArgumentException::class.java) { Options(bad.split(" ")) }
     }
 
+    @Test fun heldKeysArePressedAgain() {
+        val file = java.io.File.createTempFile("sent", ".log").apply { deleteOnExit() }
+        val got = ArrayList<String>()
+        val k = object : Keyboard(SentLog(file), 1) {
+            override fun send(key: String, down: Boolean, held: Set<String>) { got += "$key $down" }
+            override fun close() = Unit
+        }
+        k.pressAgain()
+        k.set("W", true); k.set("SHIFT", true); got.clear()
+        k.pressAgain()
+        assertEquals(listOf("W false", "SHIFT false", "W true", "SHIFT true"), got)
+        assertEquals(listOf("W", "SHIFT"), k.heldKeys())
+    }
+
     @Test fun stickPointsWhereTheKeysDo() {
         assertEquals(0f to -70f, Stick.offset(setOf("W")))
         assertEquals(70f to 0f, Stick.offset(setOf("D")))

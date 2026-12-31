@@ -21,6 +21,7 @@ const val USAGE = """commands:
   report <id> [send]   the hourly report so far as a picture; send also posts it to Discord
   collect <id> on|off   save pictures of the field while gathering, to teach AI gather
   tokens [<picture.png> [<model folder>]]   try the token model; runs without the daemon
+  panel <id> on|off   the screen of the phone this clone runs on; the macro goes on in the dark
   join <id> <link> | restart <id> | shot <id>"""
 
 class Options(args: List<String>) {

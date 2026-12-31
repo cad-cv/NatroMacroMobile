@@ -82,6 +82,16 @@ object Hidden {
         InputManager::class.java.getMethod("removeUniqueIdAssociationByPort", String::class.java).invoke(input, port)
     }
 
+    /** Switches the panel of a display, without putting Android to sleep. False if Android refused or had nothing to change. */
+    fun displayPower(displayId: Int, on: Boolean): Boolean {
+        val global = Class.forName("android.hardware.display.DisplayManagerGlobal")
+        val manager = global.getMethod("getInstance").invoke(null)
+        val request = global.methods.first { it.name == "requestDisplayPower" }
+        val how: Any = if (request.parameterTypes[1] == Boolean::class.javaPrimitiveType) on // Android 15
+            else if (on) Display.STATE_UNKNOWN else Display.STATE_OFF // 16 and later; "unknown" gives it back to Android
+        return request.invoke(manager, displayId, how) as Boolean
+    }
+
     /** Display the system bound this keyboard to, or null while the device has not shown up yet. */
     fun boundDisplay(deviceName: String): Int? = input.inputDeviceIds.toList()
         .mapNotNull { input.getInputDevice(it) }.firstOrNull { it.name == deviceName }

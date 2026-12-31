@@ -20,6 +20,7 @@ function addClone(id) {
   c.more = el('div', { className: 'row more', hidden: true },
     button('Join a server', () => { const link = prompt('Restart this clone and join this server:', 'roblox://placeId=1537690962'); if (link) cmd(`join ${id} ${link.trim()}`); }),
     c.walk = button('Walking test', () => cmd(`walk ${c.status.walking ? 'off' : 'on'} ${id}`)),
+    c.panel = button('', () => cmd(`panel ${id} ${c.status.panel === 'off' ? 'on' : 'off'}`)),
     button('Restart the game', () => { if (confirm(`Close and restart clone ${id}? It leaves the game.`)) cmd(`restart ${id}`); }, 'warn'), c.health);
   const more = button('More', () => { c.more.hidden = !c.more.hidden; more.setAttribute('aria-expanded', !c.more.hidden); });
   more.setAttribute('aria-expanded', false);
@@ -59,6 +60,8 @@ function drawClone(c) {
   c.toggle.textContent = active ? 'Stop' : 'Start';
   c.toggle.className = active ? '' : 'go';
   c.walk.textContent = i.walking ? 'Stop the walking test' : 'Walking test';
+  c.panel.textContent = i.panel === 'off' ? "Turn its phone's screen on" : "Turn its phone's screen off";
+  c.panel.hidden = !i.panel || gone(i) || (i.panel === 'on' && !active); // none on a phone with an older version
   c.take.hidden = gone(i); c.toggle.disabled = gone(i);
   c.health.textContent = [i.package, c.fps === null || gone(i) ? '' : `${c.fps} fps`, i.ramMb < 0 ? '' : `${i.ramMb} MB RAM`, i.restarts ? `restarted ${i.restarts} times by itself` : 'no restarts', i.system ? `its phone: ${describe(i.system)}` : ''].filter(Boolean).join(', ');
   c.round.hidden = !i.macro;

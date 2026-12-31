@@ -1,5 +1,15 @@
 # State (rewrite at the end of every session)
 
+## Screen off while farming · 2026-12-31
+
+For the X7: the power button makes the screen dark and the macro goes on; pressing it again brings the screen back. Also `panel <id> on|off` and "Turn its phone's screen off" under More on the dashboard (does not lock). Without a macro the button works as always.
+
+**Not tried on any device**: PC tests only, the cloud session had no phone and no emulator. `test_power` in `level2.py` is new and has never run. On the X7, not during a boost, backup first:
+
+1. Macro on, `panel 1 off`, then `panel 1 on`. If HyperOS refuses, the log says so and nothing below can work.
+2. Power button while gathering: does the phone lock, does the character walk on, does the game stay connected? Again: is the lock screen back?
+3. 30 minutes dark: fps, trips and battery temperature compared with a lit screen. A phone call and an alarm while dark: the screen may stay dark, the power button brings it back.
+
 ## AI gather · 2026-12-31 (branch `claude/youthful-mendel-bxr51g`)
 
 The code for all of it is there: steps aside in the engine, settings, collecting pictures, the token model on the phone, and `scripts/tokens` for labelling, training and measuring the camera. **There is no trained model yet**, so nothing changes on a phone until someone makes one: `scripts/tokens/README.md` has the steps.

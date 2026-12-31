@@ -24,6 +24,9 @@ class Daemon(private val opts: Options) {
     private val stop = CountDownLatch(1)
     private var web: WebServer? = null
     private val wanted = Wanted(File(dir.parentFile, "on"))
+    private val panel by lazy { Panel(AndroidPower { instances.map { it.screen.displayId } }, { instances.any { it.walking || it.macro.status != "" } }, { instances.forEach { it.keyboard.pressAgain() } }) }
+    /** Is the phone's own screen dark although Android is awake? */
+    val dark get() = runCatching { panel.dark }.getOrDefault(false) // the dashboard must work on a phone where this does not
     @Volatile var system = "" // last RAM and temperature line, for the dashboard
         private set
 
@@ -43,12 +46,14 @@ class Daemon(private val opts: Options) {
             bss.engine.Options.tokenModel = TokenModel.installed
             instances.forEach { say("[${it.id}] ${it.pkg} display=${it.screen.displayId} input=${if (opts.inject) "inject" else "uhid"}") }
             thread(isDaemon = true, name = "server") { while (true) serveAsync(server.accept()) }
+            watchPanel()
             startWeb()
             launchAll()
             if (stop.count > 0) monitor()
         } finally {
             say("stopping")
             web?.close()
+            runCatching { panel.close() }.onFailure { say("ERROR the phone's screen may still be off: $it") }
             instances.map { thread { runCatching { it.close() }.onFailure { e -> say("ERROR while closing: $e") } } }.forEach { it.join() }
             if (wakeLock.isHeld) wakeLock.release()
             server.close()
@@ -56,6 +61,12 @@ class Daemon(private val opts: Options) {
             stats.close()
             say("stopped")
         }
+    }
+
+    private fun watchPanel() = thread(isDaemon = true, name = "panel") {
+        var said = ""
+        while (!stop.await(Panel.LOOK_MS, TimeUnit.MILLISECONDS))
+            runCatching { panel.look() }.onFailure { if ("$it" != said) { said = "$it"; say("ERROR while watching the power button: ${it.cause ?: it}") } }
     }
 
     /** The games matter more than the dashboard, so a failure here is only reported. */
@@ -165,6 +176,7 @@ class Daemon(private val opts: Options) {
             "respawn" -> return inst().macro.respawn()
             "claim" -> return inst().macro.claim()
             "macro" -> when (arg(2, "on|off")) { "on" -> { wanted.set(inst().id, true); inst().macro.start() }; "off" -> { wanted.set(inst().id, false); inst().macro.halt() }; else -> error("macro <id> on|off") }
+            "panel" -> { inst(); panel.set(when (arg(2, "on|off")) { "on" -> true; "off" -> false; else -> error("panel <id> on|off") }) }
             "halt" -> { wanted.set(inst().id, false); inst().macro.halt() }
             "report" -> return (inst().macro.reporter ?: error("the macro of clone ${a[1]} is off; the report needs it"))
                 .now(java.io.File(shots.parentFile, "report-${a[1]}.png"), send = a.getOrNull(2) == "send")

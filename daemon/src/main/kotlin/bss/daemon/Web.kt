@@ -146,7 +146,7 @@ class WebServer(private val daemon: Daemon, address: () -> InetAddress) : AutoCl
                     val words = r.body.trim().split(Regex("\\s+"))
                     require(words[0] in ALLOWED) { "'${words[0]}' is not available from the dashboard" }
                     require(words[0] != "key" || words.last() == "up") { "use hold: it lets go by itself if the connection drops" }
-                    if (words[0] in LOGGED) say("dashboard: ${words.take(2).joinToString(" ")}${if (words[0] == "macro") " ${words.last()}" else ""}") // never the join link
+                    if (words[0] in LOGGED) say("dashboard: ${words.take(2).joinToString(" ")}${if (words[0] == "macro" || words[0] == "panel") " ${words.last()}" else ""}") // never the join link
                     text(200, peers.command(words) { if (it[0] == "hold") hold(it) else daemon.command(it) })
                 }
                 else -> text(404, "not found")
@@ -181,13 +181,13 @@ class WebServer(private val daemon: Daemon, address: () -> InetAddress) : AutoCl
 
     override fun close() { Sync.tell = {}; Sync.tellHoney = {}; peers.close(); port.close() }
 
-    private companion object {
+    internal companion object {
         const val MAX_CONNECTIONS = 24
         const val LEASE_NS = 1_000_000_000L
-        val ALLOWED = setOf("walk", "tap", "key", "hold", "click", "drag", "wheel", "release", "restart", "join", "macro", "set", "unset", "copy", "choices", "take", "sync", "honey", "report")
+        internal val ALLOWED = setOf("walk", "tap", "key", "hold", "click", "drag", "wheel", "release", "restart", "join", "macro", "set", "unset", "copy", "choices", "take", "sync", "honey", "report", "panel")
 
         /** Commands that explain later why a clone stopped or left the game. */
-        val LOGGED = setOf("macro", "walk", "release", "restart", "join", "copy")
+        val LOGGED = setOf("macro", "walk", "release", "restart", "join", "copy", "panel")
 
         /** Kept across restarts, so a bookmark keeps working. Delete the file to get a new key. */
         fun loadToken(): String {
