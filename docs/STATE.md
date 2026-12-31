@@ -2,7 +2,7 @@
 
 ## Sprinklers refused in Pine Tree · 2026-12-31
 
-**On the F4 since 03:45** (phone time; backups `*-before-41a8b54`), not on the X7; all 256 tests and lint green. First visit of clone 1 (Bowl, 19 fps): no sprinkler refused, on the visits before it 2, 2, 2 and 4 of 4. Not seen live yet: a landing beside the field that makes it respawn.
+**On the F4 since 03:45** (phone time; backups `*-before-41a8b54`), not on the X7; all 256 tests and lint green. First visit of clone 1 (Bowl, 19 fps): no sprinkler refused, on the visits before it 3, 2, 2 and 4 of 4. Not seen live yet: a landing beside the field that makes it respawn.
 The swap script puts the file `on` back and calls `up.sh again`, so only the macros that were on come back.
 - Dully's ways end 3 to 6 tiles from a corner and the walk between the sprinklers went into it: 2 of 4 refused per visit. `Field.ENDS` turns it away.
 - "You must be standing in a field" was never recognized: the game writes it smaller than the blue messages. Now compared with the real one (`outside_field.txt`). The red box is darker in front of black (`Hud.redMessage`).
