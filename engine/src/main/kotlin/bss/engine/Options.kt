@@ -29,7 +29,7 @@ object Options {
     const val INTERRUPT_PLANTERS = "GatherInterruptPlanters"
     const val INTERRUPT_COLLECT = "GatherInterruptCollect"
     const val INTERRUPT_BOOST = "GatherInterruptBoost"
-    val PATTERNS = listOf("ActualPineSkirt", "ActualPineSkirtTrim", "Auryn", "CornerXSnake", "Diamonds", "e_lol", "Fork", "Kettle", "KettleMid", "Lines", "Slimline", "Snake", "Squares", "Stationary", "SuperCat", "XSnake") + Field.Setup.patterns
+    val PATTERNS = listOf("ActualPineSkirt", "ActualPineSkirtTrim", "Auryn", "CornerXSnake", "Diamonds", "e_lol", "Fork", "Kettle", "KettleMid", "Lines", "Skillet", "Slimline", "Snake", "Squares", "Stationary", "SuperCat", "XSnake") + Field.Setup.patterns
     private val PLACES = listOf("Center", "Upper Left", "Upper", "Upper Right", "Right", "Lower Right", "Lower", "Lower Left", "Left")
     /** Shown greyed out, so that nobody waits for something that never happens. */
     val LATER = listOf("Glitter on planters", "Ant and Robo Pass", "Blender", "Honeystorm", "Quests", "Bug runs", "Bosses", "Memory match", "Stickers")

@@ -1,5 +1,10 @@
 # State (rewrite at the end of every session)
 
+## Skillet · 2026-12-31
+
+Pattern for Pine Tree by Dully176, the user's file, unmodified; in the pattern list, **not on any phone yet**. His settings: spot Upper Left, distance 7 (so Natro's own way `gtf-pinetree`), camera Right 4, shift lock on, drift check off, size M (size and width change nothing), width 1, 10 minutes, 95%, walk home.
+Simulated at speed 28 with walls, tiles within reach of the way (one tile beside it) of 352: Skillet 85, a lap 25 s; Kettle 97, 50 s; Bowl M 109, 32 s. It finds its place at the corner again every lap. Pollen not compared.
+
 ## Planters keep trying · 2026-12-31
 
 **On the F4 since 03:16 on 2026-12-31** (phone time; backups `*-before-9536ad1`), not on the X7. The user saw clone 1 with no planters at 03:07: the game had refused the Tacky Planter in Dandelion at 02:42 and 03:06, and each time all places were blocked for 30 minutes. With the new build all three stood by 03:19:13 (Dandelion, Rose, Pineapple), each at the first trip. Not seen live yet: a retry.
