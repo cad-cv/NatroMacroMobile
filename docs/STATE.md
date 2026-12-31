@@ -1,5 +1,13 @@
 # State (rewrite at the end of every session)
 
+## Faster F4, backwards camera, forgotten balloon · 2026-12-31
+
+**On the F4 since 04:18** (phone time; build 894dc2b, backups `*-before-0431`; boot module: `bss-speed/service.before-0431`), not on the X7; all tests and lint green. Macro 1 on, macro 2 off (the user's choice). Clone 1 uses Bowl again since 04:01:48.
+- `scripts/fast.sh`: clone 1 20 fps on average in the first ten minutes (11 to 17 before), battery 33.8 degrees and charging. The other part of the low fps is the full server it joined at 02:08 (44 fps before that); not changed.
+- The camera check knows the view over the pads. Seen in the fake game and on six real pictures; not seen live yet with this build.
+- Balloon: due at 04:27:46, converted from 04:28:34 to 04:30:20. Not seen live yet: taken along early after a missed booster.
+- Ways home from Pine Tree still miss the hive now and then (17 of 40 the night before, also at 44 fps). 3 of 3 arrived with the faster clocks, 1 missed without. Cause unknown; the pictures of two misses (03:55, 04:07) end in the Strawberry Field, so probably the glide fails. `film.sh` on the phone films the next ones.
+
 ## Sprinklers refused in Pine Tree · 2026-12-31
 
 **On the F4 since 03:45** (phone time; backups `*-before-41a8b54`), not on the X7; all 256 tests and lint green. First visit of clone 1 (Bowl, 19 fps): no sprinkler refused, on the visits before it 3, 2, 2 and 4 of 4. Not seen live yet: a landing beside the field that makes it respawn.
