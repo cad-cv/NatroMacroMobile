@@ -1,6 +1,6 @@
 ; Kettle by Dully176 (see Kettle.ahk) for the open middle of Pine Tree. Not part of Natro. Along the walls the trees hide everything from the
 ; tilted camera, so this one does not lean on them: a lap ends where it began, 4.6 tiles around the sprinkler spot at most to each side.
-; Made for: spot Upper Left, distance 1, camera Right 4, shift lock, drift check on (nothing else undoes its drift).
+; Made for: spot Lower Right, distance 2 (it drifts towards the trees on the upper left), camera Right 4, shift lock, drift check on (nothing else undoes its drift).
 l := 6.25 ; long walk
 s := l/4 ; short walk
 h := l/2 ; half of a long walk

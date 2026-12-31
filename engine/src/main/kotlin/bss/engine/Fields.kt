@@ -56,10 +56,11 @@ class Field(val name: String, private val length: Int, private val width: Int, p
      * Supreme sprinkler's blue instead; other sprinklers are too often hidden for that. Null where it is off, impossible or needless.
      */
     fun recenter(): String? {
-        if (values["drift"] != "1" || name !in CORNERS || spot != "Upper Left" || corner()) return null
-        val left = 1 - values.getValue("distance").toDouble() / 10
+        if (values["drift"] != "1" || name !in CORNERS || corner()) return null
+        val far = values.getValue("distance").toDouble() / 10
         fun walk(tiles: Double, key: String) = "nm_Walk(${"%.2f".format(java.util.Locale.ROOT, tiles)}, $key)\n"
-        val (down, right) = length * TILES * left to width * TILES * left
+        val down = length * TILES * (1 - if ("Upper" in spot) far else if ("Lower" in spot) -far else 0.0)
+        val right = width * TILES * (1 - if ("Left" in spot) far else if ("Right" in spot) -far else 0.0)
         return "$turnBack\n" + walk(down + SLACK, "FwdKey") + walk(right + SLACK, "LeftKey") + walk(down, "BackKey") + walk(right, "RightKey") + turn
     }
 

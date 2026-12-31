@@ -144,7 +144,7 @@ object Options {
             "convert" -> Option(name, "Way home", group, default, listOf("Walk", "Reset"))
             "invertFB" -> Option(name, "Swap forward and back", group, default, onOff)
             "invertLR" -> Option(name, "Swap left and right", group, default, onOff)
-            "drift" -> Option(name, if (corner) "Field drift compensation (sprinkler spot Upper Left)" else "Field drift compensation (needs a field with a solid corner)", group, default, onOff, works = corner)
+            "drift" -> Option(name, if (corner) "Field drift compensation" else "Field drift compensation (needs a field with a solid corner)", group, default, onOff, works = corner)
             else -> Option(name, "Shift lock", group, default, onOff)
         }
     }

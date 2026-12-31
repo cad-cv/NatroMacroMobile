@@ -98,7 +98,12 @@ class MacroTest {
                 "FwdKey" -> y = maxOf(0.0, y - d); "BackKey" -> y += d; "LeftKey" -> x = maxOf(0.0, x - d); else -> x += d } }
             assertEquals("from $x0,$y0", 2.36, x, 0.01); assertEquals("from $x0,$y0", 3.375, y, 0.01)
         }
-        assertEquals(listOf(null, null, null), listOf(pine("drift" to "0"), pine("sprinkler" to "Center"), Field.named("Rose").with(mapOf("drift" to "1")::get)).map { it.recenter() })
+        // the same corner from other spots: tiles down and right of it
+        for ((spot, place) in mapOf("Center" to (11.25 to 7.88), "Lower Right" to (13.5 to 9.45), "Upper" to (9.0 to 7.88), "Left" to (11.25 to 6.3))) {
+            val walks = Regex("nm_Walk\\(([\\d.]+), ").findAll(pine("sprinkler" to spot, "distance" to "2").recenter()!!).map { it.groupValues[1].toDouble() }.toList()
+            assertEquals(spot, place.first, walks[2], 0.011); assertEquals(spot, place.second, walks[3], 0.011)
+        }
+        assertEquals(listOf(null, null), listOf(pine("drift" to "0"), Field.named("Rose").with(mapOf("drift" to "1")::get)).map { it.recenter() })
     }
 
     @Test fun keepsGatheringWithDriftCompensation() {
