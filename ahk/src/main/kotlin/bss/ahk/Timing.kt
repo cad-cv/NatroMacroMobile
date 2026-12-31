@@ -1,4 +1,4 @@
-// Sends keys at the times a script means. Taps are held long enough for a 30 fps game to see them, and that extra time is
+// Sends keys at the times a script means. Taps are held long enough for the game to see them, and that extra time is
 // taken off the next sleep, so a cannon flight keeps the timing of the original file.
 package bss.ahk
 
@@ -12,25 +12,34 @@ class Timing(private val host: Host, tapHoldMs: Int, tapGapMs: Int) {
 
     val held: Set<String> get() = downAt.keys
 
-    fun send(actions: List<KeyAction>) = actions.forEach {
+    fun send(actions: List<KeyAction>) = actions.forEachIndexed { i, it ->
+        // Two walking keys go down together: waiting between them would walk a little the wrong way.
+        if (it.down == true && it.key in MOVE && downAt.keys.none { k -> k in MOVE })
+            actions.drop(i).takeWhile { a -> a.down == true && a.key in MOVE }.forEach { a -> rested(a.key) }
         if (it.down != false) down(it.key)
         if (it.down != true) up(it.key)
     }
 
+    /** The game must notice that a key was up before it goes down again. */
+    private fun rested(key: String) { if (key !in downAt) upAt[key]?.let { host.sleepUntil(it + gap); if (host.nanos() - it < RECENT) settle(key) } }
+
     private fun down(key: String) {
         if (key in downAt) return
-        upAt[key]?.let { host.sleepUntil(it + gap) }
+        rested(key)
         host.key(key, true)
         downAt[key] = host.nanos()
     }
 
     private fun up(key: String) {
         val since = downAt[key] ?: return
-        if (key !in MOVE) host.sleepUntil(since + hold) // walking keys are timed by Walk, never stretch them
+        if (key !in MOVE) { host.sleepUntil(since + hold); settle(key) } // walking keys are timed by Walk, never stretch them
         host.key(key, false)
         downAt -= key
         upAt[key] = host.nanos()
     }
+
+    /** Not while walking: the character would go further than the script says. */
+    private fun settle(key: String) { if (downAt.keys.none { it in MOVE }) host.settle(key) }
 
     fun sleep(ms: Double) {
         if (ms <= 0) return
@@ -53,5 +62,8 @@ class Timing(private val host: Host, tapHoldMs: Int, tapGapMs: Int) {
         return left
     }
 
-    private companion object { val MOVE = setOf("W", "A", "S", "D") }
+    private companion object {
+        val MOVE = setOf("W", "A", "S", "D")
+        const val RECENT = 500_000_000L
+    }
 }

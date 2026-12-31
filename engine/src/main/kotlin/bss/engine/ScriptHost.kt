@@ -32,7 +32,7 @@ class ScriptHost(private val clock: Clock, private val input: Input, private val
         trail.move(right * studs, forward * studs, clock.nanos())
     }
 
-    override fun gotoCannon() = cannon()
+    override fun gotoCannon() { forgetOwed(); cannon() }
     private val warned = HashSet<String>()
     override fun warn(message: String) { if (warned.add(message)) log("script: $message") }
 
@@ -42,12 +42,41 @@ class ScriptHost(private val clock: Clock, private val input: Input, private val
     override fun key(key: String, down: Boolean) {
         if (down && key == "E") beforeE?.invoke()
         if (down) trail.key(key, clock.nanos())
-        if (if (down) held.add(key) else held.remove(key)) input.key(key, down)
+        if (!(if (down) held.add(key) else held.remove(key))) return
+        if (down && key in OPPOSITE && held.none { it != key && it in OPPOSITE }) waitForPicture()
+        eyes.beat()?.let { changed[key] = it.count }
+        input.key(key, down)
+        if (down) when (key) { "PERIOD" -> turnOwed(1); "COMMA" -> turnOwed(-1); "E" -> forgetOwed() }
+    }
+
+    private val changed = HashMap<String, Long>() // the picture at the last press or release of each key
+    override fun settle(key: String) = eyes.waitUntilSeen(clock, changed[key])
+
+    // A game reads the keys once per picture, so a walk lasts a whole number of pictures: at 15 fps with haste a leg could be a tile too
+    // long or too short, and that added up. Below 50 fps the walking keys therefore change right after a picture. Then the time between
+    // two changes is the time that was really walked, and what a leg is short of is made up for by later ones.
+    private var owedRight = 0.0 // studs, as seen through the camera
+    private var owedForward = 0.0
+    private fun forgetOwed() { owedRight = 0.0; owedForward = 0.0 }
+    private fun turnOwed(steps: Int) = Spot(0, 0.0, 0.0, steps).toCamera(owedRight, owedForward).let { (r, f) -> owedRight = r; owedForward = f }
+
+    /** The time between two pictures of a slow game in ns, 0 for a fast one. */
+    private fun slow() = eyes.beat()?.period?.takeIf { it > FAST_NS }?.coerceAtMost(SLOWEST_NS) ?: 0L
+
+    /** Waits until a new picture is there, unless one has just come. */
+    private fun waitForPicture() {
+        val period = slow()
+        if (period == 0L) return
+        val end = clock.nanos() + period * 2
+        while (clock.nanos() < end && clock.nanos() - (eyes.beat() ?: return).at > JUST_NS) clock.sleepUntil(clock.nanos() + POLL_NS)
     }
 
     override fun walk(tiles: Double, hasteCap: Int) = stride(tiles * 4, hasteCap)
 
-    private fun stride(target: Double, hasteCap: Int) {
+    private fun stride(way: Double, hasteCap: Int) {
+        val along = heading()
+        val target = if (along == null) way else maxOf(way / 2, way + owedRight * along.first + owedForward * along.second)
+        fun early(v: Double) = if (along == null) 0.0 else minOf(v * slow() / 2e9, target / 2) // the nearest picture may come before the end
         var done = 0.0
         var counted = 0.0 // the part of it that the trail knows
         var t = clock.nanos()
@@ -60,13 +89,13 @@ class ScriptHost(private val clock: Clock, private val input: Input, private val
             heading()?.let { (right, forward) -> trail.move(right * real, forward * real, now) }
             counted = done
         }
-        while (done < target) {
+        while (done < target - early(v)) {
             if (eyes.ageMs() > STALL_MS) {
                 done -= v * minOf(eyes.ageMs() * 1_000_000, walked) / 1e9 // it stood still since the last picture
                 waitForGame(); t = clock.nanos(); v = speedNow(hasteCap); continue
             }
             // Sleep in short steps, the last one exactly as long as the rest of the way needs.
-            val step = minOf(STEP_NS, ((target - done) / v * 1e9).toLong() + 1)
+            val step = minOf(STEP_NS, ((target - early(v) - done) / v * 1e9).toLong().coerceAtLeast(0) + 1)
             clock.sleepUntil(t + step)
             val now = clock.nanos()
             val next = speedNow(hasteCap)
@@ -79,6 +108,12 @@ class ScriptHost(private val clock: Clock, private val input: Input, private val
             // Looking takes some milliseconds of walking. After a step aside this walk goes on where it stopped.
             if (done < target && look(target - done) { at -> done += v * (at - t) / 1e9; follow(at) }) { t = clock.nanos(); v = speedNow(hasteCap); walked = 0 }
         }
+        if (along == null || slow() == 0L) return
+        waitForPicture()
+        done += v * (clock.nanos() - t) / 1e9
+        follow(clock.nanos())
+        owedRight += along.first * (way - done)
+        owedForward += along.second * (way - done)
     }
 
     /** Asked while walking or resting, at most five times a second; it may throw to end the walk. Call [letGo] after that. */
@@ -136,7 +171,7 @@ class ScriptHost(private val clock: Clock, private val input: Input, private val
     }
 
     /** Releases every key that a script left down. */
-    fun letGo() { held.toList().forEach { key(it, false) } }
+    fun letGo() { held.toList().forEach { key(it, false) }; forgetOwed() }
 
     private fun speedNow(hasteCap: Int) = speed.now(buffs() ?: Buffs(), hasteCap)
 
@@ -157,6 +192,10 @@ class ScriptHost(private val clock: Clock, private val input: Input, private val
         const val WATCH_NS = 200_000_000L
         const val STEP_NS = 25_000_000L
         const val STALL_MS = 300L
+        const val SLOWEST_NS = 150_000_000L // period between pictures that a walk still waits for
+        const val FAST_NS = 20_000_000L
+        const val JUST_NS = 4_000_000L
+        const val POLL_NS = 1_000_000L
         const val GIVE_UP_MS = 10_000L // the other instance loading a game can take seconds
         const val SPARE_S = 0.5 // back this long before a resting script goes on
         val OPPOSITE = mapOf("W" to "S", "S" to "W", "A" to "D", "D" to "A")

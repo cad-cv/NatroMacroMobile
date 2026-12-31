@@ -108,6 +108,7 @@ class PhoneInput(private val i: () -> Instance) : Input, Eyes {
     override fun frame() = i().screen.frame()
     override fun strip(rows: IntRange) = i().screen.strip(rows)
     override fun ageMs() = i().screen.frameAgeMs
+    override fun beat() = i().screen.beat
 }
 
 private const val PUBLIC = "roblox://placeId=1537690962"

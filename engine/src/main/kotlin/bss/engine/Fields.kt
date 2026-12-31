@@ -25,11 +25,10 @@ class Field(val name: String, private val length: Int, private val width: Int, p
     val turn get() = if (camera == "None") "" else "Send \"{\" Rot$camera \" $turns}\""
     val turnBack get() = if (camera == "None") "" else "Send \"{\" Rot${if (camera == "Left") "Right" else "Left"} \" $turns}\""
 
-    /** The first part of nm_setSprinkler: AHK that walks to the chosen spot. */
-    fun toSprinkler(moveSpeed: Double): String {
-        val factor = Math.round(18 / moveSpeed * 100) / 100.0
-        val scale = values.getValue("distance").toDouble() / 10 * factor
-        fun walk(key: String, ms: Double) = "Send \"{\" $key \" down}\"\nSleep ${Math.round(ms)}\nSend \"{\" $key \" up}\"\n"
+    /** The first part of nm_setSprinkler: AHK that walks to the chosen spot. By distance, not by time as in Natro: haste made it too far. */
+    fun toSprinkler(): String {
+        val scale = values.getValue("distance").toDouble() / 10 * TILES
+        fun walk(key: String, tiles: Double) = "nm_Walk(${"%.2f".format(java.util.Locale.ROOT, tiles)}, $key)\n"
         return buildString {
             if ("Upper" in spot) append(walk("FwdKey", length * scale)) else if ("Lower" in spot) append(walk("BackKey", length * scale))
             if ("Left" in spot) append(walk("LeftKey", width * scale)) else if ("Right" in spot) append(walk("RightKey", width * scale))

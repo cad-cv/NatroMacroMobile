@@ -1,5 +1,16 @@
 # State (rewrite at the end of every session)
 
+## Walking at low fps · 2026-12-31
+
+Not on any phone yet; tested on a PC only. The user reported getting stuck and drifting at low fps.
+
+- Below 50 fps the walking keys change right after a picture, and what a leg is short of is made up for by later ones (`ScriptHost`, `Eyes.beat`). Fake game at 9 to 20 uneven fps, haste 5, five laps, all patterns: about a fifth of the drift (Kettle 11.3 to 1.8 tiles, KettleMid 8.0 to 1.4).
+- Camera turns and other taps last until the game has drawn two pictures (they were 40 ms, lost below 25 fps).
+- Two keys of one walk go down together. Before, a key that had just been up made the other one walk alone for 40 ms, at any fps: about 0.4 tiles with haste 5, in Kettle, Bowl, Diamonds and others.
+- The walk to the sprinkler spot goes by distance, so haste no longer makes it too far. Without pollen for 3 minutes (was 5) it respawns.
+
+**Not proven:** that Roblox reads keys and shows pictures the way the fake game does. After an install compare problems per hour and pictures at the field's edge with the build before, at similar fps (`fps=` in `daemon.log`). Freezes of 0.1 to 0.3 s still count as walked; whether the character moves on in them is unknown.
+
 ## Screen off while farming · 2026-12-31
 
 For the X7: the power button makes the screen dark and the macro goes on; pressing it again brings the screen back. Also `panel <id> on|off` and "Turn its phone's screen off" under More on the dashboard (does not lock). Without a macro the button works as always.

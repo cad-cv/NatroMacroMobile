@@ -24,7 +24,7 @@ class KettleMidTest {
         var there = false; var lap = false; var visits = 0
         val xs = ArrayList<Double>(); val ys = ArrayList<Double>()
         clock.ticks += {
-            if (there) g.bag = 0.1 // stay for the whole five minutes
+            if (there) g.bag = 0.1 + 0.01 * (clock.now / 60_000_000_000 % 2) // stay for the whole five minutes
             val a = camera * PI / 4
             val right = (if ("D" in held) 1.0 else 0.0) - if ("A" in held) 1.0 else 0.0
             val ahead = (if ("W" in held) 1.0 else 0.0) - if ("S" in held) 1.0 else 0.0

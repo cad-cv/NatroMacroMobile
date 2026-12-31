@@ -483,6 +483,6 @@ class MacroTest {
     @Test fun aBagThatNeverChangesMeansSomethingIsWrong() {
         game.settings["FieldUntilMins1"] = "15"
         play(9) { if (game.place == FakeBeeSwarm.Place.FIELD) game.bag = 0.3 }
-        assertTrue("${game.statuses}", game.statuses.any { "no pollen for 5 minutes" in it })
+        assertTrue("${game.statuses}", game.statuses.any { "no pollen for 3 minutes" in it })
     }
 }

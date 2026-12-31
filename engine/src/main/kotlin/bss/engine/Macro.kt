@@ -182,7 +182,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
     private fun placeSprinklers(field: Field) {
         val type = session.setting("SprinklerType") ?: "Supreme"
         if (type == "None") return
-        val way = field.toSprinkler(setting("MoveSpeedNum", 28.0))
+        val way = field.toSprinkler()
         run(way)
         // They stay until we place some elsewhere, respawn or leave the game.
         val here = "${field.name} $type ${travel.lives} $way"
@@ -360,6 +360,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
 
         fun full(f: Frame, now: Long): Boolean {
             val level = Hud.bag(f)
+            if (last >= 0 && now - last > 2500) changed += now - last // nobody could look
             // Bees converting in the field can keep the bag hovering. Any real change counts.
             if (kotlin.math.abs(level - seen) > 0.004) { seen = level; changed = now }
             if (now - changed > NO_CHANGE_MS) throw Lost("no pollen for ${NO_CHANGE_MS / 60_000} minutes")
@@ -503,7 +504,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
     }
 
     private fun inGame() = eyes.clearFrame(clock)?.let(Hud::visible) == true
-    private fun press(key: String) { input.key(key, true); clock.sleep(100); input.key(key, false) }
+    private fun press(key: String) = input.tap(key, eyes, clock)
     private fun touchWalk() = session.setting("TouchWalk") == "1"
     private fun setting(name: String, default: Double) = session.setting(name)?.toDoubleOrNull() ?: default
     private fun run(source: String, extra: Map<String, Any> = emptyMap()) { if (source.isNotEmpty()) Interpreter(host, vars() + extra).run(Parser.parse(source)) }
@@ -524,7 +525,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         const val FULL_MS = 10_000L // off the field the capacity drops, and the bag looks full for some seconds
         const val WORTH_IT_MS = 60_000L // less than this of an interrupted visit is not worth the way back
         const val CENTRE_MS = 90_000L // drift grows slowly; the way to the corner and back takes about five seconds
-        const val NO_CHANGE_MS = 300_000L
+        const val NO_CHANGE_MS = 180_000L // stuck somewhere off the field
         /** A join takes about 20 s. Roblox sometimes ignores the link and stays on its home screen. */
         val JOIN_MS = listOf(45_000L, 75_000L, 120_000L)
         const val PATIENCE_MS = 8000L

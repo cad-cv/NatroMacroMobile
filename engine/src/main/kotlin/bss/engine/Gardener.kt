@@ -210,7 +210,7 @@ class Gardener(private val clock: Clock, private val input: Input, private val e
     private fun reap(n: Int, planter: String, field: String): Boolean {
         val title = Planters.title(planter)
         repeat(3) {
-            input.key("E", true); clock.sleep(100); input.key("E", false)
+            input.tap("E", eyes, clock)
             when (afterE()) {
                 After.NOTHING -> return@repeat
                 After.QUESTION -> if (session.setting("PlanterHarvestFull$n") != "Timed") {

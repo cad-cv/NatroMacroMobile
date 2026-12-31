@@ -11,6 +11,7 @@ import android.os.Handler
 import android.os.HandlerThread
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import bss.engine.Beat
 import bss.engine.Frame
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -24,6 +25,9 @@ class Screen(id: Int, private val width: Int, private val height: Int, dpi: Int)
     private var latest: Image? = null // kept open so a snapshot works even when the app stops drawing
     private val frames = AtomicLong()
     @Volatile private var lastFrameNs = System.nanoTime()
+    private var period = 33_000_000L // between pictures, on average
+    @Volatile var beat: Beat? = null
+        private set
 
     private val display = run {
         reader.setOnImageAvailableListener({ r ->
@@ -31,8 +35,12 @@ class Screen(id: Int, private val width: Int, private val height: Int, dpi: Int)
                 val next = r.acquireLatestImage() ?: return@synchronized
                 latest?.close()
                 latest = next
-                lastFrameNs = System.nanoTime()
-                frames.incrementAndGet()
+                val now = System.nanoTime()
+                val gap = now - lastFrameNs
+                // A freeze says nothing about the usual pace.
+                if (gap < 300_000_000) period += (gap - period) / 8
+                lastFrameNs = now
+                beat = Beat(frames.incrementAndGet(), now, period)
             }
         }, Handler(thread.looper))
         Hidden.createDisplay("bss-$id", width, height, dpi, reader.surface, FLAGS)

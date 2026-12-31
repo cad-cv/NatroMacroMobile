@@ -71,6 +71,48 @@ class WalkTest {
         assertEquals(10_100L, w.clock.ms() - start)
     }
 
+    /** 9 to 20 pictures a second, never even; each shows up [lagMs] after the game has begun with a later one. */
+    private fun slow(seed: Int, told: Boolean = true, lagMs: LongRange = 2L..18L) = World().apply {
+        val dice = kotlin.random.Random(seed)
+        game.pace = generateSequence { dice.nextLong(50_000_000, 110_000_000) }.iterator()
+        game.behind = 1 + seed % 2
+        game.lagNs = { dice.nextLong(lagMs.first, lagMs.last + 1) * 1_000_000 }; game.told = told; game.buffs = Buffs(haste = 5)
+        clock.sleep(500)
+    }
+
+    @Test fun slowGameDoesNotDrift() {
+        var before = 0.0; var now = 0.0
+        for (f in File(System.getProperty("natro"), "patterns").listFiles()!!.sorted()) {
+            val calm = World(); calm.game.buffs = Buffs(haste = 5)
+            repeat(5) { calm.run(f.readText(), NatroVars.pattern(1.0, 3)) }
+            fun off(told: Boolean, lagMs: LongRange) = kotlin.math.sqrt((1..6).map { seed ->
+                val w = slow(seed, told, lagMs)
+                repeat(5) { w.run(f.readText(), NatroVars.pattern(1.0, 3)) }
+                w.clock.sleep(500)
+                hypot(calm.game.x - w.game.x, calm.game.y - w.game.y).let { it * it }
+            }.average())
+            for (lag in listOf(2L..18L, 30L..45L)) {
+                val tiles = off(true, lag)
+                assertTrue("${f.name} drifted $tiles tiles in five laps", tiles < 2)
+                now += tiles; before += off(false, lag)
+            }
+        }
+        assertTrue("$now tiles, $before without knowing the pictures", now < before / 3)
+    }
+
+    @Test fun keysOfOneWalkGoDownTogether() {
+        val w = World()
+        w.run("nm_Walk(5, LeftKey, FwdKey)\nnm_Walk(5, BackKey, LeftKey)")
+        val downs = w.game.keys.filter { it.second.startsWith("+") }.map { it.first }
+        assertEquals(downs[2], downs[3])
+    }
+
+    @Test fun slowGameSeesEveryTap() {
+        val turns = "Send \"{\" RotRight \" 4}\"\nSleep 500\nSend \"{\" RotLeft \" 2}{\" ZoomOut \" 3}\""
+        assertTrue(slow(1, told = false).apply { run(turns) }.game.missed.isNotEmpty())
+        assertEquals(emptyList<String>(), slow(1).apply { run(turns) }.game.missed)
+    }
+
     @Test fun shortFreezeDoesNotCostDistance() {
         val w = World()
         w.game.frozenFrom = w.clock.now + 1_000_000_000; w.game.frozenTo = w.game.frozenFrom + 2_000_000_000

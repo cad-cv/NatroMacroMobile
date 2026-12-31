@@ -30,6 +30,24 @@ interface Eyes {
     fun strip(rows: IntRange): Frame? = frame()
     /** How old the newest picture is. A game that stopped drawing cannot be steered. */
     fun ageMs(): Long
+    /** How fast the game draws, or null if unknown. It reads the keys once per picture, so at low fps their timing depends on this. */
+    fun beat(): Beat? = null
+}
+
+/** The newest picture is number [count] and came at [at]; lately one comes every [period] ns. */
+class Beat(val count: Long, val at: Long, val period: Long)
+
+/** Waits until the game has drawn two pictures after number [count], so that it has surely seen a key; the first may have been on its way already. */
+fun Eyes.waitUntilSeen(clock: Clock, count: Long?, atMostMs: Long = 400) {
+    val end = clock.ms() + atMostMs
+    while (count != null && (beat() ?: return).count < count + 2 && clock.ms() < end) clock.sleep(4)
+}
+
+/** A short key press that the game cannot miss, however slowly it draws. */
+fun Input.tap(key: String, eyes: Eyes, clock: Clock, ms: Long = 100) {
+    val before = eyes.beat()?.count
+    key(key, true)
+    try { clock.sleep(ms); eyes.waitUntilSeen(clock, before) } finally { key(key, false) }
 }
 
 /** A token on one picture: a name from tokens.txt, how sure the model is (0 to 1), and its middle in screen pixels. */

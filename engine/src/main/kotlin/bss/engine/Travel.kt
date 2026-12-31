@@ -113,7 +113,7 @@ class Travel(private val clock: Clock, private val input: Input, private val eye
             val start = eyes.clearFrame(clock) ?: throw Lost("the game is not on screen")
             if (!Hud.menu(start) && !Hud.respawnQuestion(start)) {
                 // The logo opens the same menu as ESC. Keys can be late or lost while someone uses the phone.
-                if (i % 2 == 0) input.click(Camera.MENU_X, Camera.MENU_Y) else { input.key("ESC", true); clock.sleep(60); input.key("ESC", false) }
+                if (i % 2 == 0) input.click(Camera.MENU_X, Camera.MENU_Y) else input.tap("ESC", eyes, clock, 60)
                 if (!shows(3000, Hud::menu)) return@repeat
                 clock.sleep(400) // it slides in
             }
@@ -153,7 +153,7 @@ class Travel(private val clock: Clock, private val input: Input, private val eye
         for (slot in row(first)) {
             if (slot == first) {
                 // Roblox ignores the first key after a touch while it changes from touch to keyboard; the way to the hives was lost that way.
-                input.key("W", true); clock.sleep(150); input.key("W", false); clock.sleep(1000)
+                input.tap("W", eyes, clock, 150); clock.sleep(1000)
                 spawnToHive(host, slot)
             } else {
                 // A step back first, because some hives stick out further. Slot 3 is reached with one already.
@@ -163,7 +163,7 @@ class Travel(private val clock: Clock, private val input: Input, private val eye
             at = slot
             if (!shows(1000) { Signs.sees(it, Sign.CLAIM_HIVE) }) { log("hive $slot is taken"); continue }
             repeat(2) {
-                if (sees(Sign.CLAIM_HIVE)) { input.key("E", true); clock.sleep(100); input.key("E", false) }
+                if (sees(Sign.CLAIM_HIVE)) input.tap("E", eyes, clock)
                 if (shows(4000, ::ours)) { log("hive $slot is ours"); ours(slot) }
             }
             return slot
