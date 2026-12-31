@@ -53,6 +53,7 @@ main() {
     $B/sleep 20
   done
   say "daemon started"
+  [ ! -f $DIR/fast.sh ] || $B/sh $DIR/fast.sh # needs root, so not through as_shell
   as_shell "cd $DIR; setsid nohup sh up.sh keep > keep.log 2>&1 < /dev/null &" # starts it again if it ends by itself
   for id in $MACROS; do
     for try in 1 2 3 4 5; do

@@ -46,6 +46,8 @@
 - "White cell with something grey in it" is not haste: a white logo above the hive wall matched at some camera angles and made the walk speed
   flip. The runner's silhouette is matched now; the real icon scores 1.00 and the best of 212 pictures without haste 0.53.
 - With a hive, a respawn ends on the hive pad, not at the spawn, and the camera faces the hive or exactly away. `Hud.facesAway` decides.
+  Away has two looks: stuck behind the hive (brown back at the bottom) or out over the pads (leaderboards, text upside down). The second was missed until
+  2026-12-31, and "Fwd 5, Right ..." then walked into the shop.
 - Stop + start used to forget the hive and try every slot. A start in mid-game now respawns first and checks for our hive.
 - Claiming can take longer than 1.5 s to show. Our own hive was then called taken; after each respawn we now check if we are home.
 - Roblox messages ("You joined ...", when both accounts share a server) cover the signs and the pollen bar for some seconds. Use `clearFrame`.
@@ -161,3 +163,8 @@
 - Android forgets a press of the power button if any other key goes down before the release or up to 300 ms after it (`SingleKeyGestureDetector`), also a key of the macro on its hidden display (X7, 2026-12-30, 21:06). `PowerKey` listens to the button itself and finds these presses. `input keyevent` does not go through it, and `sendevent` is refused on the X7, so only a finger can test this.
 - Roblox changes the size and place of its on-screen stick and jump button (seen 2026-12-30: 46 to 78 px radius). Never touch them at a fixed place; find the ring first (`Ring.find`).
 - The game reads the keys once per picture. At 12 to 16 fps (seen on the F4) a 40 ms tap can fall between two pictures, and a leg ends up to a picture too early or late. Use `Input.tap`, and let `ScriptHost` time the walking keys; it keeps them right after a picture.
+- F4: Roblox works in one thread after the other, so no core looks busy and `schedutil` keeps the clocks at half; the graphics chip is 5% busy. A game on a hidden display is also in the
+  cpuset `foreground`, without the fastest core. Measured on clone 1 (2026-12-31): 13 to 17 fps as it is, about 24 with `scaling_min_freq` at 80% and the cpuset `top-app`; 100% gave no more, the
+  cpuset alone hardly anything, and tying the busiest thread to the fastest core was worse. Android sets `scaling_min_freq` back all the time, so `fast.sh` writes it every second.
+- How full the server is matters as much: the same clone ran at about 44 fps all night and at 17 after it joined a server with five other players at 02:08 (2026-12-31).
+- A sign that cannot be read for a moment does not mean that nothing is left to do: a balloon that was due counted as done that way (20:58, 2026-12-30). Wait for the sign that says so ("Collect Pollen").
