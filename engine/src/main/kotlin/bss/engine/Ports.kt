@@ -32,6 +32,25 @@ interface Eyes {
     fun ageMs(): Long
 }
 
+/** A token on one picture: a name from tokens.txt, how sure the model is (0 to 1), and its box in screen pixels. */
+class Seen(val kind: String, val score: Double, val left: Double, val top: Double, val right: Double, val bottom: Double)
+
+/** All tokens on the picture that was drawn at [nanos]. */
+class Sight(val nanos: Long, val tokens: List<Seen>)
+
+/** The token model. It works on a thread of its own, so none of this waits. */
+interface TokenEyes {
+    /** The newest look, or null. The model runs while somebody keeps asking. */
+    fun sight(): Sight?
+    /** How the camera sees the ground with these settings, or null if nobody has measured that. */
+    fun view(tilt: Int, shiftLock: Boolean): View?
+}
+
+object NoTokens : TokenEyes {
+    override fun sight(): Sight? = null
+    override fun view(tilt: Int, shiftLock: Boolean): View? = null
+}
+
 fun Clock.sleep(ms: Long) = sleepUntil(nanos() + ms * 1_000_000)
 fun Clock.ms() = nanos() / 1_000_000
 val Int.r get() = this shr 16 and 255

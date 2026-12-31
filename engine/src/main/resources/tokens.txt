@@ -1,0 +1,23 @@
+# Tokens that AI gather can tell apart: name|title|group|priority. The model's own list of names decides what it can see; names that are not here are ignored.
+TokenLink|Token Link|Ability|High
+Haste|Haste|Ability|High
+Focus|Focus|Ability|High
+Melody|Melody|Ability|High
+BabyLove|Baby Love|Ability|High
+Inspire|Inspire|Ability|High
+HoneyMark|Honey Mark|Ability|High
+PollenMark|Pollen Mark|Ability|High
+WhiteBoost|White Boost|Ability|High
+RedBoost|Red Boost|Ability|High
+RedBomb|Red Bomb|Ability|High
+BuzzBomb|Buzz Bomb|Ability|High
+OtherAbility|Other abilities|Ability|High
+BlueBoost|Blue Boost|Blue hive|High
+BlueBomb|Blue Bomb|Blue hive|High
+BluePulse|Blue Pulse|Blue hive|High
+InflateBalloons|Inflate Balloons|Blue hive|High
+Honey|Honey|Loot|Normal
+Treat|Treats and berries|Loot|Normal
+Ticket|Tickets|Loot|Normal
+RoyalJelly|Royal jelly|Loot|Normal
+Other|Any other token|Loot|Normal

@@ -60,4 +60,17 @@ class OptionsTest {
         assertEquals(listOf(4, 10, 4), (1..3).map { n -> shown.count { it.name.startsWith("MSlot$n") } })
         for (o in shown) assertEquals(o.name, o.default, o.check(o.default))
     }
+
+    @Test fun aiGatherNeedsAModelAndThenListsEveryToken() {
+        fun names(vararg own: Pair<String, String>) = Options.all(own.toMap()::get).map { it.name }
+        try {
+            assertThrows(IllegalArgumentException::class.java) { Options.find("AIGather") { null }.check("1") }
+            assertTrue("a phone without a model leaves it out of a copy", "AIGather" !in Options.copy { if (it == "AIGather") "1" else null })
+            Options.tokenModel = true
+            assertEquals("1", Options.find("AIGather") { null }.check("1"))
+            assertTrue(names().none { it.startsWith("TokenPriority") } && names("AIGather" to "1").containsAll(TokenKind.all.values.map { it.key }))
+            for (o in Options.all { if (it == "AIGather") "1" else null }) if (o.works && !o.secret) assertEquals(o.name, o.default, o.check(o.default))
+            assertEquals("Low", Options.copy(mapOf("AIGather" to "1", "TokenPriorityHaste" to "Low")::get)["TokenPriorityHaste"])
+        } finally { Options.tokenModel = false }
+    }
 }

@@ -28,7 +28,7 @@ object Options {
     val PATTERNS = listOf("ActualPineSkirt", "ActualPineSkirtTrim", "Auryn", "CornerXSnake", "Diamonds", "e_lol", "Fork", "Kettle", "Lines", "Slimline", "Snake", "Squares", "Stationary", "SuperCat", "XSnake") + Field.Setup.patterns
     private val PLACES = listOf("Center", "Upper Left", "Upper", "Upper Right", "Right", "Lower Right", "Lower", "Lower Left", "Left")
     /** Shown greyed out, so that nobody waits for something that never happens. */
-    val LATER = listOf("Glitter on planters", "Ant and Robo Pass", "Blender", "Honeystorm", "Quests", "Bug runs", "Bosses", "Memory match", "Stickers", "AI gather")
+    val LATER = listOf("Glitter on planters", "Ant and Robo Pass", "Blender", "Honeystorm", "Quests", "Bug runs", "Bosses", "Memory match", "Stickers")
 
     /** Natro's config names (plus the slot number) for the values in its field defaults. */
     val FIELD = mapOf("pattern" to "FieldPattern", "size" to "FieldPatternSize", "width" to "FieldPatternReps", "camera" to "FieldRotateDirection",
@@ -97,9 +97,18 @@ object Options {
     private fun sync(own: (String) -> String?) = if (TadSync.role(own) == "Off") emptyList() else
         Field.all.keys.map { Option(TadSync.key(it), it, "Pattern in a boosted field", TadSync.OWN, listOf(TadSync.OWN) + PATTERNS) }
 
+    /** Is there a token model on this phone? The daemon says so; without one AI gather cannot be turned on. */
+    @Volatile var tokenModel = false
+
+    /** Steps aside from the pattern for tokens. The list of kinds is long, so it only shows while this is on. */
+    private fun aiGather(own: (String) -> String?) = listOf(Option("AIGather", "Step aside for tokens" + if (tokenModel) "" else " (needs a token model on the phone)", "AI gather", "0", listOf("0", "1"), works = tokenModel)) +
+        if (own("AIGather") != "1") emptyList() else
+            listOf(Option("AIGatherDistance", "Furthest step aside (tiles; at most ${Tokens.LOOSE.toInt()} without drift compensation)", "AI gather", "${Tokens.DISTANCE.toInt()}", (2..10).map { "$it" })) +
+                TokenKind.all.values.map { Option(it.key, it.title, "Token priority: ${it.group.lowercase()}", it.priority, TokenKind.PRIORITIES.keys.toList()) }
+
     /** All options, with the defaults of the field that [own] has chosen for each slot. */
     fun all(own: (String) -> String?): List<Option> = general +
-        when (own("PlanterMode")) { "1" -> (1..Planters.SLOTS).flatMap { planterSlot(it, own) }; "2" -> automatic(own); else -> emptyList() } + sync(own) + (1..SLOTS).flatMap { n ->
+        when (own("PlanterMode")) { "1" -> (1..Planters.SLOTS).flatMap { planterSlot(it, own) }; "2" -> automatic(own); else -> emptyList() } + sync(own) + aiGather(own) + (1..SLOTS).flatMap { n ->
         val chosen = own("FieldName$n") ?: if (n == 1) "Sunflower" else "None"
         val field = if (chosen == "None") null else Field.named(chosen)
         listOf(Option("FieldName$n", "Field", "Field $n", if (n == 1) "Sunflower" else "None", (if (n == 1) emptyList() else listOf("None")) + Field.all.keys)) +

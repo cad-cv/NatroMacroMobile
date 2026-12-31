@@ -34,7 +34,7 @@ private class Full : Exception()
 private class Called(val field: String) : Exception()
 
 class Macro(private val clock: Clock, private val input: Input, private val eyes: Eyes, private val session: Session, private val host: ScriptHost,
-            private val vars: () -> Map<String, Any>) {
+            tokenEyes: TokenEyes = NoTokens, private val vars: () -> Map<String, Any>) {
     private val travel = Travel(clock, input, eyes, session::status)
     private val camera = Camera(clock, input, eyes, session::status)
     private val inventory = Inventory(clock, input, eyes)
@@ -42,6 +42,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
     private val glitter = Glitter(clock, input, eyes, session)
     private val enzymes = Enzymes(clock, input, session)
     private val snowflakes = Snowflakes(clock, input, session)
+    private val tokens = Tokens(clock, tokenEyes, session, host.trail)
     private var hive = 0
     private var fresh = false // just joined, so we stand at the spawn and own no hive
     private var turnBack = "" // camera turn to undo before any walk home
@@ -89,6 +90,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
     /** [until]: farm a boosted field to the end of its boost instead of the field's own time. */
     private fun cycle(field: Field, until: Long? = null) {
         session.status("traveling to ${field.name}")
+        host.trail.travel()
         run(session.script("paths", field.path))
         session.status("gathering in ${field.name}")
         gathered = true
@@ -281,6 +283,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         var looked = clock.ms()
         // Shift lock needs the keyboard. Without the camera on Classic a walk by touch would be a curve.
         val byTouch = touchWalk() && steady && !field.shiftLock
+        val forTokens = tokens.start(field.shiftLock, recenter != null, byTouch)
         try {
             while (goesOn()) {
                 leave()
@@ -296,14 +299,16 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
                         val f = eyes.freshFrame()?.takeIf(Hud::visible) ?: return@watch
                         if (health.died(f, now)) throw Died()
                         if (planter && Signs.prompt(f)) throw Passing()
-                        if (sample && bag.full(f, now)) throw Full()
+                        if (sample && bag.full(f, now) && !host.away) throw Full() // from a token we go back first
                         glitter.look(f, field.name)
                         enzymes.look(f, field.name)
                         snowflakes.look(f)
                     }
+                    if (forTokens) { tokens.lap(); host.aside = tokens::aside }
                     run(pattern, field.patternVars())
                 } catch (_: Passing) {
                     host.watch = null
+                    host.aside = null
                     host.letGo()
                     tool(false, byTouch)
                     val ours = gardener.passing(field.name)
@@ -317,13 +322,16 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
                 } catch (e: Exception) {
                     if (e is Called || e is Died) host.letGo()
                     throw e
-                } finally { host.watch = null }
+                } finally { host.watch = null; host.aside = null }
                 if (recenter != null && clock.ms() - centred > CENTRE_MS) { run(recenter); centred = clock.ms() }
                 val f = eyes.gameFrame(clock)
                 if (bag.full(f, clock.ms())) return "the bag is full"
                 if (balloonCalls(until != null)) return "the balloon is due"
             }
-        } finally { tool(false, byTouch) }
+        } finally {
+            tool(false, byTouch)
+            if (tokens.steps > 0) session.note("AI gather: ${tokens.steps} steps aside, ${tokens.found} tokens picked up")
+        }
         return if (until != null) "the boost is over" else "gathered ${field.minutes.toInt()} minutes"
     }
 
