@@ -155,9 +155,45 @@ class PlantersTest {
         for (f in listOf("stump", "clover", "cactus")) game.garden.growing[f] = FakeGarden.Growing("Tacky Planter", 0, Long.MAX_VALUE)
         slot(1, "Plastic" to "Rose")
         game.play(80)
-        assertTrue(told, game.statuses.count { "did not accept" in it } in 2..3)
+        assertTrue(told, game.statuses.count { "did not accept" in it } in 4..9)
         assertEquals(null, game.settings["PlanterName1"].takeIf { it != "None" })
         assertTrue(game.honey >= 4)
+    }
+
+    /** Both modes: whatever fails at first, a planter must be in the ground soon, also if it means leaving the field. */
+    @Test fun keepsTryingUntilThePlanterStands() {
+        for (mode in listOf("1", "2")) for (lost in listOf(6, 9, 15)) {
+            val game = FakeBeeSwarm(FakeClock(20_000_000))
+            game.garden.own("Plastic Planter")
+            game.garden.ignoredDrags = lost // three for each trip
+            game.settings += mapOf("PlanterMode" to mode, "FieldUntilMins1" to "60", "MSlot1Cycle1Planter" to "Plastic", "MSlot1Cycle1Field" to "Rose", "MaxAllowedPlanters" to "1")
+            for (p in Planters.CHOICES) game.settings[Planters.key(p) + "PlanterCheck"] = if (p == "Plastic") "1" else "0"
+            var placed = 0L
+            val from = game.now()
+            game.play(40) { if (game.bag > 0.5) game.bag = 0.1; if (placed == 0L && game.garden.growing.isNotEmpty()) placed = game.now() }
+            assertTrue("mode $mode, $lost lost: $placed\n${game.statuses}", placed > 0 && placed - from < if (lost < 9) 300 else 900)
+        }
+    }
+
+    @Test fun aPlanterOfOursThatWasOverlookedIsLookedForAgainSoon() {
+        for (mode in listOf("1", "2")) {
+            val game = FakeBeeSwarm(FakeClock(20_000_000))
+            game.settings += mapOf("PlanterMode" to mode, "FieldUntilMins1" to "10", "MSlot1Cycle1Planter" to "Plastic", "MSlot1Cycle1Field" to "Rose", "PlanterOwnedPlastic" to "1")
+            for (p in Planters.CHOICES) game.settings[Planters.key(p) + "PlanterCheck"] = if (p == "Plastic") "1" else "0"
+            val from = game.now()
+            var there = false
+            game.play(45) { if (!there && game.now() - from > 360) { there = true; game.garden.own("Plastic Planter") } }
+            assertTrue("mode $mode: ${game.statuses}", game.garden.growing.isNotEmpty() && game.statuses.any { "missing" in it })
+        }
+    }
+
+    @Test fun forgottenPlantersThatAreGrownMakeRoom() {
+        game.garden.own("Plastic Planter")
+        for ((f, p) in listOf("rose" to "Tacky Planter", "clover" to "Candy Planter", "cactus" to "Red Clay Planter")) game.garden.growing[f] = FakeGarden.Growing(p, 0, 1)
+        slot(1, "Plastic" to "Rose")
+        game.play(12)
+        assertEquals("$told", listOf("Tacky Planter in rose"), game.garden.harvests)
+        assertEquals(told, "Plastic Planter", game.garden.growing["rose"]?.planter)
     }
 
     @Test fun dragsAgainWhenTheGameMissesOne() {

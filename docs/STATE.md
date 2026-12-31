@@ -1,5 +1,13 @@
 # State (rewrite at the end of every session)
 
+## Planters keep trying · 2026-12-31
+
+Not on any phone yet; tested in the fake game only. The user saw clone 1 with no planters at 03:07 (macro started about 03:02); which failure it was is unknown without its log ("macro:" lines in `daemon.log`).
+
+- A failed trip is tried twice more at once, then after 2 minutes, then every 5 for as long as it takes (was 10 minutes, after the visit). Such a retry ends a visit to a field whatever the interrupt switch says, but not a boost.
+- "Did not accept": 10 minutes and another field instead of 30 minutes for all places; if the sign of the new planter shows up it counts as placed. A planter we have had (`PlanterOwned<Name>`) and did not find is looked for again after 10 minutes instead of 6 hours. With nothing in the ground all earlier exclusions are forgotten every 10 minutes.
+- A planter in the field that no slot knows is harvested if it is fully grown; one that still grows is left alone.
+
 ## Walking at low fps · 2026-12-31
 
 Not on any phone yet; tested on a PC only. The user reported getting stuck and drifting at low fps.

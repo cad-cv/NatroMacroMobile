@@ -6,6 +6,8 @@ package bss.engine
 class Gardener(private val clock: Clock, private val input: Input, private val eyes: Eyes, private val session: Session,
                private val inventory: Inventory, private val run: (String) -> Unit, private val findSign: () -> Frame?, private val home: () -> Unit) {
     private val later = HashMap<Int, Long>() // slot: not before this time, whatever went wrong
+    private val fails = HashMap<Int, Int>() // slot: failed trips in a row
+    private var forgave = 0L
     private val skipped = mutableMapOf<String, Int>()
     private val missing = HashMap<String, Long>()
 
@@ -21,20 +23,25 @@ class Gardener(private val clock: Clock, private val input: Input, private val e
         dueSlot()?.let { n -> return trip(n) { harvest(n, planter(n)!!, field(n)) } }
         for (n in 1..Planters.SLOTS) if (planter(n) == null && ready(n)) {
             if (automatic) {
-                val plan = automaticPlan()
                 val levels = levels()
                 val interval = when {
                     on("AutomaticHarvestInterval") -> 0L
                     on("HarvestFullGrown") -> null
                     else -> Math.round((session.setting("HarvestInterval")?.toDoubleOrNull() ?: 2.0) * 3600).coerceAtLeast(1)
                 }
-                val next = plan.schedule(levels, growing(), { session.setting("Last${it}Field") }, interval, skipped)
-                    .firstOrNull() ?: return false
+                var plan = automaticPlan()
+                fun next() = plan.schedule(levels, growing(), { session.setting("Last${it}Field") }, interval, skipped).firstOrNull()
+                // Never sit there without any planter because of what went wrong before: forget it and try them all again.
+                val next = next() ?: if (growing().isEmpty() && missing.size + taken.size > 0 && session.now() - forgave >= MISSED) {
+                    forgave = session.now(); missing.clear(); taken.clear(); plan = automaticPlan()
+                    next()
+                } else null
+                if (next == null) { fails.keys.removeAll { planter(it) == null }; return false }
                 session.status("nectar " + plan.order.joinToString { (name, _) -> "$name ${(levels[name] ?: 0.0).toInt()}%" })
                 // Replan after every trip so missing items and occupied fields are excluded immediately.
                 return trip(n) { plant(n, next.field, next.planter, next.seconds, interval == null) }
             }
-            val (field, choice) = choose(n) ?: continue
+            val (field, choice) = choose(n) ?: run { fails.remove(n); null } ?: continue
             val full = cycle(n, "AutoFull") != "Timed"
             val hours = if (full) Planters.grow(field, choice).hours else Planters.HOURS[session.setting("MHarvestInterval") ?: "2 hours"] ?: 2.0
             return trip(n) { plant(n, field, choice, Math.round(hours * 3600), full) }
@@ -46,6 +53,10 @@ class Gardener(private val clock: Clock, private val input: Input, private val e
 
     /** What [work] would harvest now, in words, or null. */
     fun due(): String? = if (session.setting("PlanterMode") !in listOf("1", "2")) null else dueSlot()?.let { "the ${Planters.title(planter(it)!!)} in ${field(it)}" }
+
+    /** The same for another try after a failed trip. */
+    fun again(): String? = if (session.setting("PlanterMode") !in listOf("1", "2")) null
+        else (1..Planters.SLOTS).firstOrNull { it in fails && ready(it) && (planter(it) == null || session.now() >= time(it)) }?.let { "another try with a planter" }
 
     private var passedAt = 0L
     /** The slot whose planter is due in [field]. A planter placed after some drift can stand where only the gathering pattern comes by. */
@@ -65,12 +76,22 @@ class Gardener(private val clock: Clock, private val input: Input, private val e
         later[n] = session.now() + RETRY
         try { act() } catch (e: Lost) {
             input.releaseAll()
-            session.status("${e.message}; trying this planter again in ${(later.getValue(n) - session.now() + 30) / 60} minutes")
+            val wait = failed(n)
+            session.status("${e.message}; trying this planter again ${if (wait == 0L) "at once" else "in ${wait / 60} minutes"}")
         }
         inventory.close()
         home()
         return true
     }
+
+    /** Planters matter more than a few minutes of gathering: twice more at once, then every few minutes for as long as it takes. */
+    private fun failed(n: Int): Long {
+        val times = (fails[n] ?: 0) + 1
+        fails[n] = times
+        return WAITS[minOf(times, WAITS.size) - 1].also { later[n] = session.now() + it }
+    }
+
+    private fun worked(n: Int) { later.remove(n); fails.remove(n) }
 
     private fun ready(n: Int) = (later[n] ?: 0) <= session.now()
 
@@ -116,19 +137,23 @@ class Gardener(private val clock: Clock, private val input: Input, private val e
     private fun plant(n: Int, field: String, planter: String, seconds: Long, full: Boolean) {
         val automatic = session.setting("PlanterMode") == "2"
         session.status("traveling to $field to place the ${Planters.title(planter)}")
+        // A landing that keeps going wrong there may work in another field.
+        if (automatic && (fails[n] ?: 0) >= 2) taken[field] = session.now() + BLOCKED
         run(path(field))
         clock.sleep(500)
         val landing = eyes.gameFrame(clock)
         if (Signs.read(landing).isNotEmpty()) throw Lost("missed the planter spot in $field")
         if (Signs.prompt(landing)) {
-            if (automatic) { taken[field] = session.now() + BLOCKED; later.remove(n) } else later[n] = session.now() + BLOCKED
+            if (freed(field)) return worked(n)
+            if (automatic) { taken[field] = session.now() + BLOCKED; later.remove(n) } else later[n] = session.now() + MISSED
             return session.status("there is already a planter in $field")
         }
         val title = Planters.title(planter)
         when (inventory.take(title)) {
             Inventory.Take.IGNORED -> throw Lost("the game did not ask to place the $title")
             Inventory.Take.MISSING -> {
-                missing[planter] = session.now() + if (automatic) 6 * MISSING else MISSING
+                // One we have had is still ours: the search missed it.
+                missing[planter] = session.now() + if (session.setting(OWNED + Planters.key(planter)) == "1") MISSED else if (automatic) 6 * MISSING else MISSING
                 later.remove(n)
                 return session.status("the $title is missing in the inventory")
             }
@@ -152,11 +177,20 @@ class Gardener(private val clock: Clock, private val input: Input, private val e
         session.save("PlanterField$n", field)
         session.save("PlanterName$n", planter)
         if (!answer(yes = true)) { clear(n); throw Lost("the question about the $title stayed open") }
-        if (Hud.waitFor(eyes, clock, 2000, Hud::refused)) {
+        var outside = false
+        // The red message can be about something else, so the sign of the new planter decides; it takes about ten seconds.
+        if (Hud.waitFor(eyes, clock, 2000) { f -> Hud.refused(f).also { if (it) outside = Messages.outsideField(f) } } &&
+            (outside || !Hud.waitFor(eyes, clock, 12_000, Signs::prompt))) {
             clear(n)
-            for (slot in 1..Planters.SLOTS) if (slot == n || automatic && planter(slot) == null) later[slot] = session.now() + BLOCKED
+            if (outside) throw Lost("missed $field with the $title")
+            if (automatic) taken[field] = session.now() + BLOCKED
+            failed(n)
+            // One more try at once, then not too often: with three planters in the ground none would work.
+            val wait = if (fails.getValue(n) < 2) 0 else MISSED
+            for (slot in 1..Planters.SLOTS) if (slot == n || automatic && planter(slot) == null) later[slot] = session.now() + wait
             return session.status("the game did not accept the $title in $field; are 3 planters placed already?")
         }
+        if (planter != "Paper" && planter != "Ticket") session.save(OWNED + Planters.key(planter), "1")
         if (automatic) {
             skipped.keys.toList().forEach { name ->
                 if (name == Nectar.of(field)) skipped.remove(name) else skipped[name] = skipped.getValue(name) + 1
@@ -164,8 +198,22 @@ class Gardener(private val clock: Clock, private val input: Input, private val e
             if (!full) synchronize(n, due)
         }
         session.save("Last${Nectar.of(field)}Field", field)
-        later.remove(n)
+        worked(n)
         session.status("placed the $title in $field, harvest in ${"%.1f".format(java.util.Locale.ROOT, time)} hours")
+    }
+
+    /** At the sign of a planter that no slot knows: harvests it if it is ours and fully grown, because it takes one of our three places.
+        One that still grows may have been placed by hand, so it stays. */
+    private fun freed(field: String): Boolean {
+        input.tap("E", eyes, clock)
+        when (afterE()) {
+            After.NOTHING -> return false
+            After.QUESTION -> { if (!answer(yes = false)) throw Lost("the question about a planter in $field stayed open"); return false }
+            After.GONE -> session.status("harvested a forgotten planter in $field")
+        }
+        missing.clear() // it is back in the inventory, whichever it was
+        loot()
+        return true
     }
 
     private fun synchronize(placed: Int, due: Long) {
@@ -194,11 +242,10 @@ class Gardener(private val clock: Clock, private val input: Input, private val e
         clock.sleep(500)
         if (findSign()?.let(Signs::prompt) != true) {
             if (inventory.find(title) == null) {
-                if (field == here) later[n] = session.now() + BLOCKED // we may come by it while gathering there
                 throw Lost("no sign of the $title in $field")
             }
             clear(n)
-            later.remove(n)
+            worked(n)
             return session.status("the $title is in the inventory, not in $field")
         }
         if (reap(n, planter, field)) loot()
@@ -217,7 +264,7 @@ class Gardener(private val clock: Clock, private val input: Input, private val e
                     if (!answer(yes = false)) throw Lost("the question about the $title stayed open")
                     val wait = maxOf(600, (Planters.grow(field, planter).hours * 360).toLong()) // a tenth of its time
                     session.save("PlanterHarvestTime$n", "${session.now() + wait}")
-                    later.remove(n)
+                    worked(n)
                     session.status("the $title is still growing; coming back in ${wait / 60} minutes")
                     return false
                 } else if (!answer(yes = true)) throw Lost("the question about the $title stayed open")
@@ -230,8 +277,9 @@ class Gardener(private val clock: Clock, private val input: Input, private val e
                 }
             }
             clear(n)
-            later.remove(n)
+            worked(n)
             missing.remove(planter)
+            if (planter != "Paper" && planter != "Ticket") session.save(OWNED + Planters.key(planter), "1")
             session.save("PlanterManualCycle$n", "${(session.setting("PlanterManualCycle$n")?.toIntOrNull() ?: 1) % cycles(n) + 1}")
             session.status("harvested the $title in $field")
             return true
@@ -282,7 +330,10 @@ class Gardener(private val clock: Clock, private val input: Input, private val e
     private fun path(field: String) = session.script("paths", "gtp-${field.replace(" ", "").lowercase()}")
 
     private companion object {
-        const val RETRY = 600L
+        const val RETRY = 120L
+        val WAITS = listOf(0L, 0L, 120L, 300L) // seconds after the first, second, ... failure in a row
+        const val MISSED = 600L
+        const val OWNED = "PlanterOwned" // set for a planter that we have placed or harvested
         const val PASS_AGAIN = 120L
         const val BLOCKED = 1800L
         const val MISSING = 3600L

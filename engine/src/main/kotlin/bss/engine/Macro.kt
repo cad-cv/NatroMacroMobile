@@ -432,7 +432,8 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
     /** A trip that is due and may interrupt gathering, in words. The main loop makes it once we are home. */
     private fun errand(): String? {
         fun may(name: String) = session.setting(name) == "1"
-        return (if (may(Options.INTERRUPT_PLANTERS)) gardener.due() else null)
+        return gardener.again() // whatever the switch says: an empty place for a planter costs more than the way
+            ?: (if (may(Options.INTERRUPT_PLANTERS)) gardener.due() else null)
             ?: (if (may(Options.INTERRUPT_BOOST)) Jobs.boosterDue(session.now(), lastBooster, session::setting) else null)?.let { "the ${it.title}" }
             ?: (if (may(Options.INTERRUPT_COLLECT)) Jobs.collectDue(session.now(), session::setting) else null)?.let { "the ${it.title}" }
     }
