@@ -112,6 +112,9 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
     var deafToEsc = false
     var respawnSignMs = 0L
     var awayAfterRespawn = false // Roblox picks one of the two on every respawn
+    var openView = false // looking away it shows the pads instead of the back of the hive
+    var paleHive = false // another skin: not much of it is yellow
+    var hideSignUntil = 0L // something covers the sign
     var earlyMachines = 0
     var offBy = 0 // steps between the landing and the machine
     private var usedAt = -1L
@@ -215,6 +218,7 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
         else for (x in 455..501) for (y in 460..505) px[y * 960 + x] = 0xFFE0E8E4.toInt()
         if (boostMessage != "" && place == Place.MACHINE && usedAt >= 0 && machine.startsWith("gtb")) for (y in 0 until 160) for (x in 0 until 320) px[(380 + y) * 960 + 640 + x] = message.getRGB(x, y)
         val sign = when {
+            clock.now < hideSignUntil -> null
             place == Place.CANNON -> Sign.RED_CANNON
             place != Place.HIVE || !claimed && (besideHive || visitedSlot in takenHives) || claimed && (kotlin.math.abs(along - ours) > 0.35 || clock.now < signFrom) -> null
             !claimed -> if (claimedAt == Long.MAX_VALUE) Sign.CLAIM_HIVE else null
@@ -230,7 +234,8 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
         }
         if (sign != null && sign != Sign.COLLECT_POLLEN || place == Place.MACHINE && !locked && machine != "" && earlyMachines == 0 && stepsOff == 0 && usedAt < 0 || place == Place.PATCH && garden.sign && garden.field != stray || place == Place.FIELD && near && stray in garden.growing) tapBox(px)
         if (place == Place.MACHINE && !locked && machine != "" && (earlyMachines > 0 || usedAt >= 0)) { if (earlyMachines > 0 && usedAt < 0) looked = true; for (y in 86..134) for (x in 331..631) px[y * 960 + x] = 0xFFC03020.toInt() }
-        if (place == Place.HIVE && facingAway) for (y in 280..400) for (x in 0..959) px[y * 960 + x] = 0xFFC88214.toInt()
+        if (place == Place.HIVE) (if (!facingAway) (if (paleHive) 0.15 else 0.4) else if (openView) 0.08 else 0.0).let { part -> for (y in 150 until 290) for (x in 130 until 130 + (660 * part).toInt()) px[y * 960 + x] = 0xFFE6B41E.toInt() }
+        if (place == Place.HIVE && facingAway && !openView) for (y in 280..400) for (x in 0..959) px[y * 960 + x] = 0xFFC88214.toInt()
         return Frame(960, 540, px, clock.now)
     }
 

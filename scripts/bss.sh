@@ -30,7 +30,7 @@ case "${1:-help}" in
   push)
     as_shell "mkdir -p $DIR"
     "${ADB[@]}" push daemon/build/outputs/apk/debug/daemon-debug.apk $DIR/bssd.apk
-    "${ADB[@]}" push scripts/up.sh $DIR/up.sh ;;
+    "${ADB[@]}" push scripts/up.sh scripts/fast.sh $DIR/ ;;
   start)
     if as_shell "pgrep -f 'bss.daemon.Main[K]t start'" >/dev/null; then
       echo "already running; use: $0 stop" >&2; exit 1

@@ -267,7 +267,7 @@ class MacroTest {
     }
 
     @Test fun balloonSettings() {
-        for ((mode, expected) in listOf("Never" to 0..120, "Every" to 300..900, "Always" to 1200..9999, "Gather" to 1200..9999)) {
+        for ((mode, expected) in listOf("Never" to 0..120, "Every" to 300..1800, "Always" to 1200..9999, "Gather" to 1200..9999)) {
             val game = FakeBeeSwarm(FakeClock(20_000_000))
             game.settings["ConvertBalloon"] = mode
             game.balloonFill = 100.0
@@ -284,6 +284,43 @@ class MacroTest {
         assertTrue("${game.used}", game.used.size in 2..3)
         assertEquals("${game.statuses}", 1, game.joins)
         assertTrue("${game.honey}", game.honey >= 20)
+    }
+
+    @Test fun turnsTheCameraBackWhateverTheViewAndTheHiveLookLike() {
+        for (away in listOf(false, true)) for (pale in listOf(false, true)) {
+            val g = FakeBeeSwarm(FakeClock(20_000_000))
+            g.awayAfterRespawn = away; g.openView = true; g.paleHive = pale
+            g.settings["FieldReturnType1"] = "Reset"
+            play(30, g)
+            assertTrue("away $away pale $pale: ${g.statuses}", g.respawns >= 4 && g.joins == 1 && g.statuses.none { "problem" in it })
+            assertTrue("a hive that is seen is left alone", away || pale || g.statuses.none { "turning" in it })
+        }
+    }
+
+    /** 2026-12-31, 04:02: back at the hive after a missed booster, 4 of 8 minutes since the last balloon. It left at once, with "Make Honey" on the sign. */
+    @Test fun aBalloonIsTakenAlongWhenWeAreHomeAnyway() {
+        for ((minutes, taken) in listOf(4 to true, 1 to false)) {
+            val g = FakeBeeSwarm(FakeClock(20_000_000))
+            g.settings += mapOf("ConvertBalloon" to "Every", "ConvertMins" to "8", "HoneyDisCheck" to "1", "LastConvertBalloon" to "${g.now() - minutes * 60}")
+            g.missMachines = 1
+            g.balloon = 30.0
+            var before = -1.0
+            play(8, g) { if (before < 0 && g.statuses.any { "gathering" in it }) before = g.balloonTime }
+            assertEquals("$minutes minutes: $before s, ${g.statuses}", taken, before > 25)
+        }
+    }
+
+    /** At 20:58 the day before, a balloon that was due counted as done after four seconds without a readable sign. */
+    @Test fun aCoveredSignDoesNotMeanThatTheBalloonIsEmpty() {
+        game.settings += mapOf("ConvertBalloon" to "Every", "ConvertMins" to "3")
+        game.balloonFill = 60.0
+        var hidden = false
+        var left = -1.0 // converted when it set off again
+        play(6) {
+            if (hidden && left < 0 && game.place == FakeBeeSwarm.Place.RAMP) left = game.balloonTime
+            if (!hidden && game.honey == 1 && game.bag == 0.0 && game.balloon > 0) { hidden = true; game.hideSignUntil = clock.now + 7_000_000_000 }
+        }
+        assertTrue("$left s, ${game.statuses}", hidden && left > 55)
     }
 
     @Test fun comesBackLaterWhenItIsTooEarly() {

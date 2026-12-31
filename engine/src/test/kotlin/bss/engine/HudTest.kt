@@ -113,7 +113,17 @@ class HudTest {
             val px = IntArray(960 * 540)
             for (y in 0 until strip.height) for (x in 0 until strip.width) strip.getRGB(x, y).let {
                 px[(y + 290) * 960 + x + 180] = (it.r / night shl 16) or (it.g / night shl 8) or it.b / night }
-            assertEquals("${f.name} night $night", f.name.startsWith("away"), Hud.facesAway(Frame(960, 540, px, 0)))
+            if (f.name.startsWith("away")) assertEquals("${f.name} night $night", 0.0, Hud.comb(Frame(960, 540, px, 0)), 0.0)
+        }
+        // Clone 1 on 2026-12-31. Every 4th pixel, as the check samples them. In the first of these it walked the wrong way, into a shop.
+        for (f in java.io.File(javaClass.getResource("/comb")!!.toURI()).listFiles()!!) for (night in listOf(1, 3)) {
+            val im = javax.imageio.ImageIO.read(f)
+            val px = IntArray(960 * 540)
+            for (y in 0 until im.height) for (x in 0 until im.width) im.getRGB(x, y).let {
+                px[(y * 4 + 150) * 960 + x * 4 + 130] = (it.r / night shl 16) or (it.g / night shl 8) or it.b / night }
+            val comb = Hud.comb(Frame(960, 540, px, 0))
+            println("${f.name} night $night: $comb")
+            assertEquals("${f.name} night $night: $comb", f.name.startsWith("away"), Hud.facesAway(Frame(960, 540, px, 0)))
         }
     }
 

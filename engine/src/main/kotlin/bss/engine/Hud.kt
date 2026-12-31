@@ -66,8 +66,25 @@ object Hud {
             samples.count { blue(f[it, outside]) } < samples.count() / 2
     }
 
-    /** On our hive pad after a respawn: true if the camera looks away, because then the back of the hive fills the bottom. */
-    fun facesAway(f: Frame): Boolean {
+    /** On our hive pad after a respawn: true if the camera looks away. It either sticks behind the hive, whose back then fills the bottom, or it looks
+        out over the pads: then hardly anything is as yellow as a hive (0.07 to 0.10 of the picture, else 0.31 to 0.51; clone 1, 2026-12-31). */
+    fun facesAway(f: Frame): Boolean = comb(f) < 0.2
+
+    /** How much of the picture looks like the front of a hive, 0 to 1. */
+    fun comb(f: Frame): Double {
+        if (behindTheHive(f)) return 0.0
+        var hits = 0
+        var total = 0
+        for (y in COMB_ROWS step 4) for (x in 130 until 790 step 4) {
+            val p = f[x, y]
+            if (p.r > 25 && p.r >= p.g && p.g > p.b * 1.4 && p.g > p.r * 0.55) hits++
+            total++
+        }
+        return hits.toDouble() / total
+    }
+    private val COMB_ROWS = 150 until 290
+
+    private fun behindTheHive(f: Frame): Boolean {
         var hits = 0
         var total = 0
         for (y in 290 until 390 step 4) for (x in 180 until 760 step 4) {

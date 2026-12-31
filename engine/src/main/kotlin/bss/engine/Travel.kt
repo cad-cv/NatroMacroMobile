@@ -88,19 +88,27 @@ class Travel(private val clock: Clock, private val input: Input, private val eye
         return backAtHive(host)
     }
 
+    private fun comb(): Double {
+        val f = eyes.gameFrame(clock)
+        if (!ours(f)) throw Lost("the hive sign went away")
+        return Hud.comb(f)
+    }
+
     private fun backAtHive(host: ScriptHost): Boolean {
         // A slow spawn can show the bar before the sign. Do not start claiming another hive on that first frame.
         if (!shows(3000, ::ours)) return false
         fun facingHive(f: Frame) = ours(f) && !Hud.facesAway(f)
         if (shows(200, ::facingHive)) return true
+        var before = comb()
         repeat(2) {
-            val f = eyes.gameFrame(clock)
-            if (!ours(f)) throw Lost("the hive sign went away")
-            if (!Hud.facesAway(f)) return true
             log("turning the camera to the hive")
             Interpreter(host, KEYS).run(Parser.parse("Send \"{\" RotRight \" 4}\"\nSleep 500"))
             // A late turn must not immediately trigger a second half-turn that undoes it.
             if (shows(1000, ::facingHive)) return true
+            // A hive with another skin may never look like one; then the better one of the two views is it.
+            val now = comb()
+            if (now > before * 1.3) return true
+            before = now
         }
         throw Lost("the camera still faces away from the hive")
     }

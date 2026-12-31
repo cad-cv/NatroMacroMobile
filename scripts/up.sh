@@ -7,6 +7,7 @@
 # start.args holds the daemon's arguments and is written by "scripts/bss.sh start". The last line it prints begins with OK or ERROR.
 DIR=/data/local/tmp/bss
 if [ "$(id -u)" = 0 ]; then # some ROMs give a root adb shell; same groups as in scripts/bss.sh
+  [ -f $DIR/fast.sh ] && sh $DIR/fast.sh
   exec su -g 2000 -G 1004 -G 1007 -G 1011 -G 1015 -G 1028 -G 1078 -G 1079 -G 3001 -G 3002 -G 3003 -G 3006 -G 3009 -G 3011 2000 -c "sh $DIR/up.sh $1"
 fi
 MODE=${1:-button}

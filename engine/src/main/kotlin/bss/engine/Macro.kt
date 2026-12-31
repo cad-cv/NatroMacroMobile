@@ -394,13 +394,18 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
     private fun convert() {
         if (!travel.atHive()) throw Lost("not at the hive")
         session.status("making honey")
-        val balloon = (byTheClock() || called() == null) && balloonIsDue() // a balloon can take ten minutes; a boost waits only for "Every"
+        val balloon = (byTheClock() || called() == null) && balloonIsDue(home = called() == null) // a balloon can take ten minutes; a boost waits only for "Every"
         if (called() == null) gathered = false
         if (!emptied(5 * 60_000) { bag, signs -> glitter.due() != null || bag == 0.0 && (!balloon || Sign.MAKE_HONEY !in signs) }) throw Lost("the bag did not empty in 5 minutes")
         if (!balloon) return
         if (travel.sees(Sign.STOP_MAKING)) session.status("making honey from the balloon")
         // The game goes on converting the balloon in the hive. A big one can take longer than this; the rest waits for the next round.
-        emptied(10 * 60_000) { _, signs -> calledAway() || Sign.STOP_MAKING !in signs && Sign.MAKE_HONEY !in signs }
+        // Only "Collect Pollen" says that nothing is left. A sign that cannot be read for a moment once counted too, and the balloon was forgotten.
+        var blind = 0
+        emptied(10 * 60_000) { _, signs ->
+            blind = if (signs.isEmpty()) blind + 1 else 0
+            calledAway() || Sign.COLLECT_POLLEN in signs || blind > 8
+        }
         if (calledAway()) { gathered = true; return } // the rest comes later
         session.save("LastConvertBalloon", "${session.now()}")
     }
@@ -441,12 +446,13 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
     /** "Every" in the field: time to go home for the balloon. Not at the end of a boost, when the glitter is used and the way back is not worth it. */
     private fun balloonCalls(boosted: Boolean) = byTheClock() && balloonIsDue() && !(boosted && (session.boost()?.let { it.until - session.now() } ?: 0) < BOOST_ENDS)
 
-    private fun balloonIsDue(): Boolean {
+    /** [home]: we are at the hive anyway and no boost waits. Then a third of the time is enough, or it would be left there until the next way home. */
+    private fun balloonIsDue(home: Boolean = false): Boolean {
         val since = session.now() - (session.setting("LastConvertBalloon")?.toLongOrNull() ?: 0)
         return when (session.setting("ConvertBalloon")) {
             "Always" -> true
             "Never" -> false
-            "Every" -> since > setting("ConvertMins", 30.0) * 60
+            "Every" -> since > setting("ConvertMins", 30.0) * if (home) 20 else 60
             else -> gathered || since > 2700 // "Gather": after every field, not after short trips
         }
     }
