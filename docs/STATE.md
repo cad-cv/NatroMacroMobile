@@ -1,15 +1,16 @@
 # State (rewrite at the end of every session)
 
-## Sprinklers refused in Pine Tree · 2026-12-31 · UNFINISHED
+## Sprinklers refused in Pine Tree · 2026-12-31
 
-**Not on any phone, full tests and lint not run** (the user stopped them; of MessagesTest, MacroTest and HudTest one failed on a wrong expectation in the new test, corrected since but not run again).
+**On the F4 since 03:45** (phone time; backups `*-before-41a8b54`), not on the X7; all 256 tests and lint green. First visit of clone 1 (Bowl, 19 fps): no sprinkler refused, on the visits before it 2, 2, 2 and 4 of 4. Not seen live yet: a landing beside the field that makes it respawn.
+The swap script puts the file `on` back and calls `up.sh again`, so only the macros that were on come back.
 - Dully's ways end 3 to 6 tiles from a corner and the walk between the sprinklers went into it: 2 of 4 refused per visit. `Field.ENDS` turns it away.
 - "You must be standing in a field" was never recognized: the game writes it smaller than the blue messages. Now compared with the real one (`outside_field.txt`). The red box is darker in front of black (`Hud.redMessage`).
 - Only the first sprinkler makes it respawn. At 03:19 clone 1 had landed at the Pumpkin Patch and stayed.
 
 ## Skillet · 2026-12-31
 
-Pattern for Pine Tree by Dully176, the user's file, unmodified; in the pattern list, **not on any phone yet**. His settings: spot Upper Left, distance 7 (so Natro's own way `gtf-pinetree`), camera Right 4, shift lock on, drift check off, size M (size and width change nothing), width 1, 10 minutes, 95%, walk home.
+Pattern for Pine Tree by Dully176, the user's file, unmodified; in the pattern list, on the F4 since 03:45 (not chosen on any clone yet). His settings: spot Upper Left, distance 7 (so Natro's own way `gtf-pinetree`), camera Right 4, shift lock on, drift check off, size M (size and width change nothing), width 1, 10 minutes, 95%, walk home.
 Simulated at speed 28 with walls, tiles within reach of the way (one tile beside it) of 352: Skillet 85, a lap 25 s; Kettle 97, 50 s; Bowl M 109, 32 s. It finds its place at the corner again every lap. Pollen not compared.
 
 ## Planters keep trying · 2026-12-31
