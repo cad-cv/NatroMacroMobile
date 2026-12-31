@@ -21,7 +21,18 @@ object Messages {
         val ink = ink(f, top) { it.g }
         alignments(ink).any { line ->
             letters.score(line, "be standin", part = true) < MATCH && letters.score(line, "in a field", part = true) < MATCH
-        }
+        } || alignments(ink).any(::saysOutside)
+    }
+
+    /** "must be standing in a field" as the game writes it: smaller than the other messages, so [letters] does not fit. Real ones differ by up to 0.05. */
+    private val outside = Messages::class.java.getResourceAsStream("/outside_field.txt")!!.reader().readLines().filterNot { it.startsWith("#") }
+        .map { row -> DoubleArray(row.length) { row[it].digitToInt(16) / 15.0 } }
+    private val outsideInk = outside.sumOf { it.sum() }
+
+    private fun saysOutside(ink: Array<DoubleArray>) = (0..WIDTH - outside[0].size).any { x ->
+        var off = 0.0
+        for (y in outside.indices) for (i in outside[y].indices) off += kotlin.math.abs(ink[y][x + i] - outside[y][i])
+        off / outsideInk < MATCH
     }
 
     private fun tops(f: Frame, background: (Int) -> Boolean): List<Int> =

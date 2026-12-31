@@ -1,5 +1,12 @@
 # State (rewrite at the end of every session)
 
+## Sprinklers refused in Pine Tree · 2026-12-31 · UNFINISHED
+
+**Not on any phone, full tests and lint not run** (the user stopped them; of MessagesTest, MacroTest and HudTest one failed on a wrong expectation in the new test, corrected since but not run again).
+- Dully's ways end 3 to 6 tiles from a corner and the walk between the sprinklers went into it: 2 of 4 refused per visit. `Field.ENDS` turns it away.
+- "You must be standing in a field" was never recognized: the game writes it smaller than the blue messages. Now compared with the real one (`outside_field.txt`). The red box is darker in front of black (`Hud.redMessage`).
+- Only the first sprinkler makes it respawn. At 03:19 clone 1 had landed at the Pumpkin Patch and stayed.
+
 ## Skillet · 2026-12-31
 
 Pattern for Pine Tree by Dully176, the user's file, unmodified; in the pattern list, **not on any phone yet**. His settings: spot Upper Left, distance 7 (so Natro's own way `gtf-pinetree`), camera Right 4, shift lock on, drift check off, size M (size and width change nothing), width 1, 10 minutes, 95%, walk home.

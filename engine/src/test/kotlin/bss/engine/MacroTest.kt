@@ -87,6 +87,18 @@ class MacroTest {
         }
     }
 
+    /** Dully's ways end 3 to 6 tiles from a corner. On 2026-12-31 two of four sprinklers were refused there on every visit: the walk went into the hedge. */
+    @Test fun sprinklersGoAwayFromTheCorner() {
+        fun first(field: String, vararg own: Pair<String, String>) = Field.named(field).with(own.toMap()::get).sprinklerSteps("Diamond").take(2).map { it.substringAfter(", ").substringBefore(")") }
+        fun dully(field: String, pattern: String) = first(field, "pattern" to pattern, "sprinkler" to "Center", "distance" to "1")
+        assertEquals(listOf("BackKey", "RightKey"), dully("Pine Tree", "Bowl"))
+        assertEquals("gtf-pinetree-dully", listOf("BackKey", "RightKey"), dully("Pine Tree", "Kettle"))
+        assertEquals(listOf("BackKey", "RightKey"), dully("Bamboo", "DullyBambv2"))
+        assertEquals(listOf("FwdKey", "RightKey"), dully("Blue Flower", "DullyBFF"))
+        assertEquals(listOf("BackKey", "LeftKey"), dully("Pine Tree", "TSOuter-Dully"))
+        assertEquals("Natro's own way ends in the middle", listOf("FwdKey", "LeftKey"), first("Pine Tree", "pattern" to "Kettle", "sprinkler" to "Center", "distance" to "5"))
+    }
+
     /** Wherever the pattern drifted to, the walk over the corner ends at the sprinkler spot: 3.375 tiles down, 2.36 right of it. */
     @Test fun driftIsUndoneAtTheCorner() {
         fun pine(vararg own: Pair<String, String>) = Field.named("Pine Tree").with((mapOf("drift" to "1") + own)::get)

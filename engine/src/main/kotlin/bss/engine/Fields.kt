@@ -39,8 +39,9 @@ class Field(val name: String, private val length: Int, private val width: Int, p
     /** The rest of it for sprinklers that come in twos, threes or fours: the walk before each one after the first, then the walk back to
         the spot. Natro walks 1000 ms at speed 18, which is 4.5 tiles. */
     fun sprinklerSteps(type: String): List<String> {
-        val (inward, outward) = if ("Upper" in spot) "BackKey" to "FwdKey" else "FwdKey" to "BackKey"
-        val (side, back) = if ("Left" in spot) "RightKey" to "LeftKey" else "LeftKey" to "RightKey"
+        val place = ENDS[path] ?: spot
+        val (inward, outward) = if ("Upper" in place) "BackKey" to "FwdKey" else "FwdKey" to "BackKey"
+        val (side, back) = if ("Left" in place) "RightKey" to "LeftKey" else "LeftKey" to "RightKey"
         fun walk(keys: String, tiles: Double = 4.5) = "nm_Walk($tiles, $keys)\nSleep 500"
         return when (type) {
             "Silver" -> listOf(walk(inward), walk(outward))
@@ -89,6 +90,9 @@ class Field(val name: String, private val length: Int, private val width: Int, p
     companion object {
         /** Fields with a solid upper left corner (Natro line 16613). */
         val CORNERS = setOf("Pine Tree", "Spider", "Pineapple")
+        /** Ways that end close to a corner of the field, and where that is in front of the camera: the other sprinklers must go away from it. */
+        private val ENDS = mapOf("gtf-pinetree-dullymain" to "Upper Left", "gtf-pinetree-dully" to "Upper Left", "gtf-bamboo-dullymain" to "Upper Left",
+            "gtf-blueflower-dullymain" to "Lower Left", "gtf-pinetree-dullyalt" to "Upper Right")
         private const val TILES = 0.0045 // per millisecond at speed 18
         private const val SLACK = 8.0 // the most drift it can undo, in tiles
         val all: Map<String, Field> = Field::class.java.getResourceAsStream("/fields.txt")!!.reader().readLines()

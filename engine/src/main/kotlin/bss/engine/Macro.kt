@@ -190,7 +190,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         sprinklers = ""
         val steps = field.sprinklerSteps(type)
         val jump = steps.isNotEmpty()
-        var all = placeOne(jump)
+        var all = placeOne(jump, first = true)
         for (step in steps.dropLast(1)) {
             run(step)
             all = placeOne(jump) && all
@@ -200,7 +200,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
     }
 
     /** The slot darkens even on refusal. Wait for the previous cooldown and message to clear before attributing either to a tap. */
-    private fun placeOne(jump: Boolean): Boolean {
+    private fun placeOne(jump: Boolean, first: Boolean = false): Boolean {
         var reacted = false
         val delays = if (jump) listOf(200L, 150L, 250L) else listOf(0L, 0L)
         for (delay in delays) {
@@ -211,11 +211,11 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
                 input.click(Hud.SLOT_X, Hud.SLOT_Y)
             } finally { if (jump) input.key("SPACE", false) }
             reacted = Hud.waitFor(eyes, clock, 1000) { Hud.visible(it) && Hud.slotUsed(it) }
-            clock.sleep(600)
-            val f = eyes.gameFrame(clock)
-            if (Hud.refused(f)) {
-                if (Messages.outsideField(f)) throw Lost("the sprinkler says we are outside the field")
-                if (!jump) break
+            var outside = false
+            // The message can be late at low fps. Only the first one tells that the trip missed; the others can be a step over the edge.
+            if (Hud.waitFor(eyes, clock, 1500) { f -> Hud.refused(f).also { if (it) outside = Messages.outsideField(f) } }) {
+                if (outside && first) throw Lost("the sprinkler says we are outside the field")
+                if (outside || !jump) break
             } else if (reacted) return true
         }
         session.note(if (reacted) "could not place a sprinkler" else "the sprinkler in the first slot did not react")

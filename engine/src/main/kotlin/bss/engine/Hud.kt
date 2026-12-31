@@ -23,7 +23,8 @@ object Hud {
 
     fun answer(input: Input, yes: Boolean) = if (yes) input.click(394, 326) else input.click(564, 326)
 
-    internal fun redMessage(p: Int) = p.r in 185..215 && p.g in 28..52 && p.b in 18..42
+    /** The box is a little transparent: 201, 41, 30 in front of white, 177, 36, 25 in front of black. */
+    internal fun redMessage(p: Int) = p.r in 170..215 && p.g in 28..60 && p.b in 18..50 && p.r - p.g >= 130
 
     /** A red message at the bottom right, such as "You can only have 3 Planters active at a time". */
     fun refused(f: Frame): Boolean {

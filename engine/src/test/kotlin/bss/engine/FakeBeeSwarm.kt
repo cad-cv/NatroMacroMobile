@@ -16,6 +16,7 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
     var respawns = 0
     var sprinklers = 0
     var firstSprinklerError: ((IntArray) -> Unit)? = null
+    var errorAt = 1..1 // which taps on the sprinkler show it
     var shiftLock = false
     var tokenEyes: TokenEyes = NoTokens
     private var slotAt = Long.MIN_VALUE / 2
@@ -206,7 +207,7 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
         for (x in 533..717) for (y in 33..57) px[y * 960 + x] = if (x - 533 < (if (place == Place.FIELD && dips && clock.now / 1_000_000_000 % 5 < 3) 1.0 else bag) * 185) 0xFF41FF86.toInt() else 0xFF6E6E6E.toInt()
         if (holding) for (i in circle) px[i] = 0xFFA0A0A0.toInt()
         if (health < 1) for (y in 36..56) for (x in 762..940) px[y * 960 + x] = when (x) { in 772..931 -> if (x - 774 < health * 157) 0xFFEC8F08.toInt() else 0xFF737676.toInt(); in 932..936 -> 0xFF141414.toInt(); else -> 0xFFB4C2C4.toInt() }
-        if (sprinklers == 1 && clock.now - slotAt < 3_000_000_000) firstSprinklerError?.invoke(px)
+        if (sprinklers in errorAt && clock.now - slotAt < 3_000_000_000) firstSprinklerError?.invoke(px)
         if (clock.now - slotAt < 1_000_000_000) for (x in 285..300) for (y in 476..488) px[y * 960 + x] = -1
         if (clock.now - glitterAt < 840_000_000_000 || clock.now - refusedAt < 1_000_000_000) for (x in 533..548) for (y in 476..488) px[y * 960 + x] = -1
         else for (x in 517..563) for (y in 460..505) px[y * 960 + x] = 0xFFE0E8E4.toInt()

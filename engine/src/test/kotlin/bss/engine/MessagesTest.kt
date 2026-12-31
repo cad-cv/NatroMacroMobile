@@ -44,6 +44,31 @@ class MessagesTest {
         }
     }
 
+    /** The bottom right corner of real pictures of 2026-12-31, clone 1: in front of a white floor, a balloon, a dark tree. The game writes this one smaller. */
+    @Test fun recognizesTheRealWarning() {
+        fun message(name: String) = frame { px -> ImageIO.read(javaClass.getResource("/messages/$name.png")).let { im ->
+            for (y in 0 until im.height) for (x in 0 until im.width) px[(496 + y) * 960 + 693 + x] = im.getRGB(x, y) } }
+        for (i in 1..4) message("outside-$i").let { f ->
+            assertTrue("$i", Hud.refused(f))
+            assertTrue("$i", Messages.outsideField(f))
+            assertEquals(null, Messages.boosted(f))
+        }
+        assertEquals("the bag is full", false, Messages.outsideField(message("container-full")))
+    }
+
+    /** Only the first sprinkler tells whether the trip missed the field; the others can be a step over its edge. */
+    @Test fun aLaterSprinklerOverTheEdgeIsNoReasonToRespawn() {
+        val game = FakeBeeSwarm(FakeClock(20_000_000))
+        game.settings["SprinklerType"] = "Diamond"
+        game.firstSprinklerError = red(" ou must be standin  in a field")
+        game.errorAt = 2..3
+        game.play(10)
+        assertEquals("${game.statuses}", 0, game.respawns)
+        assertEquals("two were refused, so all four again on the next trip", 2, game.statuses.count { it == "could not place a sprinkler" })
+        assertEquals("${game.statuses}", 8, game.sprinklers)
+        assertTrue("${game.statuses}", game.honey >= 2)
+    }
+
     @Test fun recoversFromAMissedFieldButRetriesOrdinarySprinklerRefusalsNextTrip() {
         for (miss in listOf(true, false)) {
             val game = FakeBeeSwarm(FakeClock(20_000_000))
