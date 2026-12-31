@@ -10,7 +10,7 @@ The swap script puts the file `on` back and calls `up.sh again`, so only the mac
 
 ## Skillet · 2026-12-31
 
-Pattern for Pine Tree by Dully176, the user's file, unmodified; in the pattern list, on the F4 since 03:45 (not chosen on any clone yet). His settings: spot Upper Left, distance 7 (so Natro's own way `gtf-pinetree`), camera Right 4, shift lock on, drift check off, size M (size and width change nothing), width 1, 10 minutes, 95%, walk home.
+Pattern for Pine Tree by Dully176, the user's file, unmodified; in the pattern list, on the F4 since 03:45; set on clone 1 at 03:48 at the user's wish (before: Bowl, spot Center), from its next trip on. Not seen running yet. His settings: spot Upper Left, distance 7 (so Natro's own way `gtf-pinetree`), camera Right 4, shift lock on, drift check off, size M (size and width change nothing), width 1, 10 minutes, 95%, walk home.
 Simulated at speed 28 with walls, tiles within reach of the way (one tile beside it) of 352: Skillet 85, a lap 25 s; Kettle 97, 50 s; Bowl M 109, 32 s. It finds its place at the corner again every lap. Pollen not compared.
 
 ## Planters keep trying · 2026-12-31
