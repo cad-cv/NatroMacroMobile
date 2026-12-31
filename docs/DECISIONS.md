@@ -96,3 +96,4 @@
 - 2026-12-31 LiteRT 1.4.2, not a 2.x version: those need a newer Kotlin (metadata 2.3 or 2.4, we have 2.2). ONNX Runtime's library is six times as large. The daemon is not installed, so `LiteRt.open` loads the class through a loader that knows the APK's library folder.
 - 2026-12-31 Collected pictures go to `tokens/`, not `out/`, which every start wipes, and are JPEG (quality 95), because PNG would need several times the space.
 - 2026-12-31 Steps aside and tokens picked up are in the log, a line for each field visit. The hourly picture has no room for them: Natro's six statistics fill the box.
+- 2026-12-31 `KettleOpen`: Kettle's way over the field with the camera on the other side, because Kettle's camera stands in the hedge much of the time (user: "make it go the opposite way without stepping out of pine"). Set "Turn camera" to None with it. The dashboard's swap switches cannot do this: they only change Natro's TCFBKey and the like, and Kettle uses FwdKey itself.
