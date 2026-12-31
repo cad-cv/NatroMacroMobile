@@ -25,6 +25,10 @@ class Option(val name: String, val label: String, val group: String, val default
 
 object Options {
     const val SLOTS = 3
+    /** What may end a visit to a field early; the rest of the visit follows after the trip. */
+    const val INTERRUPT_PLANTERS = "GatherInterruptPlanters"
+    const val INTERRUPT_COLLECT = "GatherInterruptCollect"
+    const val INTERRUPT_BOOST = "GatherInterruptBoost"
     val PATTERNS = listOf("ActualPineSkirt", "ActualPineSkirtTrim", "Auryn", "CornerXSnake", "Diamonds", "e_lol", "Fork", "Kettle", "KettleMid", "Lines", "Slimline", "Snake", "Squares", "Stationary", "SuperCat", "XSnake") + Field.Setup.patterns
     private val PLACES = listOf("Center", "Upper Left", "Upper", "Upper Right", "Right", "Lower Right", "Lower", "Lower Left", "Left")
     /** Shown greyed out, so that nobody waits for something that never happens. */
@@ -50,6 +54,9 @@ object Options {
         Option("KeyDelay", "Key delay (ms)", "General", "20", min = 10.0, max = 200.0)) +
         Jobs.COLLECT.map { (check, job) -> Option(check, job.title, "Collect", "0", listOf("0", "1")) } +
         (1..3).map { Option("FieldBooster$it", "Field booster $it", "Boost", "None", listOf("None") + Jobs.BOOST.keys) } +
+        Option(INTERRUPT_PLANTERS, "Harvest planters as soon as they are due", "Gather interrupt", "0", listOf("0", "1")) +
+        Option(INTERRUPT_COLLECT, "Go to dispensers and the Wealth Clock as soon as they are due", "Gather interrupt", "0", listOf("0", "1")) +
+        Option(INTERRUPT_BOOST, "Use field boosters as soon as they are due", "Gather interrupt", "0", listOf("0", "1")) +
         Option("FieldBoosterMins", "Minutes between boosters", "Boost", "15", (0..12).map { "${it * 5}" }) +
         Option("TadSync", "This account", "Tad sync", "Off", TadSync.ROLES, shown = listOf("Off", "Leads", "Follows")) +
         Option("GlitterSlot", "Extend with glitter from hotbar slot (leader)", "Tad sync", "Off", listOf("Off") + (2..7).map { "$it" }) +

@@ -1,7 +1,7 @@
 // Settings of one clone. The phone sends the list (Options.kt), so names, limits and defaults live in one place; this file only
 // arranges it: groups into tabs, and special forms for planters, nectar priorities and fields. Entry point: openSettings.
 'use strict';
-const TABS = { Planters: () => true, Fields: g => /^(Field \d$|AI gather$|Token priority)/.test(g), Collect: g => g === 'Collect', Boost: g => g === 'Boost', 'Tad sync': g => g === 'Tad sync' || g === 'Pattern in a boosted field', Discord: g => g === 'Discord', General: g => g === 'General' };
+const TABS = { Planters: () => true, Fields: g => /^(Field \d$|AI gather$|Gather interrupt$|Token priority)/.test(g), Collect: g => g === 'Collect', Boost: g => g === 'Boost', 'Tad sync': g => g === 'Tad sync' || g === 'Pattern in a boosted field', Discord: g => g === 'Discord', General: g => g === 'General' };
 const tabOf = group => Object.keys(TABS).findLast(t => TABS[t](group)); // Planters takes whatever is left
 const MODES = ['Leave planters alone', 'You pick planter and field for each slot', 'Plants for the nectar you need most'];
 let tab = 'Planters', list = null, listOf = 0;
