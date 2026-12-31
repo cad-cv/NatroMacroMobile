@@ -4,7 +4,7 @@
 
 For the X7: the power button makes the screen dark and the macro goes on; pressing it again brings the screen back. Also `panel <id> on|off` and "Turn its phone's screen off" under More on the dashboard (does not lock). Without a macro the button works as always.
 
-**Not tried on any device**: PC tests only, the cloud session had no phone and no emulator. `test_power` in `level2.py` is new and has never run. On the X7, not during a boost, backup first:
+**Not tried on any device**: PC tests only. The X7 was not reachable, no emulator runs in the cloud session, and the F4 was farming (1baabea on it since 20:44 on 2026-12-30, phone time, without this change; backup `bssd-before-1baabea.apk`). `test_power` in `level2.py` is new and has never run. On the X7, not during a boost, backup first:
 
 1. Macro on, `panel 1 off`, then `panel 1 on`. If HyperOS refuses, the log says so and nothing below can work.
 2. Power button while gathering: does the phone lock, does the character walk on, does the game stay connected? Again: is the lock screen back?
