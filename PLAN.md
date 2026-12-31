@@ -2,7 +2,7 @@
 
 Implementation plan for Claude Code.
 
-**Goal:** an Android macro for Bee Swarm Simulator that runs NatroMacro's `.ahk` patterns and paths unmodified through a small AHK v2 interpreter, driving 2+ Roblox instances at once. No AI gathering.
+**Goal:** an Android macro for Bee Swarm Simulator that runs NatroMacro's `.ahk` patterns and paths unmodified through a small AHK v2 interpreter, driving 2+ Roblox instances at once. AI gathering came after version 1, as an option on top of the patterns (`docs/DECISIONS.md`, 2026-12-31).
 
 **Targets**
 
@@ -24,7 +24,7 @@ Labels used below: **[src]** = read in source code or official docs. **[infer]**
 | Display | Off-screen, tap to view. Split screen is only a fallback. |
 | Travel | `MoveMethod = "cannon"` with glider. Walking is only a fallback. |
 | Version 1 | gather, convert, rejoin, **dispensers, boosters, planters** |
-| Not in version 1 | quests, bug runs, bosses, memory match, stickers, AI gather |
+| Not in version 1 | quests, bug runs, bosses, memory match, stickers, AI gather (added later) |
 
 ---
 
@@ -319,7 +319,7 @@ distance += (v_prev + v_now) / 2 * dt     until distance >= target
 
 ---
 
-## 6. Vision (no AI)
+## 6. Vision (no AI, except the token model of AI gather)
 
 Natro's PC images will not match the mobile UI. Capture new templates at 960x540 and use the Natro code only to learn *what* to check.
 

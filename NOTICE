@@ -10,3 +10,6 @@ NatroMacro (https://github.com/NatroTeam/NatroMacro), GPL-3.0. Its patterns/ and
 
 third_party/rubik/rubik.woff2 is the font Rubik (https://github.com/googlefonts/rubik), Copyright 2015 The Rubik Project Authors, licensed under the
 SIL Open Font License 1.1 (third_party/rubik/OFL.txt). The dashboard uses it.
+
+The daemon APK contains LiteRT (https://github.com/google-ai-edge/LiteRT), Copyright The TensorFlow Authors, licensed under the Apache License 2.0
+(http://www.apache.org/licenses/LICENSE-2.0). AI gather runs its token model with it.

@@ -1,5 +1,15 @@
 # State (rewrite at the end of every session)
 
+## AI gather · 2026-12-31 (branch `claude/youthful-mendel-bxr51g`)
+
+The code for all of it is there: steps aside in the engine, settings, collecting pictures, the token model on the phone, and `scripts/tokens` for labelling, training and measuring the camera. **There is no trained model yet**, so nothing changes on a phone until someone makes one: `scripts/tokens/README.md` has the steps.
+
+Tested on a PC only: the engine with a painted game (back on the same spot after a step aside, keys released on death, full bag and tad sync; with AI gather off the key presses are the same as before), the training on made-up pictures, the settings page in a browser. The model format runs on the same LiteRT line as in the APK.
+
+**Not proven, in this order:** that LiteRT loads in a process started by `app_process` (`scripts/bss.sh tokens <picture> <folder>` with an untrained model shows it without touching the running macro); how long a look takes with two clones running, and what it costs in fps and heat; that tokens can be told apart on 960 x 540; that it makes more honey. Compare one clone with it and one without, then swap them.
+
+**Limits:** Kettle and Bowl tilt the camera, so they need a measured view for tilt 4 (Kettle with shift lock) before there are steps aside. Not with touch walking. Fields without drift compensation: 4 tiles at most.
+
 ## Detection and recovery · 2026-12-30
 
 The macro now checks the bag during long sleeps and across lap boundaries. It pauses a cannon or hive search when a popup covers the sign, waits for a delayed hive sign after respawning, and verifies a planter dialog before tapping. The inventory search retries a dropped scroll. A rejected sprinkler placement stays eligible for the next visit. An explicit warning that the character is outside the field starts recovery immediately.

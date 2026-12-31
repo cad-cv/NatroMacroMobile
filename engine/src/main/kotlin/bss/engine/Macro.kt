@@ -34,7 +34,7 @@ private class Full : Exception()
 private class Called(val field: String) : Exception()
 
 class Macro(private val clock: Clock, private val input: Input, private val eyes: Eyes, private val session: Session, private val host: ScriptHost,
-            tokenEyes: TokenEyes = NoTokens, private val vars: () -> Map<String, Any>) {
+            private val tokenEyes: TokenEyes = NoTokens, private val vars: () -> Map<String, Any>) {
     private val travel = Travel(clock, input, eyes, session::status)
     private val camera = Camera(clock, input, eyes, session::status)
     private val inventory = Inventory(clock, input, eyes)
@@ -91,6 +91,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
     private fun cycle(field: Field, until: Long? = null) {
         session.status("traveling to ${field.name}")
         host.trail.travel()
+        host.trail.shiftLock = field.shiftLock
         run(session.script("paths", field.path))
         session.status("gathering in ${field.name}")
         gathered = true
@@ -283,7 +284,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         var looked = clock.ms()
         // Shift lock needs the keyboard. Without the camera on Classic a walk by touch would be a curve.
         val byTouch = touchWalk() && steady && !field.shiftLock
-        val forTokens = tokens.start(field.shiftLock, recenter != null, byTouch)
+        val forTokens = tokens.start(recenter != null, byTouch)
         try {
             while (goesOn()) {
                 leave()
@@ -304,7 +305,8 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
                         enzymes.look(f, field.name)
                         snowflakes.look(f)
                     }
-                    if (forTokens) { tokens.lap(); host.aside = tokens::aside }
+                    if (forTokens || tokenEyes.collecting) tokens.lap()
+                    host.aside = if (forTokens) tokens::aside else if (tokenEyes.collecting) { _ -> null } else null
                     run(pattern, field.patternVars())
                 } catch (_: Passing) {
                     host.watch = null

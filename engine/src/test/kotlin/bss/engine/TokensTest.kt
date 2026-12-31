@@ -54,7 +54,7 @@ class TokensTest {
                     val at = Spot(0, px, py, h.toInt())
                     looks.addLast(Sight(clock.now, lying.mapNotNull { t ->
                         val (right, forward) = at.toCamera(t.x - px, t.y - py)
-                        view.screen(right, forward)?.takeIf { (sx, sy) -> sx in 0.0..959.0 && sy in 0.0..539.0 }?.let { (sx, sy) -> Seen(t.kind, 0.9, sx - 10, sy - 10, sx + 10, sy + 10) }
+                        view.screen(right, forward)?.takeIf { (sx, sy) -> sx in 0.0..959.0 && sy in 0.0..539.0 }?.let { (sx, sy) -> Seen(t.kind, 0.9, sx, sy) }
                     }))
                 }
             }
@@ -68,7 +68,7 @@ class TokensTest {
 
         /** One lap, watched like in Macro.gather. */
         fun lap(source: String, vars: Map<String, Any> = NatroVars.pattern(1.0, 3), anchored: Boolean = true): World {
-            val on = tokens.start(false, anchored, false)
+            val on = tokens.start(anchored, false)
             host.watch = { clock.sleep(lookMs) }
             if (on) host.aside = tokens::aside
             try { Interpreter(host, vars + NatroVars.path(3, 50, "cannon")).run(Parser.parse(source)) } finally { host.watch = null; host.aside = null }
@@ -210,7 +210,7 @@ class TokensTest {
         val game = FakeBeeSwarm(clock)
         game.settings += mapOf("AIGather" to "1", "FieldPattern1" to "Stationary", "FieldName1" to "Bamboo", "FieldUntilMins1" to "5", "FieldReturnType1" to "Reset")
         game.tokenEyes = object : TokenEyes {
-            override fun sight() = Sight(clock.now - 100_000_000, listOf(view.screen(12.0, 3.0)!!.let { (x, y) -> Seen("Haste", 0.9, x - 5, y - 5, x + 5, y + 5) }))
+            override fun sight() = Sight(clock.now - 100_000_000, listOf(view.screen(12.0, 3.0)!!.let { (x, y) -> Seen("Haste", 0.9, x, y) }))
             override fun view(tilt: Int, shiftLock: Boolean) = view
         }
         game.play(12) { game.trouble(game.place == FakeBeeSwarm.Place.FIELD && game.holding && game.held.any { it in "WASD" }) }

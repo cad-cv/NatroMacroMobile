@@ -1,0 +1,83 @@
+<!doctype html>
+<!-- Labels pictures for train.py. Open this file in a browser on the PC; nothing leaves it. -->
+<html lang="en"><meta charset="utf-8"><title>Label tokens</title>
+<style>
+  body { margin: 0; font: 15px/1.4 system-ui, sans-serif; background: #17181a; color: #e8e8e8; display: grid; grid-template-columns: 1fr 260px; height: 100vh; }
+  main { overflow: auto; padding: 12px; } aside { padding: 12px; border-left: 1px solid #333; overflow: auto; }
+  canvas { max-width: 100%; cursor: crosshair; display: block; border: 1px solid #333; }
+  button, input::file-selector-button { font: inherit; color: inherit; background: #26282b; border: 1px solid #44474c; border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+  button:focus-visible { outline: 2px solid #f2b632; } button[aria-pressed=true] { border-color: #f2b632; color: #f2b632; }
+  #kinds button { display: block; width: 100%; text-align: left; margin-bottom: 4px; } #kinds span { float: right; opacity: .6; }
+  p { margin: 8px 0; } #where { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* one line, so that the picture never moves */ .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+</style>
+<main>
+  <div class="bar"><input type="file" id="folder" webkitdirectory multiple aria-label="Folder with pictures"><button id="back">← Back</button><button id="next">Next →</button><button id="save">Save labels.json</button></div>
+  <p id="where">Choose the folder with the pictures.</p>
+  <canvas id="view" width="960" height="540"></canvas>
+  <p>Click the middle of every token. Click a mark again to remove it. Keys: the letter in front of a kind chooses it, right arrow or space goes on, left arrow goes back.</p>
+  <p>Going on counts the picture as finished: with no marks it says "no tokens here", which is worth as much. Put labels.json in the same folder as the pictures.</p>
+</main>
+<aside id="kinds"></aside>
+<script>
+const KINDS = ['TokenLink','Haste','Focus','Melody','BabyLove','Inspire','HoneyMark','PollenMark','WhiteBoost','RedBoost','RedBomb','BuzzBomb','OtherAbility','BlueBoost','BlueBomb','BluePulse','InflateBalloons','Honey','Treat','Ticket','RoyalJelly','Other']; // as in tokens.txt
+const KEYS = 'qwertyuiopasdfghjklzxcvbnm', $ = id => document.getElementById(id), ctx = $('view').getContext('2d');
+let files = [], at = 0, kind = KINDS[0], labels = {}, image = null, dirty = false;
+const name = () => files[at]?.name;
+$('folder').onchange = async e => {
+  const all = [...e.target.files];
+  files = all.filter(f => /\.(jpe?g|png)$/i.test(f.name)).sort((a, b) => a.name.localeCompare(b.name));
+  const old = all.find(f => f.name === 'labels.json');
+  labels = old ? JSON.parse(await old.text()) : {};
+  const first = files.findIndex(f => !labels[f.name]);
+  at = first < 0 ? 0 : first;
+  show();
+};
+async function show() {
+  if (!files.length) return $('where').textContent = 'No pictures in this folder.';
+  image = await createImageBitmap(files[at]);
+  if (image.width !== 960 || image.height !== 540) $('where').textContent = `${name()} is not 960 x 540`; else draw();
+}
+function draw() {
+  if (!image) return;
+  ctx.drawImage(image, 0, 0);
+  ctx.font = '13px system-ui'; ctx.lineWidth = 2;
+  ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(0, 0, 960, 108); // the model does not see this part
+  for (const t of labels[name()] ?? []) {
+    ctx.strokeStyle = '#f2b632'; ctx.beginPath(); ctx.arc(t.x, t.y, 14, 0, 7); ctx.stroke();
+    ctx.strokeStyle = '#000'; ctx.strokeText(t.kind, t.x + 17, t.y + 4); ctx.fillStyle = '#fff'; ctx.fillText(t.kind, t.x + 17, t.y + 4);
+  }
+  $('where').textContent = `${at + 1} of ${files.length}, ${files.filter(f => labels[f.name]).length} finished${dirty ? ', not saved' : ''} · ${name()}`;
+  const count = {}; for (const f of files) for (const t of labels[f.name] ?? []) count[t.kind] = (count[t.kind] ?? 0) + 1;
+  $('kinds').replaceChildren(...KINDS.map((k, i) => {
+    const b = document.createElement('button'), n = document.createElement('span');
+    b.textContent = `${KEYS[i]}  ${k.replace(/(?<=[a-z])(?=[A-Z])/g, ' ')}`; n.textContent = count[k] ?? 0; b.append(n);
+    b.setAttribute('aria-pressed', k === kind); b.onclick = () => { kind = k; draw(); };
+    return b;
+  }));
+}
+$('view').onclick = e => {
+  if (!image) return;
+  const r = $('view').getBoundingClientRect(), x = Math.round((e.clientX - r.left) * 960 / r.width), y = Math.round((e.clientY - r.top) * 540 / r.height);
+  const l = labels[name()] ??= [], i = l.findIndex(t => Math.hypot(t.x - x, t.y - y) < 14);
+  if (i >= 0) l.splice(i, 1); else if (y >= 108) l.push({ kind, x, y });
+  dirty = true; draw();
+};
+function go(by) {
+  if (!image) return;
+  if (by > 0 && !labels[name()]) { labels[name()] = []; dirty = true; }
+  at = Math.min(files.length - 1, Math.max(0, at + by)); show();
+}
+$('next').onclick = () => go(1); $('back').onclick = () => go(-1);
+$('save').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(labels)], { type: 'application/json' })); a.download = 'labels.json'; a.click();
+  URL.revokeObjectURL(a.href); dirty = false; draw();
+};
+onkeydown = e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); go(1); } else if (e.key === 'ArrowLeft') go(-1);
+  else { const i = KEYS.indexOf(e.key.toLowerCase()); if (i >= 0 && KINDS[i]) { kind = KINDS[i]; draw(); } }
+};
+onbeforeunload = e => { if (dirty) e.preventDefault(); };
+</script>
+</html>

@@ -23,6 +23,7 @@ class Instance(val id: Int, val pkg: String, opts: Options, sent: SentLog) : Aut
     val mouse = Mouse(sent, id, screen.displayId, touch)
     val macro = MacroRunner(this)
     val gauges = Gauges(screen)
+    val collector = Collector(this)
     private val absence = Absence(macro.settings::own) { name, value -> macro.settings[name] = value }
     @Volatile private var walker: Thread? = null
     val walking get() = walker?.isAlive == true
@@ -128,6 +129,7 @@ class Instance(val id: Int, val pkg: String, opts: Options, sent: SentLog) : Aut
     /** Keys go up first, while the app can still see it. */
     override fun close() {
         launched = false
+        runCatching { collector.close() }
         runCatching { macro.halt() }
         runCatching { stopWalk() }
         runCatching { keyboard.releaseAll() }

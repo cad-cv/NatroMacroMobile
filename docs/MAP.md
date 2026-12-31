@@ -13,6 +13,7 @@
 | `scripts/up.sh` | on the phone: starts the daemon with `start.args` (written by `bss.sh start`) and the macros; replaces a stuck one, leaves a working one alone; modes `check`, `again`, `keep` (the watcher); last line OK or ERROR |
 | `third_party/natro/` | Natro's patterns, paths and license, unmodified (`COMMIT` says which version), plus the user's DullySetupv2 (nine patterns, paths `gtf-*-dullymain/-dullyalt`; Pine Tree also `gtf-/wf-pinetree-dully`, chosen in `Field.path/home`, and `wf-pinetree-glide` from NatroMacroDev; settings in `engine/.../resources/setups.txt`, read by `Field.Setup`), the user's `Kettle` and `ActualPineSkirt` (and `ActualPineSkirtTrim`, ours); packed into the daemon APK |
 | `scripts/natro_planters.py` | extracts Natro's planter tables, nectars and presets into `engine/src/main/resources/planters.txt` and `nectar.txt` |
+| `scripts/tokens/` | teaching AI gather: `README.md` (all steps), `label.html`, `train.py`, `export.py`, `measure.py` (camera), `test_tokens.py` |
 | `scripts/natro_report.py` | extracts Natro's report art into `third_party/natro/images/` `buffs.txt` and `popstar.txt` |
 | `scripts/test_report.py` | emulator: draws the demo report and posts it to a fake Discord; 6 checks, a few seconds |
 | `scripts/letters.py` | cuts letter shapes out of real item names into `engine/src/main/resources/letters.txt` |
@@ -55,6 +56,9 @@
 | `Fields.kt` | `Field`: defaults, walk to the sprinkler spot, `sprinklerSteps` by type, `recenter` (drift), camera turns, pattern variables |
 | `Travel.kt` | `gotoCannon`, `arrived`, `findHive`, `respawn`, `claimHive` |
 | `Macro.kt` | `Macro.run`: the whole loop and its recovery; `Session` |
+| `Tokens.kt` | AI gather: `Tokens.aside` chooses the token to step aside for; `View`: screen to ground and back; kinds and priorities in `resources/tokens.txt` |
+| `Trail.kt` | `Trail`: where the character stands since the start of the lap, reckoned from the keys; camera tilt and heading |
+| `TokenPicture.kt` | `TokenPicture.shrink/find`: input and output of the token model, the same as in `scripts/tokens/net.py` |
 
 `FakeBeeSwarm` and `FakeGarden` (tests) are a painted fake game for whole-loop tests in `MacroTest` and `PlantersTest`.
 Tests use strips of real screenshots in `engine/src/test/resources/` (cut so that no player names are in them).
@@ -82,6 +86,8 @@ Tests use strips of real screenshots in `engine/src/test/resources/` (cut so tha
 | `Discord.kt` | `Discord.message/picture/pictureNow`: webhook posts in the background; never logs the link |
 | `Mouse.kt` | `move`, `click`, `drag`, `wheel`; touch variants |
 | `daemon/.../Touch.kt` | `Touch` (several fingers), `Stick` (W A S D on the game's on-screen stick; `Input.stick`, setting `TouchWalk`) |
+| `TokenModel.kt`, `LiteRt.kt` | `TokenModel.eyes`: the token model, one thread for all clones; `LiteRt.open` loads the native library; `tryModel` (`MainKt tokens`): speed test beside the daemon |
+| `Collector.kt` | `collect <id> on|off`: saves pictures while gathering, to teach the model |
 | `Shell.kt` | `Shell` (am, pm, pidof, `noticeKeyboard`), `Stats` (RAM, temperature), `SentLog`, `sleepUntil` |
 | `Android.kt` | `prepareProcess`, `FakeContext`, `Hidden` (all reflection) |
 
@@ -90,4 +96,4 @@ The dashboard page, `daemon/src/main/resources/web/`: `index.html`, `style.css` 
 `control.js` (full-screen control: touches, wheel, keys). Font: `third_party/rubik/`.
 
 On the device: `/data/local/tmp/bss/` holds `bssd.apk`, `daemon.log` and `out/` (`sent.log`, `stats.log`, `shots/`).
-`out/` is wiped at every start.
+`out/` is wiped at every start. AI gather: `model/` (`tokens.tflite`, `tokens.names`, `tokens.view`) and `tokens/` (collected pictures and `spots.csv`; private, they show names and chat).

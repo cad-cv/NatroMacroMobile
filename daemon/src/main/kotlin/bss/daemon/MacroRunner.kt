@@ -120,6 +120,9 @@ class MacroRunner(private val instance: Instance) {
         private set(value) { if (value != field) statusAt = System.nanoTime(); field = value }
     @Volatile private var statusAt = System.nanoTime()
     @Volatile private var onSince = 0L
+    /** Where the character stands in the field, for the pictures of the collector. */
+    @Volatile var trail: bss.engine.Trail? = null
+        private set
     /** Collects the hourly report while the macro is on. */
     @Volatile var reporter: Reporter? = null
         private set
@@ -165,13 +168,15 @@ class MacroRunner(private val instance: Instance) {
         thread = thread(name = "macro-${instance.id}", priority = Thread.MAX_PRIORITY) {
             try {
                 val host = host { say("[${instance.id}] macro: $it") }
-                Macro(SystemClock, phone, phone, session, host) { host.speed = speed(); variables() }.run() // so a changed speed counts from the next script
+                trail = host.trail
+                Macro(SystemClock, phone, phone, session, host, TokenModel.eyes(instance)) { host.speed = speed(); variables() }.run() // so a changed speed counts from the next script
             } catch (_: InterruptedException) {
             } catch (e: Throwable) {
                 say("[${instance.id}] ERROR macro stopped: $e")
                 report.status("problem: the macro stopped (${e.javaClass.simpleName})")
             } finally {
                 report.close()
+                trail = null
                 phone.releaseAll()
                 status = ""
                 onSince = 0

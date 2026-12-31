@@ -32,8 +32,8 @@ interface Eyes {
     fun ageMs(): Long
 }
 
-/** A token on one picture: a name from tokens.txt, how sure the model is (0 to 1), and its box in screen pixels. */
-class Seen(val kind: String, val score: Double, val left: Double, val top: Double, val right: Double, val bottom: Double)
+/** A token on one picture: a name from tokens.txt, how sure the model is (0 to 1), and its middle in screen pixels. */
+class Seen(val kind: String, val score: Double, val x: Double, val y: Double)
 
 /** All tokens on the picture that was drawn at [nanos]. */
 class Sight(val nanos: Long, val tokens: List<Seen>)
@@ -44,6 +44,8 @@ interface TokenEyes {
     fun sight(): Sight?
     /** How the camera sees the ground with these settings, or null if nobody has measured that. */
     fun view(tilt: Int, shiftLock: Boolean): View?
+    /** Pictures are being saved to learn from. They are worth more if we know where each one was taken. */
+    val collecting get() = false
 }
 
 object NoTokens : TokenEyes {

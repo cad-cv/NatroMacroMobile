@@ -40,6 +40,7 @@ class Daemon(private val opts: Options) {
             Android.remember()
             wakeLock.acquire()
             opts.packages.forEachIndexed { i, pkg -> instances += Instance(i + 1, pkg, opts, sent) }
+            bss.engine.Options.tokenModel = TokenModel.installed
             instances.forEach { say("[${it.id}] ${it.pkg} display=${it.screen.displayId} input=${if (opts.inject) "inject" else "uhid"}") }
             thread(isDaemon = true, name = "server") { while (true) serveAsync(server.accept()) }
             startWeb()
@@ -92,6 +93,7 @@ class Daemon(private val opts: Options) {
     }
 
     private fun tick() {
+        bss.engine.Options.tokenModel = TokenModel.installed // it can arrive while we run
         val stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("HHmmss"))
         for (i in instances) if (i.shot(shots, stamp) == null) say("[${i.id}] WARN no frame to save yet")
         for (i in instances) i.notePresence()
@@ -167,6 +169,7 @@ class Daemon(private val opts: Options) {
             "report" -> return (inst().macro.reporter ?: error("the macro of clone ${a[1]} is off; the report needs it"))
                 .now(java.io.File(shots.parentFile, "report-${a[1]}.png"), send = a.getOrNull(2) == "send")
             "join" -> inst().join(arg(2, "link"))
+            "collect" -> return when (arg(2, "on|off")) { "on" -> inst().collector.start(); "off" -> inst().collector.stop(); else -> error("collect <id> on|off") }
             "restart" -> inst().launch()
             "shot" -> return (inst().shot(shots, "manual-${System.currentTimeMillis()}") ?: error("no frame yet")).path
             else -> error("unknown command '${a[0]}'; $USAGE")

@@ -15,6 +15,7 @@ class Spot(val nanos: Long, val x: Double, val y: Double, val heading: Int) {
     private fun turn(a: Double, b: Double, by: Double) = Pair(a * cos(by) + b * sin(by), b * cos(by) - a * sin(by))
 }
 
+/** The macro's thread writes, others may ask [at]. */
 class Trail {
     private val spots = ArrayDeque<Spot>()
     private var heading = 0
@@ -23,6 +24,10 @@ class Trail {
         private set
     var zoom = 0
         private set
+    var shiftLock = false
+    /** Places are only comparable within one lap. */
+    var laps = 0
+        private set
     /** When the camera last moved: older pictures show another view. */
     var cameraAt = 0L
         private set
@@ -30,21 +35,22 @@ class Trail {
     val here get() = spots.last()
 
     /** On the way to a field: from here on every camera move counts, also those of the way itself. */
-    fun travel() { heading = 0; tilt = 0; zoom = 0; spots.clear() }
+    @Synchronized fun travel() { heading = 0; tilt = 0; zoom = 0; spots.clear() }
 
     /** Patterns come back to their start, some by leaning on a wall, so every lap counts from zero again. */
-    fun start(nanos: Long) {
+    @Synchronized fun start(nanos: Long) {
+        laps++
         spots.clear()
         spots += Spot(nanos, 0.0, 0.0, heading)
     }
 
-    fun move(right: Double, forward: Double, nanos: Long) {
+    @Synchronized fun move(right: Double, forward: Double, nanos: Long) {
         val (dx, dy) = here.toGround(right, forward)
         spots += Spot(nanos, here.x + dx, here.y + dy, heading)
         while (spots.size > 2 && nanos - spots[1].nanos > KEEP_NS) spots.removeFirst()
     }
 
-    fun key(key: String, nanos: Long) {
+    @Synchronized fun key(key: String, nanos: Long) {
         when (key) {
             "PERIOD" -> heading++
             "COMMA" -> heading--
@@ -59,7 +65,7 @@ class Trail {
     }
 
     /** Null for a time before this lap, or longer ago than we remember. */
-    fun at(nanos: Long): Spot? {
+    @Synchronized fun at(nanos: Long): Spot? {
         val i = spots.indexOfLast { it.nanos <= nanos }
         if (i < 0) return null
         val a = spots[i]

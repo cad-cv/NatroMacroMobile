@@ -46,10 +46,17 @@ class View(pitch: Double, private val distance: Double, private val focus: Doubl
         return Pair(MIDDLE_X + LENS * (right - side) / depth, MIDDLE_Y - LENS * (ahead * down - height * along) / depth)
     }
 
-    private companion object {
-        const val MIDDLE_X = 480.0
-        const val MIDDLE_Y = 270.0
-        val LENS = MIDDLE_Y / tan(35 * PI / 180) // Roblox shows 70 degrees from top to bottom
+    companion object {
+        private const val MIDDLE_X = 480.0
+        private const val MIDDLE_Y = 270.0
+        private val LENS = MIDDLE_Y / tan(35 * PI / 180) // Roblox shows 70 degrees from top to bottom
+
+        /** The measured views, from scripts/tokens/measure.py. A line each: tilt, shift lock (0 or 1), pitch, distance, focus, side. */
+        fun read(text: String): Map<Pair<Int, Boolean>, View> = text.lines().map { it.substringBefore('#').trim() }.filter { it.isNotEmpty() }.associate { line ->
+            val n = line.split(Regex("\\s+")).map { requireNotNull(it.toDoubleOrNull()) { "not a number in the view '$line'" } }
+            require(n.size == 6 && n[2] in 1.0..89.0 && n[3] > 0) { "the view '$line' needs tilt, shift lock, pitch, distance, focus, side" }
+            Pair(n[0].toInt(), n[1] == 1.0) to View(n[2], n[3], n[4], n[5])
+        }
     }
 }
 
@@ -59,7 +66,6 @@ class Tokens(private val clock: Clock, private val eyes: TokenEyes, private val 
     private class Tried(val x: Double, val y: Double, val until: Long)
 
     private var limit = 0.0 // studs
-    private var shiftLock = false
     private var tracks = emptyList<Track>()
     private val tried = ArrayList<Tried>()
     private var last = 0L // the picture in [tracks]
@@ -81,13 +87,12 @@ class Tokens(private val clock: Clock, private val eyes: TokenEyes, private val 
         private set
 
     /** In a new field; false if AI gather is off or cannot work. Without [anchored] nothing undoes small errors of the way back, so it stays closer. */
-    fun start(shiftLock: Boolean, anchored: Boolean, byTouch: Boolean): Boolean {
+    fun start(anchored: Boolean, byTouch: Boolean): Boolean {
         steps = 0; found = 0
         if (session.setting("AIGather") != "1") return false
         if (byTouch) { no("AI gather needs the keyboard; no steps aside while walking by touch"); return false }
         val tiles = session.setting("AIGatherDistance")?.toDoubleOrNull() ?: DISTANCE
         limit = 4 * if (anchored) tiles else minOf(tiles, LOOSE)
-        this.shiftLock = shiftLock
         from = clock.nanos()
         seen = false
         west = 0.0; east = 0.0; south = 0.0; north = 0.0
@@ -115,7 +120,7 @@ class Tokens(private val clock: Clock, private val eyes: TokenEyes, private val 
             restUntil = now + maxOf(REST_NS, (now - left) * REST)
             left = 0
         }
-        val view = (if (trail.zoom == 0) eyes.view(trail.tilt, shiftLock) else null)
+        val view = (if (trail.zoom == 0) eyes.view(trail.tilt, trail.shiftLock) else null)
             ?: return no("AI gather is not measured for this camera view; no steps aside while the pattern uses it")
         val sight = eyes.sight()
         if (sight == null || now - sight.nanos > STALE_NS) {
@@ -164,10 +169,8 @@ class Tokens(private val clock: Clock, private val eyes: TokenEyes, private val 
         if (at == null || trail.cameraAt > sight.nanos - LAG_NS || at.heading != heading) { tracks = emptyList(); return }
         val before = tracks
         tracks = sight.tokens.filter { it.score >= SURE && it.kind in TokenKind.all }.mapNotNull { s ->
-            val x = (s.left + s.right) / 2
-            val y = (s.top + s.bottom) / 2
-            if (covered(x, y)) return@mapNotNull null
-            val (right, forward) = view.ground(x, y) ?: return@mapNotNull null
+            if (covered(s.x, s.y)) return@mapNotNull null
+            val (right, forward) = view.ground(s.x, s.y) ?: return@mapNotNull null
             val (dx, dy) = at.toGround(right, forward)
             val known = before.filter { it.kind == s.kind && hypot(it.x - at.x - dx, it.y - at.y - dy) < SAME }.maxByOrNull { it.looks }
             Track(s.kind, at.x + dx, at.y + dy, s.score, (known?.looks ?: 0) + 1)
@@ -198,7 +201,7 @@ class Tokens(private val clock: Clock, private val eyes: TokenEyes, private val 
         private const val STILL = 4.0
         private const val SURE = 0.5
         private const val TOP = 112.0
-        private const val LAG_NS = 60_000_000L // from a key to the picture that shows it
+        const val LAG_NS = 60_000_000L // from a key to the picture that shows it
         private const val STALE_NS = 600_000_000L
         private const val PATIENCE_NS = 30_000_000_000L
         private const val TRIED_NS = 20_000_000_000L

@@ -108,12 +108,12 @@ object Options {
 
     /** All options, with the defaults of the field that [own] has chosen for each slot. */
     fun all(own: (String) -> String?): List<Option> = general +
-        when (own("PlanterMode")) { "1" -> (1..Planters.SLOTS).flatMap { planterSlot(it, own) }; "2" -> automatic(own); else -> emptyList() } + sync(own) + aiGather(own) + (1..SLOTS).flatMap { n ->
+        when (own("PlanterMode")) { "1" -> (1..Planters.SLOTS).flatMap { planterSlot(it, own) }; "2" -> automatic(own); else -> emptyList() } + sync(own) + (1..SLOTS).flatMap { n ->
         val chosen = own("FieldName$n") ?: if (n == 1) "Sunflower" else "None"
         val field = if (chosen == "None") null else Field.named(chosen)
         listOf(Option("FieldName$n", "Field", "Field $n", if (n == 1) "Sunflower" else "None", (if (n == 1) emptyList() else listOf("None")) + Field.all.keys)) +
             if (field == null) emptyList() else FIELD.map { (key, name) -> forField(key, "$name$n", "Field $n", field.default(key), field.name in Field.CORNERS) }
-    }
+    } + aiGather(own) // last, because its list is long
 
     fun find(name: String, own: (String) -> String?) = requireNotNull(all(own).firstOrNull { it.name.equals(name, true) }) { "unknown setting '$name'" }
 
