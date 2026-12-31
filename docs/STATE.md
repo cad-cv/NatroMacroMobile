@@ -126,8 +126,9 @@ The F4's dashboard shows it as clone 3: `Peers.kt` reads `/data/local/tmp/bss/pe
 X7 its daemon must be started again over adb: `SERIAL=<address:port> scripts/bss.sh start com.roblox.client --no-walk --web tailscale`.
 
 **`TouchWalk` broke on 2026-12-30: Roblox now shows a bigger stick in another place** (centre 165,333, radius 78; before 82,464 and 46), and the macro touched the old place blindly.
-`Ring.find` now looks for either ring in every lap; without one the lap is walked with keys and the log says "the on-screen stick did not show up". PC tests with real pictures only, **not on the X7 yet**
-(wireless debugging went off when the phone restarted at 21:46). The user has set clone 3 to keys (`TouchWalk`=0) meanwhile. The bigger jump button does not reach the tool finger at 700,400.
+`Ring.find` now looks for either ring in every lap; without one the lap is walked with keys and the log says "the on-screen stick did not show up". On the X7 since 00:15 on 2026-12-31
+(backup `*-before-d8bc6b4`), `TouchWalk`=1 again: every lap found the big stick and the knob goes to its edge in all four directions. Not tried since: switching apps while it gathers.
+The bigger jump button does not reach the tool finger at 700,400. The X7 had been off and was switched on at 21:44 (battery at 12% before), so its daemon log starts there.
 
 **X7 Pro, 15:33 build: walks fields by touch (`TouchWalk`=1).** Someone uses that phone, and Android holds keys for a hidden display until the animations on the main screen end
 (2.7 to 5 s measured), so it ran out of Pine Tree. Filmed since: 22 app switches in 35 s without leaving the field. Trips (hive, cannon, planters) still use keys, so they can fail while someone switches apps.
