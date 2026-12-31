@@ -36,6 +36,42 @@ class HourlyTest {
         assertEquals(ICONS.joinToString("\n"), found.joinToString("\n"))
     }
 
+    /** Real rows; the file name says which field was boosted and how often it was extended. */
+    @Test fun seesWhichFieldIsBoosted() {
+        val all = files("/boosted")
+        assertEquals(5, all.size)
+        for (f in all) {
+            val (field, times) = f.name.removeSuffix(".png").split("-")
+            val expected = if (field == "none") emptyMap() else mapOf(BuffIcons.ofField(field) to times.take(1).toDouble())
+            assertEquals(f.name, expected, BuffIcons.read(frame(f, 0, 80)).filterKeys { it in BuffIcons.FIELDS })
+        }
+    }
+
+    /** Every field, new and nearly over, with the gold as light and as dark as in the game, over a bright and a dark meadow. */
+    @Test fun tellsAllFieldsApart() {
+        val rows = javaClass.getResource("/fields_boosted.txt")!!.readText().trim().lines().drop(1).chunked(28)
+        assertEquals(Field.all.values.map { BuffIcons.ofField(it.name) }.toSet(), rows.map { BuffIcons.ofField(it[0]) }.toSet())
+        for (full in listOf(0, 14, 24)) for (shift in listOf(-20, 0, 20)) for (meadow in listOf(0x50b43c, 0x0a1e12, 0xffffff)) for (r in rows) {
+            val px = IntArray(960 * 540) { meadow }
+            for (y in 0 until 27) for (x in 0 until 27) {
+                val p = r[1 + y].substring(x * 6, x * 6 + 6).toIntOrNull(16) ?: if (y >= full) 0xccb94e else continue
+                fun c(v: Int) = (v + shift).coerceIn(0, 255)
+                px[(80 + y) * 960 + 300 + x] = (c(p.r) shl 16) or (c(p.g) shl 8) or c(p.b)
+            }
+            assertEquals("${r[0]} $full $shift ${meadow.toString(16)}", mapOf(BuffIcons.ofField(r[0]) to 1.0), BuffIcons.read(Frame(960, 540, px, 0)))
+        }
+    }
+
+    @Test fun theReportListsBoostedFields() {
+        val h = Hourly(t0)
+        h.status(t0, "gathering in Pine Tree")
+        for (t in 0 until 3600 step 6) h.sample(t0 + t, 0.5, if (t in 600..1500) mapOf("field-bamboo" to if (t < 1200) 1.0 else 2.0) else if (t > 3000) mapOf("field-pinetree" to 1.0) else emptyMap(), null)
+        val r = h.finish(t0 + 3600, next = false)
+        assertEquals(listOf("Bamboo", "Pine Tree"), r.boosted)
+        assertEquals(151, r.buffs.getValue("field-bamboo").values.count { it > 0 })
+        assertTrue(Hourly(t0).finish(t0 + 3600).boosted.isEmpty())
+    }
+
     /** Solid while it charges, faded with a red time otherwise; the others next to it look much alike. */
     @Test fun seesThePopStarCharging() {
         assertEquals(5, files("/star").size)
@@ -126,11 +162,11 @@ class HourlyTest {
     /** Read by eye. */
     private companion object { val ICONS = listOf(
         "{babylove=1.0, balloonaura=2.0, blessing=39.0, bloat=6.0, blueboost=10.0, bombcombo=1.0, clock=5.0, focus=7.0, melody=1.0}",
-        "{babylove=1.0, balloonaura=1.0, blessing=39.0, bloat=6.0, blueboost=10.0, bombcombo=3.0, clock=5.0, focus=1.0}",
+        "{babylove=1.0, balloonaura=1.0, blessing=39.0, bloat=6.0, blueboost=10.0, bombcombo=3.0, clock=5.0, field-bamboo=2.0, focus=1.0}",
         "{blessing=24.0, blueboost=10.0, bombcombo=7.0, clock=5.0, focus=5.0, redboost=2.0}",
         "{babylove=1.0, balloonaura=2.0, blessing=24.0, blueboost=10.0, bombcombo=10.0, clock=5.0, focus=8.0, melody=1.0}",
         "{babylove=1.0, balloonaura=1.0, blessing=24.0, blueboost=5.0, bombcombo=3.0, clock=5.0, inspire=1.0}",
-        "{babylove=1.0, balloonaura=2.0, blessing=24.0, blueboost=10.0, bombcombo=10.0, clock=5.0, focus=2.0, melody=1.0}",
+        "{babylove=1.0, balloonaura=2.0, blessing=24.0, blueboost=10.0, bombcombo=10.0, clock=5.0, field-bamboo=1.0, focus=2.0, melody=1.0}",
         "{bloat=6.0, blueboost=10.0, bombcombo=10.0}",
         "{babylove=1.0, balloonaura=1.0, bloat=6.0, blueboost=10.0}", // really x3, but its number cannot be read while the icon bounces
         "{babylove=1.0, balloonaura=1.0, blessing=19.0, bloat=6.0, bombcombo=10.0}") } // the boost is just bouncing, so it is smaller; Reporter looks twice

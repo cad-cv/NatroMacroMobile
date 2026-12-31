@@ -1,0 +1,71 @@
+; Kettle by Dully176 (see Kettle.ahk) for the open middle of Pine Tree. Not part of Natro. Along the walls the trees hide everything from the
+; tilted camera, so this one does not lean on them: a lap ends where it began, 4.6 tiles around the sprinkler spot at most to each side.
+; Made for: spot Lower Right, distance 3 (it drifts towards the trees on the upper left), camera Right 4, shift lock, drift check on (nothing else undoes its drift).
+l := 6.25 ; long walk
+s := l/4 ; short walk
+h := l/2 ; half of a long walk
+offset := 1.5 ; a little out and back, as in Kettle
+cam("up", 4, 45)
+loop 2 {
+	w(h, LeftKey)
+	w(s, FwdKey)
+	w(l, RightKey)
+	w(s, FwdKey)
+	w(l, LeftKey)
+	cam("left", 1)
+	w(l, BackKey, LeftKey)
+	w(offset, BackKey, LeftKey)
+	w(offset, FwdKey, RightKey)
+	w(s, BackKey, RightKey)
+	w(l, FwdKey, RightKey)
+	w(s, BackKey, RightKey)
+	w(h, BackKey, LeftKey)
+	cam("right", 1)
+	w(h, BackKey)
+	w(s, RightKey)
+	w(l, FwdKey)
+	w(s, RightKey)
+	w(offset, RightKey)
+	w(offset, LeftKey)
+	w(l, BackKey)
+	cam("left", 2)
+	w(l, FwdKey)
+	w(s, RightKey)
+	w(l, BackKey)
+	w(s, RightKey)
+	w(h, FwdKey)
+	cam("right", 2)
+	w(h, FwdKey, LeftKey)
+	w(s, FwdKey, RightKey)
+	w(l, BackKey, RightKey)
+	w(s, FwdKey, RightKey)
+	w(l, FwdKey, LeftKey)
+	cam("left", 1)
+	w(l, LeftKey)
+	w(s, BackKey)
+	w(l, RightKey)
+	w(s, BackKey)
+	w(h, LeftKey)
+	cam("right", 1)
+	w(h, BackKey, LeftKey)
+	w(s, BackKey, RightKey)
+	w(l, FwdKey, RightKey)
+	w(s, BackKey, RightKey)
+	w(l, BackKey, LeftKey)
+	cam("left", 2)
+	w(l, FwdKey, RightKey)
+	w(s, BackKey, RightKey)
+	w(l, BackKey, LeftKey)
+	w(s, BackKey, RightKey)
+	w(h, FwdKey, RightKey)
+	cam("right", 2)
+}
+cam("down", 4, 45)
+cam(dir, t, ms := 35) {
+	nm_CameraRotation(dir, t)
+	Sleep(ms)
+}
+w(tiles, a, b := 0) {
+	nm_Walk(tiles, a, b)
+	Sleep(20)
+}

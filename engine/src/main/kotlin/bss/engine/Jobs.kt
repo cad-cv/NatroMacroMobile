@@ -42,14 +42,18 @@ object Jobs {
     }
 
     /** The next trip that is due at [now] (Unix seconds), or null. [lastBooster] keeps the boosters taking turns. */
-    fun due(now: Long, lastBooster: String?, setting: (String) -> String?): Job? {
+    fun due(now: Long, lastBooster: String?, setting: (String) -> String?) = boosterDue(now, lastBooster, setting) ?: collectDue(now, setting)
+
+    fun boosterDue(now: Long, lastBooster: String?, setting: (String) -> String?): Job? {
         fun last(job: Job) = last(job, setting)
         val chosen = boosters(setting)
         val apart = apart(setting)
         if (now - BOOST.values.maxOf(::last) > apart) {
             val from = chosen.indexOfFirst { it.title == lastBooster } + 1
-            (chosen.drop(from) + chosen.take(from)).firstOrNull { now - last(it) > it.seconds }?.let { return it }
+            return (chosen.drop(from) + chosen.take(from)).firstOrNull { now - last(it) > it.seconds }
         }
-        return COLLECT.firstOrNull { (check, job) -> setting(check) == "1" && now - last(job) > job.seconds }?.second
+        return null
     }
+
+    fun collectDue(now: Long, setting: (String) -> String?) = COLLECT.firstOrNull { (check, job) -> setting(check) == "1" && now - last(job, setting) > job.seconds }?.second
 }

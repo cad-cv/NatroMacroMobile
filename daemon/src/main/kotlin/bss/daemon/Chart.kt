@@ -13,6 +13,7 @@ import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.fonts.Font
 import android.graphics.fonts.FontFamily
+import bss.engine.BuffIcons
 import bss.engine.Doing
 import bss.engine.Hourly
 import bss.engine.Overview
@@ -23,16 +24,19 @@ import java.io.File
 class Chart(private val r: Report, private val planters: List<Overview.Planted>, private val setting: (String) -> String?, private val now: Long) {
     private class Box(val x: Float, val y: Float, val w: Float, val h: Float)
     private lateinit var c: Canvas
+    /** The room that the boosted fields need. */
+    private val more = r.boosted.size * ROW.toFloat()
+    private val buffBox = Box(BUFFS.x, BUFFS.y, BUFFS.w, BUFFS.h + more)
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeJoin = Paint.Join.ROUND }
     private val font = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = BOLD }
 
     fun png(): ByteArray {
-        val image = Bitmap.createBitmap((W * SCALE).toInt(), (H * SCALE).toInt(), Bitmap.Config.ARGB_8888)
+        val image = Bitmap.createBitmap((W * SCALE).toInt(), ((H + more) * SCALE).toInt(), Bitmap.Config.ARGB_8888)
         c = Canvas(image)
         c.scale(SCALE, SCALE)
         c.drawColor(0xff121212.toInt())
-        for (b in listOf(RATE, BAG, BUFFS, STATS)) panel(b, 0xff201e20.toInt(), 0xff282628.toInt())
+        for (b in listOf(RATE, BAG, buffBox, Box(STATS.x, STATS.y, STATS.w, STATS.h + more))) panel(b, 0xff201e20.toInt(), 0xff282628.toInt())
         rate(); bag(); buffs()
         ChartSide(this, r, planters, setting, now).draw(STATS.x + 100, STATS.w - 200)
         return ByteArrayOutputStream().also { image.compress(Bitmap.CompressFormat.PNG, 100, it); image.recycle() }.toByteArray()
@@ -131,7 +135,7 @@ class Chart(private val r: Report, private val planters: List<Overview.Planted>,
 
     private fun buffs() {
         text("BUFF UPTIME", BUFFS.x + BUFFS.w / 2, BUFFS.y + 16, 64f, Paint.Align.CENTER)
-        fun row(y: Int, h: Int, icon: String): Box { val b = Box(BUFFS.x + 320, BUFFS.y + y, 3600f, h.toFloat()); grid(b, if (h == 280) 2 else 1); rule(b.x - 60, b.y + b.h + 10, b.x + b.w + 60, b.y + b.h + 10); picture(icon, BUFFS.x + 75, b.y + b.h / 2 - 55, 110f); return b }
+        fun row(y: Int, h: Int, icon: String, ground: Int = 0): Box { val b = Box(BUFFS.x + 320, BUFFS.y + y, 3600f, h.toFloat()); grid(b, if (h == 280) 2 else 1); rule(b.x - 60, b.y + b.h + 10, b.x + b.w + 60, b.y + b.h + 10); if (ground != 0) rect(BUFFS.x + 75, b.y + b.h / 2 - 55, 110f, 110f, ground); picture(icon, BUFFS.x + 75, b.y + b.h / 2 - 55, 110f); return b }
         fun steps(b: Box, name: String, most: Int, color: Int) {
             val shade = LinearGradient(0f, b.y, 0f, b.y + b.h, color - 0x40000000, color and 0xffffff, Shader.TileMode.CLAMP)
             val points = r.buffs[name].orEmpty().map { (at, v) -> at / 600.0 to v / most }
@@ -152,8 +156,16 @@ class Chart(private val r: Report, private val planters: List<Overview.Planted>,
         }
         fun bars(b: Box, name: String, rgb: Int, most: Int) { for ((at, v) in r.buffs[name].orEmpty()) if (v > 0) { val h = (b.h * minOf(v, most.toDouble()) / most).toFloat(); rect(b.x + b.w * at / 600, b.y + b.h - h, 6f, h, rgb or 0x9f000000.toInt()) } }
         listOf("honeymark" to 0xffd119, "pollenmark" to 0xffe994, "festivemark" to 0xc84335).forEachIndexed { i, (name, rgb) -> bars(row(2235 + 140 * i, 120, name), name, rgb, if (name == "festivemark") 1 else 3) }
-        listOf("popstar" to 0x0096ff, "melody" to 0xf0f0f0, "bear" to 0xb26f3e, "babylove" to 0x8de4f3, "jbshare" to 0xf9ccff, "guiding" to 0xffef8e).forEachIndexed { i, (name, rgb) -> bars(row(2655 + 130 * i, 110, name), name, rgb, 1) }
-        axis(boost, BUFFS)
+        listOf("popstar" to 0x0096ff, "melody" to 0xf0f0f0, "bear" to 0xb26f3e, "babylove" to 0x8de4f3, "jbshare" to 0xf9ccff, "guiding" to 0xffef8e).forEachIndexed { i, (name, rgb) -> bars(row(2655 + ROW * i, 110, name), name, rgb, 1) }
+        // Not in Natro's own report: one row for each field that was boosted, as high as the boost was extended.
+        r.boosted.forEachIndexed { i, field ->
+            val name = BuffIcons.ofField(field)
+            val b = row(2655 + ROW * (6 + i), 110, name, GOLD)
+            val most = r.buffs.getValue(name).values.max().toInt()
+            bars(b, name, 0x1fb514, most)
+            if (most > 1) label("x$most", BUFFS.x + 190, b.y + b.h / 2 + 4, 44f)
+        }
+        axis(boost, buffBox)
     }
 
     /** The two small honey graphs in the right column. */
@@ -186,6 +198,8 @@ class Chart(private val r: Report, private val planters: List<Overview.Planted>,
         private const val GRID = 0x40c0c0f0
         private const val W = 6000f
         private const val H = 5800f
+        private const val ROW = 130 // from one low row of the buffs to the next
+        private const val GOLD = 0xffccb94e.toInt()
         private const val SCALE = 1 / 3f // Natro's full size would need 140 MB
         private val RATE = Box(120f, 120f, 4080f, 1080f)
         private val BAG = Box(120f, 1320f, 4080f, 678f)

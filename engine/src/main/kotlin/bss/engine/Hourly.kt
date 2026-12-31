@@ -17,6 +17,8 @@ class Report(val start: Long, val honey: List<Double>?, val known: Int, val perS
              val average: Double?, val change: Int?, val up: Boolean) {
     val earned get() = honey?.let { it.last() - it.first() }
     fun time(d: Doing) = spans.filter { it.doing == d }.sumOf { it.to - it.from }
+    /** The fields that were boosted in this hour, in the order of the list of fields. */
+    val boosted get() = Field.all.keys.filter { f -> buffs[BuffIcons.ofField(f)].orEmpty().values.any { it > 0 } }
     /** The mean number of a buff while gathering, as Natro prints it. */
     fun mean(buff: String): Double = buffs[buff].orEmpty().filter { (at, _) -> spans.any { it.doing == Doing.GATHER && at * 6 in it.from..it.to } }.values.let { if (it.isEmpty()) 0.0 else it.average() }
 }
@@ -136,7 +138,7 @@ class Hourly(private val started: Long) {
     companion object {
         /** Natro's list. This macro does not kill or do quests yet, so those stay 0. */
         private val STATS = listOf("Total Boss Kills", "Total Vic Kills", "Total Bug Kills", "Total Planters", "Quests Done", "Disconnects")
-        val CHARTED = BuffIcons.NAMES + "haste" + "popstar"
+        val CHARTED = BuffIcons.NAMES + BuffIcons.FIELDS + "haste" + "popstar"
 
         /** Values between two readings lie on a straight line; before the first and after the last they stay the same. */
         internal fun fill(known: Map<Int, Long>, last: Int): List<Double> {

@@ -9,8 +9,9 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.1-phase0"
+        ndk { abiFilters += "arm64-v8a" } // for LiteRT; only AI gather needs it
     }
     sourceSets["main"].resources.directories += rootProject.file("third_party").path // Natro's files, unmodified
     lint { disable += setOf("PrivateApi", "DiscouragedPrivateApi", "BlockedPrivateApi", "SoonBlockedPrivateApi", "MissingApplicationIcon") }
 }
-dependencies { implementation(project(":engine")); testImplementation("junit:junit:4.13.2") }
+dependencies { implementation(project(":engine")); implementation("com.google.ai.edge.litert:litert:1.4.2"); testImplementation("junit:junit:4.13.2") }

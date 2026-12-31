@@ -1,0 +1,116 @@
+<!doctype html>
+<!-- Labels pictures for train.py. Open this file in a browser on the PC, or pack pictures into it with page.py for a phone; nothing leaves it. -->
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Label tokens</title>
+<style>
+  body { margin: 0; font: 15px/1.4 system-ui, sans-serif; background: #17181a; color: #e8e8e8; display: grid; grid-template-columns: 1fr 260px; height: 100vh; }
+  main { overflow: auto; padding: 12px; } aside { padding: 12px; border-left: 1px solid #333; overflow: auto; }
+  canvas { max-width: 100%; cursor: crosshair; display: block; border: 1px solid #333; }
+  button, input::file-selector-button { font: inherit; color: inherit; background: #26282b; border: 1px solid #44474c; border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+  button:focus-visible { outline: 2px solid #f2b632; } button[aria-pressed=true] { border-color: #f2b632; color: #f2b632; }
+  #kinds button { display: block; width: 100%; text-align: left; margin-bottom: 4px; } #kinds span { float: right; opacity: .6; }
+  p { margin: 8px 0; } #where { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* one line, so that the picture never moves */ .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+  #frame { overflow: auto; } #zoom { display: none; }
+  @media (max-width: 800px) {
+    body { display: block; height: auto; } main { overflow: visible; padding: 8px; } aside { border: 0; padding: 0 8px 40px; }
+    button { min-height: 44px; } #zoom { display: inline-block; } .big canvas { max-width: none; width: 250vw; }
+    #kinds { display: flex; flex-wrap: wrap; gap: 6px; } #kinds button { width: auto; margin: 0; } #kinds span { float: none; margin-left: 6px; } #kinds i { display: none; } .help { font-size: 13px; opacity: .8; }
+  }
+  #kinds i { font-style: normal; }
+</style>
+<main>
+  <div class="bar"><input type="file" id="folder" webkitdirectory multiple aria-label="Folder with pictures"><button id="back">← Back</button><button id="next">Next →</button><button id="save">Save labels.json</button><button id="copy">Copy labels</button><button id="paste">Load copied labels</button><button id="zoom" aria-pressed="false">Zoom</button></div>
+  <p id="where">Choose the folder with the pictures.</p>
+  <div id="frame"><canvas id="view" width="960" height="540"></canvas></div>
+  <p class="help">Click the middle of every token. Click a mark again to remove it. Keys: the letter in front of a kind chooses it, right arrow or space goes on, left arrow goes back.</p>
+  <p class="help">Going on counts the picture as finished: with no marks it says "no tokens here", which is worth as much. Put labels.json in the same folder as the pictures.</p>
+</main>
+<aside id="kinds"></aside>
+<script>
+const PACKED = null; // page.py puts pictures here: {name: base64}
+const KINDS = ['TokenLink','Haste','Focus','Melody','BabyLove','Inspire','HoneyMark','PollenMark','WhiteBoost','RedBoost','RedBomb','BuzzBomb','OtherAbility','BlueBoost','BlueBomb','BluePulse','InflateBalloons','Honey','Treat','Ticket','RoyalJelly','Other']; // as in tokens.txt
+const KEYS = 'qwertyuiopasdfghjklzxcvbnm', $ = id => document.getElementById(id), ctx = $('view').getContext('2d');
+let files = [], at = 0, kind = KINDS[0], labels = {}, image = null, dirty = false;
+const name = () => files[at]?.name;
+const keep = () => { try { localStorage.setItem('labels', JSON.stringify(labels)); } catch {} }; // so that closing a packed page loses nothing
+function begin() {
+  const first = files.findIndex(f => !labels[f.name]);
+  at = first < 0 ? 0 : first;
+  show();
+}
+$('folder').onchange = async e => {
+  const all = [...e.target.files];
+  files = all.filter(f => /\.(jpe?g|png)$/i.test(f.name)).sort((a, b) => a.name.localeCompare(b.name));
+  const old = all.find(f => f.name === 'labels.json');
+  labels = old ? JSON.parse(await old.text()) : {};
+  begin();
+};
+async function show() {
+  if (!files.length) return $('where').textContent = 'No pictures in this folder.';
+  image = await createImageBitmap(files[at]);
+  if (image.width !== 960 || image.height !== 540) $('where').textContent = `${name()} is not 960 x 540`; else draw();
+}
+function draw() {
+  if (!image) return;
+  ctx.drawImage(image, 0, 0);
+  ctx.font = '13px system-ui'; ctx.lineWidth = 2;
+  ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(0, 0, 960, 108); // the model does not see this part
+  for (const t of labels[name()] ?? []) {
+    ctx.strokeStyle = '#f2b632'; ctx.beginPath(); ctx.arc(t.x, t.y, 14, 0, 7); ctx.stroke();
+    ctx.strokeStyle = '#000'; ctx.strokeText(t.kind, t.x + 17, t.y + 4); ctx.fillStyle = '#fff'; ctx.fillText(t.kind, t.x + 17, t.y + 4);
+  }
+  $('where').textContent = `${at + 1} of ${files.length}, ${files.filter(f => labels[f.name]).length} finished${dirty ? ', not saved' : ''} · ${name()}`;
+  const count = {}; for (const f of files) for (const t of labels[f.name] ?? []) count[t.kind] = (count[t.kind] ?? 0) + 1;
+  $('kinds').replaceChildren(...KINDS.map((k, i) => {
+    const b = document.createElement('button'), n = document.createElement('span');
+    const key = document.createElement('i');
+    key.textContent = `${KEYS[i]}  `; n.textContent = count[k] ?? 0; b.append(key, k.replace(/(?<=[a-z])(?=[A-Z])/g, ' '), n);
+    b.setAttribute('aria-pressed', k === kind); b.onclick = () => { kind = k; draw(); };
+    return b;
+  }));
+}
+$('view').onclick = e => {
+  if (!image) return;
+  const r = $('view').getBoundingClientRect(), x = Math.round((e.clientX - r.left) * 960 / r.width), y = Math.round((e.clientY - r.top) * 540 / r.height);
+  const l = labels[name()] ??= [], i = l.findIndex(t => Math.hypot(t.x - x, t.y - y) < 14);
+  if (i >= 0) l.splice(i, 1); else if (y >= 108) l.push({ kind, x, y });
+  dirty = true; if (PACKED) keep(); draw();
+};
+function go(by) {
+  if (!image) return;
+  if (by > 0 && !labels[name()]) { labels[name()] = []; dirty = true; if (PACKED) keep(); }
+  at = Math.min(files.length - 1, Math.max(0, at + by)); show();
+}
+$('next').onclick = () => go(1); $('back').onclick = () => go(-1);
+$('save').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(labels)], { type: 'application/json' })); a.download = 'labels.json'; a.click();
+  URL.revokeObjectURL(a.href); dirty = false; draw();
+};
+$('copy').onclick = async () => {
+  const text = JSON.stringify(labels);
+  try { await navigator.clipboard.writeText(text); } catch {
+    const t = document.createElement('textarea'); t.value = text; document.body.append(t); t.select(); const done = document.execCommand('copy'); t.remove();
+    if (!done) return $('where').textContent = 'Copying is not allowed here; use Save labels.json.';
+  }
+  $('where').textContent = `Copied the labels of ${Object.keys(labels).length} pictures.`;
+};
+$('paste').onclick = () => {
+  const text = prompt('Paste the copied labels'); if (!text) return;
+  try { labels = JSON.parse(text); } catch { return $('where').textContent = 'That is not a complete copy of the labels.'; }
+  if (PACKED) keep(); if (files.length) begin();
+};
+$('zoom').onclick = () => { const on = $('frame').classList.toggle('big'); $('zoom').setAttribute('aria-pressed', on); if (on) $('frame').scrollLeft = $('frame').scrollWidth * .3; };
+if (PACKED) {
+  $('folder').remove();
+  files = Object.entries(PACKED).map(([n, data]) => new File([Uint8Array.from(atob(data), c => c.charCodeAt(0))], n, { type: 'image/jpeg' }));
+  try { labels = JSON.parse(localStorage.getItem('labels')) ?? {}; } catch {}
+  begin();
+}
+onkeydown = e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); go(1); } else if (e.key === 'ArrowLeft') go(-1);
+  else { const i = KEYS.indexOf(e.key.toLowerCase()); if (i >= 0 && KINDS[i]) { kind = KINDS[i]; draw(); } }
+};
+onbeforeunload = e => { if (dirty) e.preventDefault(); };
+</script>
+</html>

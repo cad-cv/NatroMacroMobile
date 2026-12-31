@@ -98,7 +98,12 @@ class MacroTest {
                 "FwdKey" -> y = maxOf(0.0, y - d); "BackKey" -> y += d; "LeftKey" -> x = maxOf(0.0, x - d); else -> x += d } }
             assertEquals("from $x0,$y0", 2.36, x, 0.01); assertEquals("from $x0,$y0", 3.375, y, 0.01)
         }
-        assertEquals(listOf(null, null, null), listOf(pine("drift" to "0"), pine("sprinkler" to "Center"), Field.named("Rose").with(mapOf("drift" to "1")::get)).map { it.recenter() })
+        // the same corner from other spots: tiles down and right of it
+        for ((spot, place) in mapOf("Center" to (11.25 to 7.88), "Lower Right" to (13.5 to 9.45), "Upper" to (9.0 to 7.88), "Left" to (11.25 to 6.3))) {
+            val walks = Regex("nm_Walk\\(([\\d.]+), ").findAll(pine("sprinkler" to spot, "distance" to "2").recenter()!!).map { it.groupValues[1].toDouble() }.toList()
+            assertEquals(spot, place.first, walks[2], 0.011); assertEquals(spot, place.second, walks[3], 0.011)
+        }
+        assertEquals(listOf(null, null), listOf(pine("drift" to "0"), Field.named("Rose").with(mapOf("drift" to "1")::get)).map { it.recenter() })
     }
 
     @Test fun keepsGatheringWithDriftCompensation() {
@@ -222,6 +227,31 @@ class MacroTest {
         play(6) { if (before < 0 && game.statuses.any { "gathering" in it }) before = game.balloonTime }
         assertEquals("${game.statuses}", 2, game.used.size)
         assertTrue("$before s before, ${game.balloonTime} s after gathering", before in 0.0..10.0 && game.balloonTime > 60)
+    }
+
+    @Test fun aTripInterruptsGatheringAndTheRestFollows() {
+        fun visits(vararg own: Pair<String, String>): Pair<FakeBeeSwarm, List<String>> {
+            val game = FakeBeeSwarm(FakeClock(20_000_000))
+            game.settings += mapOf("FieldUntilMins1" to "20", "FieldUntilPack1" to "100", "FieldName2" to "Rose", "FieldUntilMins2" to "20", "ConvertBalloon" to "Never",
+                "HoneyDisCheck" to "1", "LastHoneyDis" to "${game.now() - 3600 + 480}") + own // due 8 minutes from now
+            game.play(45) { if (game.place == FakeBeeSwarm.Place.FIELD && game.bag > 0.5) game.bag = 0.1 }
+            return game to game.statuses.filter { "gathering in" in it || it.endsWith("going home") || "used the" in it }
+        }
+        val (_, off) = visits()
+        assertEquals("$off", "gathered 20 minutes; going home", off[1])
+        for (other in listOf(Options.INTERRUPT_BOOST, Options.INTERRUPT_PLANTERS)) assertEquals(other, off.take(3), visits(other to "1").second.take(3))
+        val (game, on) = visits(Options.INTERRUPT_COLLECT to "1")
+        val first = Field.named(game.settings["FieldName1"] ?: "Sunflower").name
+        assertEquals("$on", listOf("gathering in $first", "the Honey Dispenser is due; going home", "used the Honey Dispenser", "gathering in $first", "gathered 20 minutes; going home", "gathering in Rose"), on.take(6))
+        assertTrue("${game.statuses}", game.used.size == 1 && game.joins == 1 && game.statuses.none { "problem" in it })
+    }
+
+    /** A machine that never reacts must not call again and again. */
+    @Test fun aFailedTripDoesNotCallAgain() {
+        game.settings += mapOf("HoneyDisCheck" to "1", Options.INTERRUPT_COLLECT to "1", "FieldUntilMins1" to "20", "LastHoneyDis" to "${game.now() - 3600 + 300}")
+        game.missMachines = 9
+        play(50)
+        assertEquals("${game.statuses}", 1, game.statuses.count { "is due; going home" in it })
     }
 
     @Test fun balloonSettings() {

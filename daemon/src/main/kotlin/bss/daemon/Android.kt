@@ -12,11 +12,13 @@ import android.content.pm.ApplicationInfo
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.hardware.input.InputManager
+import android.os.IBinder
 import android.view.Display
 import android.view.InputDevice
 import android.view.InputEvent
 import android.view.MotionEvent
 import android.view.Surface
+import android.view.SurfaceControl
 
 const val SHELL_UID = 2000
 const val SHELL_PACKAGE = "com.android.shell"
@@ -80,6 +82,25 @@ object Hidden {
 
     fun dissociate(port: String) {
         InputManager::class.java.getMethod("removeUniqueIdAssociationByPort", String::class.java).invoke(input, port)
+    }
+
+    /** The class that knows the built-in screens; since Android 14 it is only in the system server's own code. */
+    private val screens by lazy {
+        val loader = Class.forName("com.android.internal.os.ClassLoaderFactory").getDeclaredMethod("createClassLoader", String::class.java, String::class.java,
+            String::class.java, ClassLoader::class.java, Int::class.java, Boolean::class.java, String::class.java)
+            .invoke(null, System.getenv("SYSTEMSERVERCLASSPATH"), null, null, ClassLoader.getSystemClassLoader(), 0, true, null) as ClassLoader
+        loader.loadClass("com.android.server.display.DisplayControl").also {
+            Runtime::class.java.getDeclaredMethod("loadLibrary0", Class::class.java, String::class.java).apply { isAccessible = true }.invoke(Runtime.getRuntime(), it, "android_servers")
+        }
+    }
+
+    /** Switches the built-in panels behind Android's back: it goes on thinking they are on. Derived from scrcpy.
+        Not DisplayManager.requestDisplayPower: with that, every change of brightness switches them on again. */
+    fun panels(on: Boolean) {
+        val power = SurfaceControl::class.java.getMethod("setDisplayPowerMode", IBinder::class.java, Int::class.java)
+        val ids = screens.getMethod("getPhysicalDisplayIds").invoke(null) as LongArray
+        check(ids.isNotEmpty()) { "no built-in screen found" }
+        for (id in ids) power.invoke(null, screens.getMethod("getPhysicalDisplayToken", Long::class.java).invoke(null, id) as IBinder, if (on) 2 else 0)
     }
 
     /** Display the system bound this keyboard to, or null while the device has not shown up yet. */

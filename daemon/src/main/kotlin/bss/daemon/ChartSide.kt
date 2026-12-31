@@ -150,7 +150,8 @@ fun demoReport(path: String, link: String?): Int {
             val gathers = t % 900 < 660
             if (t % 60 == 0) { honey += if (gathers) 200_000_000L + random.nextInt(90_000_000) else 1_500_000_000L; h.honey(now, honey) }
             val buffs = BuffIcons.NAMES.filter { random.nextInt(4) > 0 }.associateWith { 1.0 + (t / 40 + it.length) % 10 } + ("haste" to if (gathers) t / 30 % 11.0 else 0.0) + mapOf("clock" to 5.0, "blessing" to 98.0, "bloat" to 5.87, "tideblessing" to 1.19, "mondo" to 0.0, "popstar" to if (gathers && t / 60 % 3 > 0) 1.0 else 0.0)
-            h.sample(now, if (gathers) t % 900 / 660.0 else maxOf(0.0, 1 - (t % 900 - 660) / 100.0), buffs, mapOf("Comforting" to 74.0, "Motivating" to 22.0, "Refreshing" to 48.0))
+            val field = if (t % 1800 < 840) "Pine Tree" else "Bamboo"
+            h.sample(now, if (gathers) t % 900 / 660.0 else maxOf(0.0, 1 - (t % 900 - 660) / 100.0), buffs + (BuffIcons.ofField(field) to if (t < 1500) 1.0 else 2.0), mapOf("Comforting" to 74.0, "Motivating" to 22.0, "Refreshing" to 48.0))
         }
         if (round == 0) h.finish(start)
     }

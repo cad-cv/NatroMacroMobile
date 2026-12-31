@@ -25,10 +25,14 @@ class Option(val name: String, val label: String, val group: String, val default
 
 object Options {
     const val SLOTS = 3
-    val PATTERNS = listOf("ActualPineSkirt", "ActualPineSkirtTrim", "Auryn", "CornerXSnake", "Diamonds", "e_lol", "Fork", "Kettle", "Lines", "Slimline", "Snake", "Squares", "Stationary", "SuperCat", "XSnake") + Field.Setup.patterns
+    /** What may end a visit to a field early; the rest of the visit follows after the trip. */
+    const val INTERRUPT_PLANTERS = "GatherInterruptPlanters"
+    const val INTERRUPT_COLLECT = "GatherInterruptCollect"
+    const val INTERRUPT_BOOST = "GatherInterruptBoost"
+    val PATTERNS = listOf("ActualPineSkirt", "ActualPineSkirtTrim", "Auryn", "CornerXSnake", "Diamonds", "e_lol", "Fork", "Kettle", "KettleMid", "Lines", "Slimline", "Snake", "Squares", "Stationary", "SuperCat", "XSnake") + Field.Setup.patterns
     private val PLACES = listOf("Center", "Upper Left", "Upper", "Upper Right", "Right", "Lower Right", "Lower", "Lower Left", "Left")
     /** Shown greyed out, so that nobody waits for something that never happens. */
-    val LATER = listOf("Glitter on planters", "Ant and Robo Pass", "Blender", "Honeystorm", "Quests", "Bug runs", "Bosses", "Memory match", "Stickers", "AI gather")
+    val LATER = listOf("Glitter on planters", "Ant and Robo Pass", "Blender", "Honeystorm", "Quests", "Bug runs", "Bosses", "Memory match", "Stickers")
 
     /** Natro's config names (plus the slot number) for the values in its field defaults. */
     val FIELD = mapOf("pattern" to "FieldPattern", "size" to "FieldPatternSize", "width" to "FieldPatternReps", "camera" to "FieldRotateDirection",
@@ -50,6 +54,9 @@ object Options {
         Option("KeyDelay", "Key delay (ms)", "General", "20", min = 10.0, max = 200.0)) +
         Jobs.COLLECT.map { (check, job) -> Option(check, job.title, "Collect", "0", listOf("0", "1")) } +
         (1..3).map { Option("FieldBooster$it", "Field booster $it", "Boost", "None", listOf("None") + Jobs.BOOST.keys) } +
+        Option(INTERRUPT_PLANTERS, "Harvest planters as soon as they are due", "Gather interrupt", "0", listOf("0", "1")) +
+        Option(INTERRUPT_COLLECT, "Go to dispensers and the Wealth Clock as soon as they are due", "Gather interrupt", "0", listOf("0", "1")) +
+        Option(INTERRUPT_BOOST, "Use field boosters as soon as they are due", "Gather interrupt", "0", listOf("0", "1")) +
         Option("FieldBoosterMins", "Minutes between boosters", "Boost", "15", (0..12).map { "${it * 5}" }) +
         Option("TadSync", "This account", "Tad sync", "Off", TadSync.ROLES, shown = listOf("Off", "Leads", "Follows")) +
         Option("GlitterSlot", "Extend with glitter from hotbar slot (leader)", "Tad sync", "Off", listOf("Off") + (2..7).map { "$it" }) +
@@ -97,6 +104,15 @@ object Options {
     private fun sync(own: (String) -> String?) = if (TadSync.role(own) == "Off") emptyList() else
         Field.all.keys.map { Option(TadSync.key(it), it, "Pattern in a boosted field", TadSync.OWN, listOf(TadSync.OWN) + PATTERNS) }
 
+    /** Is there a token model on this phone? The daemon says so; without one AI gather cannot be turned on. */
+    @Volatile var tokenModel = false
+
+    /** Steps aside from the pattern for tokens. The list of kinds is long, so it only shows while this is on. */
+    private fun aiGather(own: (String) -> String?) = listOf(Option("AIGather", "Step aside for tokens" + if (tokenModel) "" else " (needs a token model on the phone)", "AI gather", "0", listOf("0", "1"), works = tokenModel)) +
+        if (own("AIGather") != "1") emptyList() else
+            listOf(Option("AIGatherDistance", "Furthest step aside (tiles; at most ${Tokens.LOOSE.toInt()} without drift compensation)", "AI gather", "${Tokens.DISTANCE.toInt()}", (2..10).map { "$it" })) +
+                TokenKind.all.values.map { Option(it.key, it.title, "Token priority: ${it.group.lowercase()}", it.priority, TokenKind.PRIORITIES.keys.toList()) }
+
     /** All options, with the defaults of the field that [own] has chosen for each slot. */
     fun all(own: (String) -> String?): List<Option> = general +
         when (own("PlanterMode")) { "1" -> (1..Planters.SLOTS).flatMap { planterSlot(it, own) }; "2" -> automatic(own); else -> emptyList() } + sync(own) + (1..SLOTS).flatMap { n ->
@@ -104,7 +120,7 @@ object Options {
         val field = if (chosen == "None") null else Field.named(chosen)
         listOf(Option("FieldName$n", "Field", "Field $n", if (n == 1) "Sunflower" else "None", (if (n == 1) emptyList() else listOf("None")) + Field.all.keys)) +
             if (field == null) emptyList() else FIELD.map { (key, name) -> forField(key, "$name$n", "Field $n", field.default(key), field.name in Field.CORNERS) }
-    }
+    } + aiGather(own) // last, because its list is long
 
     fun find(name: String, own: (String) -> String?) = requireNotNull(all(own).firstOrNull { it.name.equals(name, true) }) { "unknown setting '$name'" }
 
@@ -135,7 +151,7 @@ object Options {
             "convert" -> Option(name, "Way home", group, default, listOf("Walk", "Reset"))
             "invertFB" -> Option(name, "Swap forward and back", group, default, onOff)
             "invertLR" -> Option(name, "Swap left and right", group, default, onOff)
-            "drift" -> Option(name, if (corner) "Field drift compensation (sprinkler spot Upper Left)" else "Field drift compensation (needs a field with a solid corner)", group, default, onOff, works = corner)
+            "drift" -> Option(name, if (corner) "Field drift compensation" else "Field drift compensation (needs a field with a solid corner)", group, default, onOff, works = corner)
             else -> Option(name, "Shift lock", group, default, onOff)
         }
     }

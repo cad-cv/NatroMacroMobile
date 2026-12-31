@@ -30,11 +30,14 @@ private class Passing : Exception()
 /** Ends a pattern because the bag is full; a lap can take 46 seconds. */
 private class Full : Exception()
 
+/** Ends a pattern because a trip is due that may interrupt gathering. */
+private class Errand(val what: String) : Exception()
+
 /** Ends a pattern because another field is boosted (TadSync). */
 private class Called(val field: String) : Exception()
 
 class Macro(private val clock: Clock, private val input: Input, private val eyes: Eyes, private val session: Session, private val host: ScriptHost,
-            private val vars: () -> Map<String, Any>) {
+            private val tokenEyes: TokenEyes = NoTokens, private val vars: () -> Map<String, Any>) {
     private val travel = Travel(clock, input, eyes, session::status)
     private val camera = Camera(clock, input, eyes, session::status)
     private val inventory = Inventory(clock, input, eyes)
@@ -42,6 +45,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
     private val glitter = Glitter(clock, input, eyes, session)
     private val enzymes = Enzymes(clock, input, session)
     private val snowflakes = Snowflakes(clock, input, session)
+    private val tokens = Tokens(clock, tokenEyes, session, host.trail)
     private var hive = 0
     private var fresh = false // just joined, so we stand at the spawn and own no hive
     private var turnBack = "" // camera turn to undo before any walk home
@@ -49,6 +53,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
     private var steady = false // the touch camera is on Classic
     private var gathered = false // since the last time the balloon was emptied
     private var fieldIndex = 0
+    private var rest: Long? = null // of a visit that a trip interrupted, in ms
     private var lastBooster: String? = null
     private var failures = 0 // since the last field
     private var sprinklers = "" // where ours stand, see placeSprinklers
@@ -69,7 +74,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
                 if (hive == 0) claim() else if (failures > 0) recover()
                 while (called() == null) if (!gardener.work()) visit(Jobs.due(session.now(), lastBooster, session::setting) ?: break)
                 called().let { boost ->
-                    if (boost != null) cycle(TadSync.field(boost.field, session::setting), boost.until) else { cycle(field()); fieldIndex++ }
+                    if (boost != null) cycle(TadSync.field(boost.field, session::setting), boost.until) else { cycle(field()); if (rest == null) fieldIndex++ }
                 }
                 failures = 0
             } catch (e: Exception) {
@@ -89,6 +94,8 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
     /** [until]: farm a boosted field to the end of its boost instead of the field's own time. */
     private fun cycle(field: Field, until: Long? = null) {
         session.status("traveling to ${field.name}")
+        host.trail.travel()
+        host.trail.shiftLock = field.shiftLock
         run(session.script("paths", field.path))
         session.status("gathering in ${field.name}")
         gathered = true
@@ -272,7 +279,8 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
     private fun gather(field: Field, until: Long?): String {
         val pattern = session.script("patterns", field.pattern)
         val health = Health()
-        val end = clock.ms() + (field.minutes * 60_000).toLong()
+        val end = clock.ms() + ((if (until == null) rest else null) ?: (field.minutes * 60_000).toLong())
+        if (until == null) rest = null
         fun goesOn() = if (until == null) clock.ms() < end else session.now() < (session.boost()?.takeIf { it.field == field.name }?.until ?: until) // a glitter moves the end
         fun leave() = called()?.takeIf { it.field != field.name }?.let { throw Called(it.field) }
         val recenter = field.recenter()
@@ -281,6 +289,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         var looked = clock.ms()
         // Shift lock needs the keyboard. Without the camera on Classic a walk by touch would be a curve.
         val byTouch = touchWalk() && steady && !field.shiftLock
+        val forTokens = tokens.start(recenter != null, byTouch)
         try {
             while (goesOn()) {
                 leave()
@@ -296,14 +305,18 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
                         val f = eyes.freshFrame()?.takeIf(Hud::visible) ?: return@watch
                         if (health.died(f, now)) throw Died()
                         if (planter && Signs.prompt(f)) throw Passing()
-                        if (sample && bag.full(f, now)) throw Full()
+                        if (sample && bag.full(f, now) && !host.away) throw Full() // from a token we go back first
+                        if (sample && until == null && !host.away) errand()?.let { throw Errand(it) } // a boost is worth more
                         glitter.look(f, field.name)
                         enzymes.look(f, field.name)
                         snowflakes.look(f)
                     }
+                    if (forTokens || tokenEyes.collecting) tokens.lap()
+                    host.aside = if (forTokens) tokens::aside else if (tokenEyes.collecting) { _ -> null } else null
                     run(pattern, field.patternVars())
                 } catch (_: Passing) {
                     host.watch = null
+                    host.aside = null
                     host.letGo()
                     tool(false, byTouch)
                     val ours = gardener.passing(field.name)
@@ -314,16 +327,23 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
                 } catch (_: Full) {
                     host.letGo()
                     return "the bag is full"
+                } catch (e: Errand) {
+                    host.letGo()
+                    rest = (end - clock.ms()).takeIf { it >= WORTH_IT_MS }
+                    return "${e.what} is due"
                 } catch (e: Exception) {
                     if (e is Called || e is Died) host.letGo()
                     throw e
-                } finally { host.watch = null }
+                } finally { host.watch = null; host.aside = null }
                 if (recenter != null && clock.ms() - centred > CENTRE_MS) { run(recenter); centred = clock.ms() }
                 val f = eyes.gameFrame(clock)
                 if (bag.full(f, clock.ms())) return "the bag is full"
                 if (balloonCalls(until != null)) return "the balloon is due"
             }
-        } finally { tool(false, byTouch) }
+        } finally {
+            tool(false, byTouch)
+            if (tokens.steps > 0) session.note("AI gather: ${tokens.steps} steps aside, ${tokens.found} tokens picked up")
+        }
         return if (until != null) "the boost is over" else "gathered ${field.minutes.toInt()} minutes"
     }
 
@@ -390,6 +410,14 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
 
     /** Leaves the balloon alone: for a boost, or with "Every" only for the glitter that extends one. */
     private fun calledAway() = if (byTheClock()) glitter.due() != null else called() != null
+
+    /** A trip that is due and may interrupt gathering, in words. The main loop makes it once we are home. */
+    private fun errand(): String? {
+        fun may(name: String) = session.setting(name) == "1"
+        return (if (may(Options.INTERRUPT_PLANTERS)) gardener.due() else null)
+            ?: (if (may(Options.INTERRUPT_BOOST)) Jobs.boosterDue(session.now(), lastBooster, session::setting) else null)?.let { "the ${it.title}" }
+            ?: (if (may(Options.INTERRUPT_COLLECT)) Jobs.collectDue(session.now(), session::setting) else null)?.let { "the ${it.title}" }
+    }
 
     /** "Every" in the field: time to go home for the balloon. Not at the end of a boost, when the glitter is used and the way back is not worth it. */
     private fun balloonCalls(boosted: Boolean) = byTheClock() && balloonIsDue() && !(boosted && (session.boost()?.let { it.until - session.now() } ?: 0) < BOOST_ENDS)
@@ -477,6 +505,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         const val TOOL_X = 700
         const val TOOL_Y = 400
         const val FULL_MS = 10_000L // off the field the capacity drops, and the bag looks full for some seconds
+        const val WORTH_IT_MS = 60_000L // less than this of an interrupted visit is not worth the way back
         const val CENTRE_MS = 90_000L // drift grows slowly; the way to the corner and back takes about five seconds
         const val NO_CHANGE_MS = 300_000L
         /** A join takes about 20 s. Roblox sometimes ignores the link and stays on its home screen. */

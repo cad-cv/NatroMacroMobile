@@ -4,6 +4,8 @@
 #   start <pkg1> <pkg2> [options] start the daemon in the background; it survives an ADB disconnect
 #   log                           follow the daemon log (Ctrl-C only stops following)
 #   pull [dir]                    copy PNGs and logs to the PC (default out/)
+#   pictures [dir]                copy the pictures for AI gather to the PC (default out/tokens)
+#   model <dir>                   token model -> phone, see scripts/tokens/README.md
 #   web                           print the dashboard link (needs start ... --web tailscale); keep it private
 #   stop                          release all keys, close both apps, remove the displays
 #   kill                          emergency stop if "stop" does not answer
@@ -24,7 +26,7 @@ as_shell() {
 }
 
 case "${1:-help}" in
-  help|-h|--help) sed -n '2,10s/^# \{0,1\}//p' "$0" ;;
+  help|-h|--help) sed -n '2,12s/^# \{0,1\}//p' "$0" ;;
   push)
     as_shell "mkdir -p $DIR"
     "${ADB[@]}" push daemon/build/outputs/apk/debug/daemon-debug.apk $DIR/bssd.apk
@@ -46,6 +48,15 @@ case "${1:-help}" in
   pull)
     out=${2:-out}; mkdir -p "$out"
     "${ADB[@]}" pull $DIR/out/. "$out/"; "${ADB[@]}" pull $DIR/daemon.log "$out/" ;;
+  pictures)
+    out=${2:-out/tokens}; mkdir -p "$out"
+    "${ADB[@]}" pull $DIR/tokens/. "$out/" ;;
+  model)
+    [ -f "${2:?folder with tokens.tflite}/tokens.tflite" ] && [ -f "$2/tokens.names" ] || { echo "$2 needs tokens.tflite and tokens.names" >&2; exit 1; }
+    as_shell "mkdir -p $DIR/model"
+    for f in tokens.names tokens.view tokens.tflite; do # the model last: it is what the daemon looks for
+      if [ -f "$2/$f" ]; then "${ADB[@]}" push "$2/$f" $DIR/model/$f.new && as_shell "mv $DIR/model/$f.new $DIR/model/$f"; fi
+    done ;;
   stop)
     as_shell "$RUN stop"
     as_shell "for i in \$(seq 50); do pgrep -f 'bss.daemon.Main[K]t start' >/dev/null || exit 0; sleep 0.2; done

@@ -82,6 +82,21 @@ class PlantersTest {
         assertTrue("$told\n${game.statuses}", "harvested the Plastic Planter in Pine Tree" in game.statuses && game.honey >= 1 && game.statuses.none { "problem" in it })
     }
 
+    @Test fun aDuePlanterInterruptsGathering() {
+        for (on in listOf("0", "1")) {
+            val game = FakeBeeSwarm(FakeClock(20_000_000))
+            val due = game.now() + 480
+            game.garden.growing["rose"] = FakeGarden.Growing("Plastic Planter", game.now() - 90_000, game.now() - 1000)
+            game.settings += mapOf("PlanterMode" to "1", "FieldUntilMins1" to "30", "ConvertBalloon" to "Never", Options.INTERRUPT_PLANTERS to on,
+                "PlanterName1" to "Plastic", "PlanterField1" to "Rose", "PlanterHarvestTime1" to "$due", "PlanterHarvestFull1" to "Full")
+            var harvested = 0L
+            game.play(60) { if (game.place == FakeBeeSwarm.Place.FIELD && game.bag > 0.5) game.bag = 0.1; if (harvested == 0L && game.garden.harvests.isNotEmpty()) harvested = game.now() }
+            assertEquals("${game.statuses}", listOf("Plastic Planter in rose"), game.garden.harvests)
+            assertEquals("${game.statuses}", on == "1", harvested - due < 240)
+            assertEquals("${game.statuses}", if (on == "1") 1 else 0, game.statuses.count { "the Plastic Planter in Rose is due; going home" in it })
+        }
+    }
+
     private val told get() = game.statuses.filter { "lanter" in it }.joinToString("\n")
 
     @Test fun placesWaitsAndHarvestsAllDay() {

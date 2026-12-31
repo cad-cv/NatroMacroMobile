@@ -27,6 +27,11 @@ class WebTest {
         assertEquals(FILES.keys - "/", used)
     }
 
+    @Test fun commandsOfTheDashboard() {
+        assertTrue("panel" in WebServer.ALLOWED)
+        assertFalse(listOf("stop", "shot", "code", "play").any { it in WebServer.ALLOWED })
+    }
+
     @Test fun addresses() {
         fun ip(a: Int, b: Int) = byteArrayOf(a.toByte(), b.toByte(), 1, 1)
         assertTrue(isTailscale(ip(100, 64)) && isTailscale(ip(100, 127)))

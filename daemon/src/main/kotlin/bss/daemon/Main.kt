@@ -19,6 +19,9 @@ const val USAGE = """commands:
   set <id> [<name> [<value>]] | unset <id> <name> | copy <from id> <to id>   settings
   sync <Field> <seconds>   tad sync: tell every account that this field is boosted
   report <id> [send]   the hourly report so far as a picture; send also posts it to Discord
+  collect <id> on|off   save pictures of the field while gathering, to teach AI gather
+  tokens [<picture.png> [<model folder>]]   try the token model; runs without the daemon
+  panel <id> on|off   the screen of the phone this clone runs on; the macro goes on in the dark
   join <id> <link> | restart <id> | shot <id>"""
 
 class Options(args: List<String>) {
@@ -66,7 +69,7 @@ class Options(args: List<String>) {
 
 fun main(args: Array<String>) {
     val code = try {
-        if (args.isEmpty()) { println(USAGE); 2 } else if (args[0] == "start") start(args.drop(1)) else if (args[0] == "demo-report") demoReport(args.getOrElse(1) { DEMO }, args.getOrNull(2)) else send(args.joinToString(" "))
+        if (args.isEmpty()) { println(USAGE); 2 } else if (args[0] == "start") start(args.drop(1)) else if (args[0] == "tokens") tryModel(args.drop(1)) else if (args[0] == "demo-report") demoReport(args.getOrElse(1) { DEMO }, args.getOrNull(2)) else send(args.joinToString(" "))
     } catch (e: IllegalArgumentException) {
         System.err.println("ERR ${e.message}\n$USAGE"); 2
     } catch (e: Throwable) {

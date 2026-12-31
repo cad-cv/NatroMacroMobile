@@ -351,6 +351,40 @@ def test_peer():
           and [e[2:4] for i in PKG for e in keys(events(i, t))] == [("D", "down"), ("D", "up"), ("A", "down"), ("A", "up")], why.decode()[:80])
 
 
+def main_awake():
+    """Is the phone's own display group awake? "mWakefulness=" alone counts hidden displays too."""
+    return "mWakefulness=Awake" in sh("dumpsys power")
+
+
+def panel_on():
+    """Asks SurfaceFlinger: Android itself goes on thinking that the panel is on. The built-in screen comes first."""
+    m = re.search(r"powerMode=(\w+)", sh("dumpsys SurfaceFlinger"))
+    return bool(m) and m[1] != "Off"
+
+
+def test_power(c):
+    """The power button during a walk: dark, but both copies go on; again: the screen is back."""
+    c("walk on"); time.sleep(1)
+    for press, lit in (("first", False), ("second", True)):
+        t = now()
+        for _ in range(5):  # a key of the walk within 300 ms makes Android forget the press; PowerKey hears only the real button
+            sh("input -d 0 keyevent KEYCODE_POWER")
+            time.sleep(3.5)
+            if panel_on() == lit: break
+        check(f"power button, {press} press: Android is awake, the panel is {'on' if lit else 'off'}", main_awake() and panel_on() == lit)
+        late = t + int(2.5e9)
+        check(f"power button, {press} press: both copies get keys and draw", all(keys(events(i, late)) for i in PKG)
+              and all(float(re.search(r"frameAgeMs=(\d+)", l)[1]) < 1000 for l in c("status")[:2]))
+    c("panel 1 off"); time.sleep(0.7)
+    dark = not panel_on()
+    c("panel 1 on"); time.sleep(0.7)
+    check("panel command: off and on again", dark and panel_on())
+    c("panel 1 off"); c("walk off"); time.sleep(1.5)
+    check("the panel comes back when nothing runs", panel_on())
+    sh("input -d 0 keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; am start -W --activity-clear-task -a android.settings.SETTINGS")
+    time.sleep(2.5)
+
+
 def test_web(c):
     key = sh(f"cat {DIR}/web.key").strip()
     check("dashboard: page loads, everything else needs the key", http("/")[0] == 200 and b"BSS dashboard" in http("/")[2]
@@ -453,7 +487,7 @@ def main():
         start("--web", "127.0.0.1")
         c = Client()
         first_key(c)
-        test_displays(c); test_walk(c, "UHID", 8); test_taps(c, "UHID"); test_mouse(c); test_kill(c); test_web(c); test_peer(); test_link(c); test_stop(c)
+        test_displays(c); test_walk(c, "UHID", 8); test_taps(c, "UHID"); test_mouse(c); test_kill(c); test_power(c); test_web(c); test_peer(); test_link(c); test_stop(c)
         start("--inject")
         c = Client()
         first_key(c)

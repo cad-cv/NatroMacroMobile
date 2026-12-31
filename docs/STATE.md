@@ -1,5 +1,47 @@
 # State (rewrite at the end of every session)
 
+## Screen off while farming · 2026-12-31
+
+For the X7: the power button makes the screen dark and the macro goes on; pressing it again brings the screen back. Also `panel <id> on|off` and "Turn its phone's screen off" under More on the dashboard (does not lock). Without a macro the button works as always.
+
+**On the X7 since 21:10 on 2026-12-30** (phone time; `bssd-before-2d476db.apk` and `config-before-2d476db` are from before all of this). Seen there with simulated presses: the phone locks, one flash of 0.16 s, then dark for 28 s although the lock screen dimmed three times, 60-90 fps meanwhile, the character goes on gathering; the next press brings the lock screen back. The first build flickered (GOTCHAS, `requestDisplayPower`).
+
+**The real button** (user, 21:15 to 21:16 while gathering in Bamboo): Android slept 22 times and the screen changed 22 times, no error, 73-90 fps. Six times a second press came before the macro had woken the phone and woke it itself; the screen then ended the wrong way round (lit, off, on: dark). Fixed after that (`byHand` in `Panel.wake`: such a press always shows the screen), PC tests only, **not installed on the X7 yet**.
+
+Not tried yet: a press that comes together with a key of the macro (`PowerKey`; none did in those 22), a long time in the dark (fps, trips, battery temperature), a call or an alarm while dark, the F4 (nobody looks at its screen), and `test_power` in `level2.py`, which needs an emulator or a phone with the test apps.
+
+**Before an install, stop if a boost is running**: clone 3 was restarted at 21:10 on its way to a Bamboo boost and lost about 2.5 minutes of it. A restart forgets the boost; `sync <Field> <seconds left>` on that phone gives it back.
+
+## AI gather · 2026-12-31 (branch `claude/youthful-mendel-bxr51g`)
+
+The code for all of it is there: steps aside in the engine, settings, collecting pictures, the token model on the phone, and `scripts/tokens` for labelling, training and measuring the camera. **There is no trained model yet**, so nothing changes on a phone until someone makes one: `scripts/tokens/README.md` has the steps.
+
+Tested on a PC only: the engine with a painted game (back on the same spot after a step aside, keys released on death, full bag and tad sync; with AI gather off the key presses are the same as before), the training on made-up pictures, the settings page in a browser. The model format runs on the same LiteRT line as in the APK.
+
+**On the F4 since 2026-12-30 17:31:** LiteRT loads under `app_process`; a look takes about 40 ms (at most 138), no change in temperature. Clone 2 kept its fps; clone 1's figure rested on three samples, so measure longer. Both clones run Roblox 2.751.1608 as new clones with a new key. About 600 pictures per clone are collected (the limit). 100 clear ones are picked for a first labelling trial, packed for a phone with `scripts/tokens/page.py`. In a sample of 40, tokens could be told apart in about 15: near ones clearly, far ones hidden by bubbles, bees, darkness and, along the walls of Pine Tree, trees.
+
+**Not proven:** that a trained model finds near tokens reliably (start with about 100 clear pictures); that it makes more honey. Compare one clone with it and one without, then swap them.
+
+**Limits:** Kettle and Bowl tilt the camera, so they need a measured view for tilt 4 (Kettle with shift lock) before there are steps aside. Not with touch walking. Fields without drift compensation: 4 tiles at most.
+
+## KettleMid · 2026-12-31
+
+Kettle's view in Pine Tree is hidden by the trees along the walls. `KettleMid` walks the same shape around a spot near the middle and relies on drift compensation, which now works from every sprinkler spot. Settings: spot Lower Right, distance 3, camera Right 4, shift lock, drift compensation on. Clone 2 has it for comparison; clone 1 keeps Kettle (spot Lower Left).
+
+- Around Upper Left 1 (18:21): stayed in the field for ten minutes, but drifted towards the tree on the upper left and was dark for part of every two minutes.
+- Around Lower Right 2 (18:34): stayed in the field; a tree mostly blocked 3 of 36 pictures.
+- Around Lower Right 3 (since 19:11): stayed in the field until the bag was full; 2 of 38 blocked.
+
+Honey per gathering minute differs from 121 to 491 million between hours on Kettle, so compare many hours. Backups on the phone: `bssd-before-<commit>.apk`, `config-before-<commit>`.
+
+## Field boosts in the hourly report · 2026-12-31
+
+One green row under "Buff uptime" for each field that was boosted in the hour, with the field's picture; the bars are as high as the boost was extended (x2, x3), and the picture grows by a row per field. Checked on saved rows of both clones: Pine Tree in 38 of 38 screenshots, Bamboo and Blue Flower wherever nothing covered the icon, nothing found where no field was boosted. The other 14 fields are only checked with Natro's pictures. A game message in front of the icons and the last half minute of a boost leave gaps.
+
+## Gather interrupt · 2026-12-31
+
+Three switches (Fields tab, all off by default) let a due trip end a visit to a field: planters to harvest, dispensers with the Wealth Clock, field boosters. The rest of the visit follows in the same field if at least a minute is left. A boosted field (tad sync) is never interrupted. Tested in the fake game only; not on the phone yet.
+
 ## Detection and recovery · 2026-12-30
 
 The macro now checks the bag during long sleeps and across lap boundaries. It pauses a cannon or hive search when a popup covers the sign, waits for a delayed hive sign after respawning, and verifies a planter dialog before tapping. The inventory search retries a dropped scroll. A rejected sprinkler placement stays eligible for the next visit. An explicit warning that the character is outside the field starts recovery immediately.

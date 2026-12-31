@@ -17,6 +17,7 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
     var sprinklers = 0
     var firstSprinklerError: ((IntArray) -> Unit)? = null
     var shiftLock = false
+    var tokenEyes: TokenEyes = NoTokens
     private var slotAt = Long.MIN_VALUE / 2
     var missBlue = false // the way home ends beside the blue cannon, at a shop
     var shopped = 0
@@ -240,6 +241,6 @@ fun FakeBeeSwarm.play(minutes: Int, trouble: () -> Unit = {}) {
     val travel = Travel(clock, this, this) { }
     lateinit var host: ScriptHost
     host = ScriptHost(clock, this, this, Speed(28.0), { travel.gotoCannon(host) }, { }) { Buffs() }
-    try { Macro(clock, this, this, this, host) { bss.ahk.NatroVars.path(settings.getValue("HiveSlot").toInt(), 50, "Cannon") }.run() } catch (_: Stop) { releaseAll() }
+    try { Macro(clock, this, this, this, host, tokenEyes) { bss.ahk.NatroVars.path(settings.getValue("HiveSlot").toInt(), 50, "Cannon") }.run() } catch (_: Stop) { releaseAll() }
     clock.ticks -= watch
 }

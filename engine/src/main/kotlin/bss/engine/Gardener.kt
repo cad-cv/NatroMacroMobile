@@ -18,7 +18,7 @@ class Gardener(private val clock: Clock, private val input: Input, private val e
     fun work(): Boolean {
         val automatic = session.setting("PlanterMode") == "2"
         if (!automatic && session.setting("PlanterMode") != "1") return false
-        for (n in 1..Planters.SLOTS) if (planter(n) != null && session.now() >= time(n) && ready(n)) return trip(n) { harvest(n, planter(n)!!, field(n)) }
+        dueSlot()?.let { n -> return trip(n) { harvest(n, planter(n)!!, field(n)) } }
         for (n in 1..Planters.SLOTS) if (planter(n) == null && ready(n)) {
             if (automatic) {
                 val plan = automaticPlan()
@@ -41,6 +41,11 @@ class Gardener(private val clock: Clock, private val input: Input, private val e
         }
         return false
     }
+
+    private fun dueSlot() = (1..Planters.SLOTS).firstOrNull { planter(it) != null && session.now() >= time(it) && ready(it) }
+
+    /** What [work] would harvest now, in words, or null. */
+    fun due(): String? = if (session.setting("PlanterMode") !in listOf("1", "2")) null else dueSlot()?.let { "the ${Planters.title(planter(it)!!)} in ${field(it)}" }
 
     private var passedAt = 0L
     /** The slot whose planter is due in [field]. A planter placed after some drift can stand where only the gathering pattern comes by. */
