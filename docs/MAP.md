@@ -49,7 +49,7 @@
 | `Inventory.kt` | `Inventory.find`, `take`: open, scroll, drag an item into the game |
 | `Planters.kt` | `Planters`: names, bonuses and grow times per field |
 | `Gardener.kt` | `Gardener.work`: one planter trip (place, harvest, or answer "No"), manual cycles or automatic; `passing`: harvest while gathering |
-| `Honey.kt` | `Honey.read`: the honey counter, also the digit under Roblox's headphones button; shapes in `resources/honey.txt` |
+| `Honey.kt` | `Honey.look/read`: the honey counter, 4 to 15 digits, also the digit under Roblox's headphones button; shapes in `resources/honey.txt`. `HoneyCheck.believe`: big changes only after three looks |
 | `BuffIcons.kt` | `BuffIcons.read`, `popStarCharging`: buffs for the hourly report, matched with Natro's icons in `resources/buffs.txt` and, for boosted fields, `fields_boosted.txt` (`scripts/natro_report.py`) |
 | `Hourly.kt` | `Hourly.sample/honey/status/finish`: the sums of one hour (60 minutes in the game without a break, not a clock hour) and the session; `Report`; `Hourly.short` = Natro's FormatNumber |
 | `Nectar.kt` | `Nectar.read`: levels from the icons; `NectarPlan.next`: what to plant next (Natro's Planters+); presets in `resources/nectar.txt` |

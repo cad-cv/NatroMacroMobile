@@ -11,10 +11,14 @@ enum class Doing(val title: String, val color: Int) { GATHER("Gather", 0xffa6ff7
 class Span(val from: Int, val to: Int, val doing: Doing)
 class Stat(val name: String, val total: Int, val lately: Int)
 
-/** Everything one picture shows. [honey] has 61 values, one per minute; null if it could not be read all hour. [known]: how many minutes were really read. */
-class Report(val start: Long, val honey: List<Double>?, val known: Int, val perSecond: List<Double>, val half: List<Double?>, val bag: Map<Int, Double>, val buffs: Map<String, Map<Int, Double>>,
+/**
+ * Everything one picture shows. [honey] has 61 values, one per minute; null if it could not be read all hour. [read]: the minutes that were really read,
+ * the others are estimates. [perSecond] has 60 values, null where the minute before or after was not read.
+ */
+class Report(val start: Long, val honey: List<Double>?, val read: Set<Int>, val perSecond: List<Double?>, val half: List<Double?>, val bag: Map<Int, Double>, val buffs: Map<String, Map<Int, Double>>,
              val spans: List<Span>, val nectar: Map<String, Double>, val stats: List<Stat>, val sessionSeconds: Long, val sessionHoney: Double?, val sessionTimes: Map<Doing, Long>,
              val average: Double?, val change: Int?, val up: Boolean) {
+    val known get() = read.size
     val earned get() = honey?.let { it.last() - it.first() }
     fun time(d: Doing) = spans.filter { it.doing == d }.sumOf { it.to - it.from }
     /** The fields that were boosted in this hour, in the order of the list of fields. */
@@ -32,6 +36,8 @@ class Hourly(private val started: Long) {
     private var waiting = false
     private var waitingSince = started
     private val honey = TreeMap<Int, Long>()
+    /** The value at minute 0 comes from the hour before and was old then. */
+    private var carried = false
     private val bag = TreeMap<Int, Double>()
     private val buffs = HashMap<String, TreeMap<Int, Double>>()
     private val doing = TreeMap<Int, Doing>().apply { put(0, Doing.OTHER) }
@@ -76,7 +82,7 @@ class Hourly(private val started: Long) {
         return cut
     }
 
-    private fun clear() { listOf(doing, bag, honey).forEach { it.clear() }; buffs.values.forEach { it.clear() }; doing[0] = Doing.OTHER }
+    private fun clear() { carried = false; listOf(doing, bag, honey).forEach { it.clear() }; buffs.values.forEach { it.clear() }; doing[0] = Doing.OTHER }
 
     /** The 12 hours as they look at [to], with [line] for the minutes since [start]. Moves [halfAt] too. */
     private fun moved(to: Long, line: List<Double>?): Array<Double?> {
@@ -99,8 +105,11 @@ class Hourly(private val started: Long) {
         }
     }
 
+    /** Which minute of the hour needs a reading now, or null while out of the game. It changes a little early, so that the last one is read before the hour ends. */
+    @Synchronized fun minute(now: Long): Int? = if (waiting) null else (at(now) + 15) / 60
+
     @Synchronized fun honey(now: Long, value: Long) {
-        if (!waiting) honey[(at(now) + 30) / 60] = value
+        if (!waiting) ((at(now) + 30) / 60).let { honey[it] = value; if (it == 0) carried = false }
         last = value
         if (first == null) { first = value; half[180] = value.toDouble() }
     }
@@ -108,10 +117,11 @@ class Hourly(private val started: Long) {
     /** Closes the hour that ends at [now] and starts the next one. */
     @Synchronized fun finish(now: Long, next: Boolean = true): Report {
         val end = if (waiting) 0 else at(now)
-        // Natro drops misread values this way too.
-        val good = honey.filterValues { it >= (honey.values.max() / 8) }
+        // Natro drops everything under an eighth of the highest value here. That would drop the truth after honey was spent; HoneyCheck sorts out wrong readings instead.
+        val good = honey.toMap()
         val line = if (good.isEmpty()) null else fill(good, 60)
-        val gradient = line?.let { l -> List(60) { (l[it + 1] - l[it]) / 60 } }.orEmpty()
+        val read = if (carried) good.keys - 0 else good.keys
+        val gradient = line?.let { l -> List(60) { if (it in read && it + 1 in read) (l[it + 1] - l[it]) / 60 else null } }.orEmpty()
         val before = halfAt
         val half = moved(start + 3600, line)
         if (!next) halfAt = before
@@ -122,7 +132,7 @@ class Hourly(private val started: Long) {
         val average = sum?.let { it * 3600 / seconds }
         val change = averageBefore?.takeIf { it != 0.0 && average != null }?.let { b -> ((average!! - b) * 100 / kotlin.math.abs(b)).let { if (it > 0) kotlin.math.ceil(it) else kotlin.math.floor(it) }.toInt() }
         val earned = line?.let { it.last() - it.first() } ?: 0.0
-        val report = Report(start, line, good.size, gradient, half.toList(), TreeMap(bag), buffs.mapValues { TreeMap(it.value) }, spans, nectar,
+        val report = Report(start, line, read, gradient, half.toList(), TreeMap(bag), buffs.mapValues { TreeMap(it.value) }, spans, nectar,
             counts.map { (n, c) -> Stat(n, c, c - countsBefore.getValue(n)) }, seconds, sum, totals, average, change, earned >= earnedBefore)
         if (next) {
             this.half = half
@@ -130,7 +140,7 @@ class Hourly(private val started: Long) {
             val state = doing.lastEntry().value; val full = bag.lastEntry()?.value
             clear()
             start = if (now < start + 3660) start + 3600 else now
-            doing[0] = state; full?.let { bag[0] = it }; last?.let { honey[0] = it }
+            doing[0] = state; full?.let { bag[0] = it }; last?.let { honey[0] = it; carried = 60 !in good }
         }
         return report
     }

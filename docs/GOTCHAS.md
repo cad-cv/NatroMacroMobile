@@ -123,7 +123,7 @@
 - `wm density reset -d <id>` can give a virtual display the density of the phone's own screen (520 instead of 220 on the X7, 2026-12-28, 00:44; at other starts it was right). The game is then drawn far too big, the macro does not see it and joins
   again and again. `Shell.noticeKeyboard` sets the number itself now. Seen in `mCurrentConfig` (`520dpi`) and at once in any picture.
 - The daemon runs without its dashboard if Tailscale is off at the start, and the F4 then shows the clone as offline. `up.sh` waits 30 s for Tailscale and otherwise says so.
-- Roblox's button with the headphones covers the first digit of the honey counter, but lets about a tenth of it through (R-B is 8 on a digit, -3 beside it, always). Exact in raw pixels, gone in any JPEG, so never judge it by the dashboard's picture.
+- Roblox's button with the headphones covers the first digit of the honey counter, but lets about a tenth of it through (R-B is 11 more on a digit than beside it; beside it -3, but up to 16 with warm light behind the button, so compare with the button in the same row). Exact in raw pixels, gone in any JPEG, so never judge it by the dashboard's picture.
 - `app_process` has no fonts: `Typeface.create` fails ("not fully initialized") and `loadPreinstalledSystemFontMap` too. `Typeface.createFromFamilies(String, FontFamily[])` with a font built from its file works (Android 15 and 17).
 - Natro has two sets of pictures whose names differ only in case (`pBMblessing`, `buff_bitmaps pBMBlessing`); in files with lower-case names one replaced the other.
 - Buff icons bounce for a moment when their number changes and match nothing then; look twice. The game's green of Focus is 22ff06, not Natro's.

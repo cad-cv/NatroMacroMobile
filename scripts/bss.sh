@@ -5,6 +5,7 @@
 #   log                           follow the daemon log (Ctrl-C only stops following)
 #   pull [dir]                    copy PNGs and logs to the PC (default out/)
 #   pictures [dir]                copy the pictures for AI gather to the PC (default out/tokens)
+#   counters [dir]                copy the pictures of honey counters that could not be read to the PC (default out/honey)
 #   model <dir>                   token model -> phone, see scripts/tokens/README.md
 #   web                           print the dashboard link (needs start ... --web tailscale); keep it private
 #   stop                          release all keys, close both apps, remove the displays
@@ -51,6 +52,9 @@ case "${1:-help}" in
   pictures)
     out=${2:-out/tokens}; mkdir -p "$out"
     "${ADB[@]}" pull $DIR/tokens/. "$out/" ;;
+  counters)
+    out=${2:-out/honey}; mkdir -p "$out"
+    "${ADB[@]}" pull $DIR/honey/. "$out/" ;;
   model)
     [ -f "${2:?folder with tokens.tflite}/tokens.tflite" ] && [ -f "$2/tokens.names" ] || { echo "$2 needs tokens.tflite and tokens.names" >&2; exit 1; }
     as_shell "mkdir -p $DIR/model"

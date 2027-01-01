@@ -7,11 +7,13 @@ import bss.engine.BuffReader
 import bss.engine.Doing
 import bss.engine.Frame
 import bss.engine.Honey
+import bss.engine.HoneyCheck
 import bss.engine.Hourly
 import bss.engine.Hud
 import bss.engine.Nectar
 import bss.engine.Overview
 import bss.engine.Report
+import android.graphics.Bitmap
 import java.io.File
 import java.time.Instant
 import java.time.ZoneId
@@ -23,7 +25,13 @@ class Reporter(private val instance: Instance) : AutoCloseable {
     private val discord = Discord({ settings.own("WebhookLink") }, { settings["DiscordName", "Auto"].let { if (it == "Auto") "Clone ${instance.id}" else it } }) { say("[${instance.id}] $it") }
     private val hourly = Hourly(seconds())
     @Volatile private var open = true
-    private var minute = -1L
+    private val check = HoneyCheck()
+    /** The minute that is being read: hour and minute, whether it is done, how many looks failed, and the last one that did. */
+    private var minute: Pair<Long, Int>? = null
+    private var done = false
+    private var missed = 0
+    private var why = ""
+    private var unclear: Frame? = null
     private var hasPopStar = false
 
     private val watcher = thread(isDaemon = true, name = "report-${instance.id}", priority = Thread.MIN_PRIORITY) {
@@ -56,16 +64,44 @@ class Reporter(private val instance: Instance) : AutoCloseable {
     /** Buffs and bag every six seconds, honey once a minute. Something in front of the bar costs one look, not the minute. */
     private fun look() {
         val now = seconds()
-        val f = picture() ?: return hourly.sample(now, null, null, null)
+        nextMinute(now)
+        val f = picture() ?: run { miss("the game's bar is covered or the picture is old", null); return hourly.sample(now, null, null, null) }
         val buffs = buffs(f)
         Thread.sleep(400)
         val second = picture() ?: f
         // An icon bounces when its number changes and cannot be recognized for a moment, so both looks count.
         hourly.sample(now, Hud.bag(f), buffs?.let { a -> buffs(second)?.let { b -> (a.keys + b.keys).associateWith { maxOf(a[it] ?: 0.0, b[it] ?: 0.0) } } ?: a }?.plus("popstar" to popStar()), Nectar.read(f))
-        if (now / 60 == minute) return
-        val before = Honey.read(f) ?: return
-        val honey = Honey.read(second) ?: return
-        if (Honey.agree(before, honey)) { hourly.honey(now, honey); minute = now / 60 }
+        if (done) return
+        val a = Honey.look(f); val before = a.number ?: return miss(a.why, f)
+        val b = Honey.look(second); val honey = b.number ?: return miss(b.why, second)
+        if (!Honey.agree(before, honey)) return miss("two looks differ: $before and $honey", second)
+        val last = check.last
+        if (!check.believe(honey)) return miss(if (last == null) "the first reading, $honey, was seen only once" else "a jump from $last to $honey that did not last", second)
+        if (last != null && !Honey.agree(last, honey)) say("[${instance.id}] honey went from $last to $honey, seen three times")
+        hourly.honey(now, honey); done = true
+    }
+
+    private fun miss(reason: String, f: Frame?) { if (!done) { missed++; why = reason; unclear = f ?: unclear } }
+
+    /** Says in the log why the minute before has no honey, and keeps the counter's picture so that the reader can be corrected. */
+    private fun nextMinute(now: Long) {
+        val next = hourly.minute(now)?.let { hourly.start to it }
+        if (next == minute) return
+        if (minute != null && !done && missed > 0) {
+            val kept = unclear?.let { f -> runCatching { keepCounter(f, now) }.getOrElse { "picture not kept: $it" } } ?: "no picture"
+            say("[${instance.id}] honey not read for a minute, $missed looks: $why ($kept)")
+        }
+        minute = next; done = next == null; missed = 0; why = ""; unclear = null
+    }
+
+    private fun keepCounter(f: Frame, now: Long): String {
+        COUNTERS.mkdirs()
+        val w = Honey.KEEP_COLUMNS.count(); val h = Honey.KEEP_ROWS.count()
+        val px = IntArray(w * h) { f[Honey.KEEP_COLUMNS.first + it % w, Honey.KEEP_ROWS.first + it / w] or 0xff000000.toInt() }
+        val file = File(COUNTERS, "${instance.id}-$now.png")
+        file.outputStream().use { Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, it) }
+        COUNTERS.listFiles().orEmpty().filter { it.name.startsWith("${instance.id}-") }.sortedBy { it.name }.dropLast(MOST_COUNTERS).forEach(File::delete)
+        return file.name
     }
 
     /** 1 while the Pop Star is active. Natro's rule: we have one, we are gathering, and its icon is not the charging one. */
@@ -75,7 +111,7 @@ class Reporter(private val instance: Instance) : AutoCloseable {
         return if (hasPopStar && Overview.step(instance.macro.status) == 1) 1.0 else 0.0
     }
 
-    private fun picture() = if (instance.screen.frameAgeMs < 5000) instance.screen.strip(Honey.ROWS.first..107)?.takeIf(Hud::visible) else null
+    private fun picture() = if (instance.screen.frameAgeMs < 5000) instance.screen.strip(Honey.KEEP_ROWS.first..107)?.takeIf(Hud::visible) else null
     private fun buffs(f: Frame) = if (BuffReader.covered(f)) null else BuffIcons.read(f) + ("haste" to BuffReader.read(f).haste.toDouble())
 
     private fun greet() = hourly.current?.let { honey ->
@@ -111,6 +147,9 @@ class Reporter(private val instance: Instance) : AutoCloseable {
     companion object {
         private const val PERIOD_MS = 6000L
         private const val LEAST_S = 600
+        private const val MOST_COUNTERS = 60 // per clone, 2 KB each
+        /** Not under out/, which every start of the daemon empties. */
+        private val COUNTERS = File("/data/local/tmp/bss/honey")
         private val PROBLEMS = listOf("problem", "died in ", "joining the game", "the game did not open", "the private server did not open", "waiting 5 minutes", "could not ")
         fun seconds() = System.currentTimeMillis() / 1000
         fun clock(at: Long, pattern: String = "HH:mm:ss"): String = Instant.ofEpochSecond(at).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern(pattern, java.util.Locale.US))

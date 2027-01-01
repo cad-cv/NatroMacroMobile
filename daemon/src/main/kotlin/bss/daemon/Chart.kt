@@ -99,21 +99,31 @@ class Chart(private val r: Report, private val planters: List<Overview.Planted>,
     private fun end() = r.start + 3600
 
     /** [values] by minute, colored by what the macro did. [offset]: where in its minute a value belongs. */
-    private fun colored(b: Box, values: List<Double>, offset: Double, low: Double, range: Double) {
+    private fun colored(b: Box, values: List<Double>, offset: Double, low: Double, range: Double, from: Int, to: Int) {
         fun at(second: Int): Double { val m = (second / 60.0 - offset).coerceIn(0.0, values.size - 1.0); val i = m.toInt(); val next = values[minOf(i + 1, values.size - 1)]; return (values[i] + (next - values[i]) * (m - i) - low) / range }
         for (s in r.spans) {
-            val stops = listOf(s.from) + values.indices.map { ((it + offset) * 60).toInt() }.filter { it > s.from && it < s.to } + s.to
+            val a = maxOf(s.from, from); val z = minOf(s.to, to)
+            if (a >= z) continue
+            val stops = listOf(a) + values.indices.map { ((it + offset) * 60).toInt() }.filter { it > a && it < z } + z
             curve(b, stops.map { it / 3600.0 to at(it) }, s.doing.color, 6f)
         }
     }
+
+    /** Parts without a hole, as first and last index. What was not read stays empty instead of a made-up line. */
+    private fun parts(count: Int, there: (Int) -> Boolean): List<IntRange> = (0 until count).filter { there(it) && !(it > 0 && there(it - 1)) }.map { a -> a..(a until count).takeWhile(there).last() }
 
     private fun rate() {
         text("HONEY/SEC", RATE.x + RATE.w / 2, RATE.y + 16, 64f, Paint.Align.CENTER)
         val b = Box(RATE.x + 320, RATE.y + 130, 3600f, 800f)
         grid(b, 4)
-        val top = maxOf(r.perSecond.maxOrNull() ?: 0.0, 1000.0)
+        val top = maxOf(r.perSecond.filterNotNull().maxOrNull() ?: 0.0, 1000.0)
         for (i in 0..4) text(Hourly.short(top * (4 - i) / 4), b.x - 80, b.y + b.h * i / 4 - 28, 40f, Paint.Align.RIGHT)
-        if (r.perSecond.isEmpty()) unread(b) else colored(b, r.perSecond.map { maxOf(it, 0.0) }, 0.5, 0.0, top)
+        val rates = r.perSecond
+        if (rates.all { it == null }) { if (r.known == 0 || (r.spans.lastOrNull()?.to ?: 0) > 150) unread(b) } // one reading at the start of an hour is no rate yet
+        else for (p in parts(rates.size) { rates[it] != null }) {
+            val flat = rates.map { maxOf(it ?: 0.0, 0.0) }.mapIndexed { i, v -> if (i in p) v else maxOf(rates[if (i < p.first) p.first else p.last]!!, 0.0) }
+            colored(b, flat, 0.5, 0.0, top, p.first * 60, (p.last + 1) * 60)
+        }
         axis(b, RATE)
     }
 
@@ -173,7 +183,9 @@ class Chart(private val r: Report, private val planters: List<Overview.Planted>,
         val b = small(x, y); val v = r.honey
         if (v == null) return unread(b)
         val low = v.min(); val range = maxOf(v.max() - low, 1000.0)
-        scale(b, low, range); colored(b, v, 0.0, low, range); times(b.x, b.w, b.y + b.h + 14, 30f, 600)
+        scale(b, low, range)
+        for (p in parts(v.size) { it in r.read }) colored(b, List(v.size) { v[it.coerceIn(p)] }, 0.0, low, range, p.first * 60 - 30, p.last * 60 + 30)
+        times(b.x, b.w, b.y + b.h + 14, 30f, 600)
     }
     fun half(x: Float, y: Float) {
         val b = small(x, y); val v = r.half.withIndex().filter { it.value != null }

@@ -1,5 +1,15 @@
 # State (rewrite at the end of every session)
 
+## Honey counter: every length, light behind the button, gaps · 2026-12-31
+
+**Not on any phone yet.** The user saw a flat honey/sec on clone 1 (3.511 T, "OCR 2/8 min"): only two readings, and a straight line between them.
+- Two real pictures that could not be read before are read now; warm light behind Roblox's button was the reason in one of them. Probably that was clone 1's trouble too, not proven: no raw picture of it.
+- 4 to 15 digits: the size follows from where the number ends. 13 digits and fewer than 11 were only tried on drawn pictures.
+- `HoneyCheck`: a change of more than 2% has to be seen in three looks in a row (about 12 s), so spent honey is believed and a wrong digit is not.
+- Minutes that were not read are gaps in both graphs of the hour. The log says why ("honey not read for a minute"); the counter's picture is kept in `/data/local/tmp/bss/honey` (`scripts/bss.sh counters`), 60 per clone.
+- To check on the phone: "OCR" near 60/60 for clone 1, a purchase, how the gaps look (the chart was not drawn here, no emulator).
+- Spending still counts against "Honey Earned" of the hour and the session, as in Natro.
+
 ## Faster F4, backwards camera, forgotten balloon · 2026-12-31
 
 **On the F4 since 04:18** (phone time; build 894dc2b, backups `*-before-0431`; boot module: `bss-speed/service.before-0431`), not on the X7; all tests and lint green. Macro 1 on, macro 2 off (the user's choice). Clone 1 uses Bowl again since 04:01:48.
