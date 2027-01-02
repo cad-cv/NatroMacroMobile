@@ -37,6 +37,9 @@
 | `Snowflakes.kt` | `Snowflakes.look`: a snowflake every `SnowflakeSecs` while the leader makes honey (`SnowflakeSlot`); the news travels by `Sync.honey` and the command `honey` |
 | `CoolBreeze.kt` | `CoolBreeze.run`: the one timer that lets the chosen clones use a snowflake in turn, `state` for the dashboard; `BreezeTap.use`: one clone's tap on its slot (`CoolBreezeSlot`), beside the macro |
 | `Enzymes.kt` | `Enzymes.look/use`: enzymes from the hotbar every `EnzymesMins` while a boost is on, in the field and at the hive (`EnzymesSlot`) |
+| `Hotbar.kt` | `Hotbar.look/use`: an item from hotbar slot 2-7 every `HotbarMins<n>` minutes, in the field, at the hive or both (`HotbarWhile<n>`) |
+| `FieldDice.kt` | `FieldDice.look`: rolls field dice (`DiceSlot`) until the field we gather in is boosted, at most `DiceLimit` in 15 minutes |
+| `SlotTap.kt` | `SlotTap.tap/answer`: one tap on a hotbar slot and the look if it worked, for the two above |
 | `Hud.kt` | `Hud.visible` (is the game on screen), `Hud.bag` (fill of the pollen bar), menus, `question` (Yes/No box), `refused` (red message) |
 | `Options.kt` | `Options`: every setting with Natro's name, range and default; the dashboard draws itself from it |
 | `Jobs.kt` | `Jobs.due`: which dispenser or booster trip is next; `Macro.visit` makes it; `upcoming`: the list for the dashboard |

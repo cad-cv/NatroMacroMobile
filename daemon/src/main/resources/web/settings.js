@@ -1,7 +1,7 @@
 // Settings of one clone. The phone sends the list (Options.kt), so names, limits and defaults live in one place; this file only
 // arranges it: groups into tabs, and special forms for planters, nectar priorities and fields. Entry point: openSettings.
 'use strict';
-const TABS = { Planters: () => true, Fields: g => /^(Field \d$|AI gather$|Gather interrupt$|Token priority)/.test(g), Collect: g => g === 'Collect', Boost: g => g === 'Boost', 'Tad sync': g => g === 'Tad sync' || g === 'Pattern in a boosted field', 'Cool Breeze': g => g === 'Cool Breeze', Discord: g => g === 'Discord', General: g => g === 'General' };
+const TABS = { Planters: () => true, Fields: g => /^(Field \d$|AI gather$|Gather interrupt$|Token priority)/.test(g), Collect: g => g === 'Collect', Boost: g => g === 'Boost', 'Tad sync': g => g === 'Tad sync' || g === 'Pattern in a boosted field', 'Cool Breeze': g => g === 'Cool Breeze', Hotbar: g => g === 'Field dice' || g.startsWith('Hotbar slot'), Discord: g => g === 'Discord', General: g => g === 'General' };
 const tabOf = group => Object.keys(TABS).findLast(t => TABS[t](group)); // Planters takes whatever is left
 const MODES = ['Leave planters alone', 'You pick planter and field for each slot', 'Plants for the nectar you need most'];
 let tab = 'Planters', list = null, listOf = 0;
@@ -37,7 +37,7 @@ function drawSettings() {
   const all = list.options, get = name => all.find(o => o.name === name), text = o => o.shown[o.choices.indexOf(o.value)] ?? o.value;
   const collected = all.filter(o => o.group === 'Collect' && o.value === '1').length;
   const sums = { Planters: text(get('PlanterMode')) + (get('nPreset') ? `, ${get('nPreset').value}` : ''), Fields: [1, 2, 3].map(n => get(`FieldName${n}`)?.value).filter(v => v && v !== 'None').join(', '),
-    Collect: collected ? `${collected} on` : 'All off', Boost: [1, 2, 3].map(n => get(`FieldBooster${n}`).value).filter(v => v !== 'None').join(', ') || 'None', 'Tad sync': { Lead: 'Leads', Follow: 'Follows' }[get('TadSync')?.value] ?? 'Off', 'Cool Breeze': breeze?.on ? `Every ${breeze.every} s` : 'Off', Discord: get('WebhookLink')?.saved ? 'On' : 'Off', General: `Speed ${get('MoveSpeedNum').value}` };
+    Collect: collected ? `${collected} on` : 'All off', Boost: [1, 2, 3].map(n => get(`FieldBooster${n}`).value).filter(v => v !== 'None').join(', ') || 'None', 'Tad sync': { Lead: 'Leads', Follow: 'Follows' }[get('TadSync')?.value] ?? 'Off', 'Cool Breeze': breeze?.on ? `Every ${breeze.every} s` : 'Off', Hotbar: [get('DiceSlot')?.value > 1 ? 'Dice' : '', ...[2, 3, 4, 5, 6, 7].filter(n => (get(`HotbarWhile${n}`)?.value ?? 'Never') !== 'Never')].filter(Boolean).join(', ') || 'Off', Discord: get('WebhookLink')?.saved ? 'On' : 'Off', General: `Speed ${get('MoveSpeedNum').value}` };
   $('tabs').replaceChildren(...Object.keys(TABS).map(t => el('button', { 'aria-pressed': t === tab, onclick: () => { tab = t; drawSettings(); } }, t, el('span', { textContent: sums[t] }))));
 
   const groups = new Map();
@@ -45,6 +45,7 @@ function drawSettings() {
   const out = [], after = [], focus = document.activeElement?.id;
   for (const [group, options] of groups) {
     if (group === 'Cool Breeze') out.push(section(`Clone ${listOf}`, el('div', { className: 'options' }, ...options.map(row))));
+    else if (group.startsWith('Hotbar slot')) { const user = all.find(o => /^(Dice|Glitter|Enzymes|Snowflake|CoolBreeze)Slot$/.test(o.name) && o.value === group.slice(-1)); out.push(section(group, el('div', { className: 'options' }, ...(user ? options.filter(o => o.value !== o.default) : options[0].value === 'Never' ? [options[0]] : options).map(row)), ...user ? [el('p', { className: 'dim', textContent: `Used by: ${user.label} (${tabOf(user.group)}).` })] : [])); }
     else if (group === 'Nectar priority') out.push(priorities(options));
     else if (group === 'Planters it may use') out.push(section(group, el('div', { className: 'chips' }, ...options.map(o => chip(o, o.label.replace(/ Planter$/, '')))),
       el('p', { className: 'dim', textContent: 'Paper and Ticket planters are used up when placed.' })));
@@ -58,6 +59,7 @@ function drawSettings() {
     }
   }
   if (tab === 'Tad sync') out.splice(1, 0, el('p', { className: 'dim', textContent: 'One account leads. After it uses its field booster (Boost tab), it farms the boosted field for the 15 minutes the boost lasts, and every account that follows goes there too. Then all go back to their own fields.' }));
+  if (tab === 'Hotbar') out.splice(1, 0, el('p', { className: 'dim', textContent: 'A field die boosts a random field. While gathering, the macro rolls until its own field is boosted, and again when the boost is over. This can use up many dice; after the limit it waits until the 15 minutes are over.' }));
   if (tab === 'Cool Breeze') out.splice(0, 0, ...breezeForm());
   if (tab === 'Discord') {
     const test = el('button', { textContent: 'Send a report now', disabled: !get('WebhookLink')?.saved, onclick: async () => { test.disabled = true; if (await cmd(`report ${listOf} send`)) test.textContent = 'Sent'; test.disabled = false; } });

@@ -65,6 +65,11 @@ object Options {
         Option("SnowflakeSlot", "Use snowflakes while the leader makes honey, from hotbar slot", "Tad sync", "Off", listOf("Off") + (2..7).map { "$it" }) +
         Option("SnowflakeSecs", "Seconds between snowflakes", "Tad sync", "3", min = 1.0, max = 60.0) +
         Option("CoolBreezeSlot", "Hotbar slot with the snowflakes", "Cool Breeze", "Off", listOf("Off") + (2..7).map { "$it" }) +
+        Option("DiceSlot", "Roll field dice from hotbar slot", "Field dice", "Off", listOf("Off") + Hotbar.SLOTS.map { "$it" }) +
+        Option("DiceLimit", "Most dice in 15 minutes", "Field dice", "${FieldDice.LIMIT}", min = 1.0, max = 200.0) +
+        Hotbar.SLOTS.flatMap { n -> listOf(
+            Option("HotbarWhile$n", "Use the item", "Hotbar slot $n", "Never", listOf("Never", "Gathering", "At Hive", "Always"), shown = listOf("Never", "In the field", "At the hive", "Both")),
+            Option("HotbarMins$n", "Minutes until the next use", "Hotbar slot $n", "${Hotbar.MINUTES.toInt()}", min = 1.0, max = 999.0)) } +
         Option("WebhookLink", "Discord webhook link", "Discord", "", secret = true) +
         Option("HourlyReport", "Send the hourly report", "Discord", "1", listOf("0", "1")) +
         Option("DiscordMessages", "Send messages", "Discord", "Problems", listOf("None", "Problems", "All")) +
@@ -126,7 +131,8 @@ object Options {
     fun find(name: String, own: (String) -> String?) = requireNotNull(all(own).firstOrNull { it.name.equals(name, true) }) { "unknown setting '$name'" }
 
     /** These belong to the account, so they stay when settings are copied to another clone. */
-    private val PERSONAL = setOf("MoveSpeedNum", "HiveSlot", "HiveBees", "SprinklerType", "ServerLink", "TadSync", "GlitterSlot", "EnzymesSlot", "SnowflakeSlot", "CoolBreezeSlot", "WebhookLink", "DiscordName")
+    private val PERSONAL = setOf("MoveSpeedNum", "HiveSlot", "HiveBees", "SprinklerType", "ServerLink", "TadSync", "GlitterSlot", "EnzymesSlot", "SnowflakeSlot", "CoolBreezeSlot", "DiceSlot", "WebhookLink", "DiscordName") +
+        Hotbar.SLOTS.flatMap { listOf("HotbarWhile$it", "HotbarMins$it") }
 
     /** Values that must never be printed or leave the phone. */
     fun secret(name: String) = general.any { it.secret && it.name.equals(name, true) }

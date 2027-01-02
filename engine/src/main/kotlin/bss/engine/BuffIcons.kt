@@ -67,6 +67,12 @@ object BuffIcons {
         return found
     }
 
+    /** Only if this field is boosted: quick enough to ask while walking. */
+    fun boosted(f: Frame, field: String): Boolean {
+        val wanted = fields.first { it.name == ofField(field) }
+        return (0..f.width - SIZE - 2).any { x -> wanted.at(f, x) && score(f, x, wanted).let { s -> s >= wanted.same && fields.none { it !== wanted && it.at(f, x) && score(f, x, it) > s } } }
+    }
+
     private fun number(f: Frame, x: Int, i: Icon): Double = when (i.name) {
         in COUNTED, in FIELDS -> BuffReader.stacks(f, x).toDouble()
         "blessing" -> BuffReader.upTo100(f, x).toDouble()

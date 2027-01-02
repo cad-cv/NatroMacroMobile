@@ -157,6 +157,7 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
         if (x == Hud.slotX(5) && y == Hud.SLOT_Y) { glitterTaps++; if (place == Place.FIELD && refuseGlitter-- <= 0) { glitters += now(); glitterAt = clock.now } else refusedAt = clock.now; return }
         if (x == Hud.slotX(3) && y == Hud.SLOT_Y) { snowflakes += clock.ms(); if (snowflakesShow) snowflakeAt = clock.now; return }
         if (x == Hud.slotX(4) && y == Hud.SLOT_Y) { enzymes += now(); if (enzymesShow) enzymesAt = clock.now; return }
+        for (n in listOf(2, 6, 7)) if (x == Hud.slotX(n) && y == Hud.SLOT_Y) { items += Triple(n, now(), place); if (n !in emptySlots) itemAt[n] = clock.now; if (n == 6 && n !in emptySlots && ++dice == goodDie) fieldBoostAt = clock.now; return }
         if (!menu && garden.click(x, y)) return
         if (x == Camera.MENU_X && y == Camera.MENU_Y) { menu = !menu; question = false }
         else if (menu && !question && y == 205) question = true
@@ -174,6 +175,16 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
     var glitterTaps = 0
     val enzymes = ArrayList<Long>() // slot 4
     var enzymesShow = true
+    /** Slots 2, 6 (field dice) and 7: when and where they were tapped. */
+    val items = ArrayList<Triple<Int, Long, Place>>()
+    val emptySlots = HashSet<Int>()
+    private val itemAt = HashMap<Int, Long>()
+    var dice = 0
+    var goodDie = 0 // the die that boosts our field
+    var iconOf = "pinetree" // whose boost the icon shows
+    private var fieldBoostAt = Long.MIN_VALUE / 2
+    fun boostField() { fieldBoostAt = clock.now }
+    private val boostIcon by lazy { javaClass.getResource("/fields_boosted.txt")!!.readText().trim().lines().drop(1).chunked(28).first { it[0] == iconOf }.drop(1) }
     val snowflakes = ArrayList<Long>() // slot 3, in milliseconds
     var snowflakesShow = false // the slot goes dark after a tap
     var snowflakeAt = Long.MIN_VALUE / 2
@@ -216,6 +227,8 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
         if (clock.now - slotAt < 1_000_000_000) for (x in 285..300) for (y in 476..488) px[y * 960 + x] = -1
         if (clock.now - glitterAt < 840_000_000_000 || clock.now - refusedAt < 1_000_000_000) for (x in 533..548) for (y in 476..488) px[y * 960 + x] = -1
         else for (x in 517..563) for (y in 460..505) px[y * 960 + x] = 0xFFE0E8E4.toInt()
+        for ((n, at) in itemAt) if (clock.now - at < 1_000_000_000) for (x in 0..15) for (y in 476..488) px[y * 960 + Hud.slotX(n) - 7 + x] = -1
+        if (clock.now - fieldBoostAt < 900_000_000_000) for (y in 0 until 27) for (x in 0 until 27) px[(80 + y) * 960 + 200 + x] = (boostIcon[y].substring(x * 6, x * 6 + 6).toIntOrNull(16) ?: 0xccb94e) or (0xFF shl 24)
         if (clock.now - snowflakeAt < 1_000_000_000) for (x in 409..424) for (y in 476..488) px[y * 960 + x] = -1
         if (clock.now - enzymesAt < 1_000_000_000) for (x in 471..486) for (y in 476..488) px[y * 960 + x] = -1
         else for (x in 455..501) for (y in 460..505) px[y * 960 + x] = 0xFFE0E8E4.toInt()

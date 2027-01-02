@@ -1,5 +1,12 @@
 # State (rewrite at the end of every session)
 
+## Field dice and hotbar items · 2027-01-02
+
+Dashboard: Settings, Hotbar. Both off by default, per account, not copied between clones. Tried only in the fake game and on real buff pictures, **not seen on a phone yet**.
+- **Field dice** (`FieldDice.kt`): while gathering, one roll about every 3 s until the icon of the own field's boost is there; again when it ends. One die hits one of 17 random fields, so 20 dice (default of `DiceLimit`) succeed in about 70%. The limit counts per 15 minutes and survives a restart. Other fields' boosts are not announced in tad sync.
+- **Hotbar** (`Hotbar.kt`): slots 2-7, "minutes until the next use". A slot that dice, glitter, enzymes, snowflakes or Cool Breeze use is left to them. Nothing is used while traveling.
+- To check on the phones: what slots look like without items, whether the boost icon is always seen within 3 s after a roll.
+
 ## Auto maintain Cool Breeze · 2027-01-02
 
 **On both phones since 03:41 on 2027-01-02** (phone time; backups `*-before-breeze`), switched on at 03:43 at the user's wish. Clones 2 and 3 use one snowflake in turn, every 9 s (dashboard: Settings, Cool Breeze). Off by default.

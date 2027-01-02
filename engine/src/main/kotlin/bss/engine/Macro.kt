@@ -45,6 +45,8 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
     private val glitter = Glitter(clock, input, eyes, session)
     private val enzymes = Enzymes(clock, input, session)
     private val snowflakes = Snowflakes(clock, input, session)
+    private val hotbar = Hotbar(clock, input, session)
+    private val dice = FieldDice(clock, input, session)
     private val tokens = Tokens(clock, tokenEyes, session, host.trail)
     private var hive = 0
     private var fresh = false // just joined, so we stand at the spawn and own no hive
@@ -293,6 +295,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         val byTouch = touchWalk() && steady && !field.shiftLock
         ring = null
         missed = false
+        dice.arrive()
         val forTokens = tokens.start(recenter != null, byTouch)
         try {
             while (goesOn()) {
@@ -314,6 +317,8 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
                         glitter.look(f, field.name)
                         enzymes.look(f, field.name)
                         snowflakes.look(f)
+                        hotbar.look(f, field = true)
+                        dice.look(f, field.name)
                     }
                     if (forTokens || tokenEyes.collecting) tokens.lap()
                     host.aside = if (forTokens) tokens::aside else if (tokenEyes.collecting) { _ -> null } else null
@@ -416,6 +421,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
         var looks = 0
         while (clock.ms() < end) {
             enzymes.use(eyes)
+            hotbar.use(eyes)
             val f = eyes.gameFrame(clock)
             val signs = Signs.read(f)
             snowflakes.look(f)
