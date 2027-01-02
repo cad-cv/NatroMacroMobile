@@ -183,6 +183,7 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
     var goodDie = 0 // the die that boosts our field
     var iconOf = "pinetree" // whose boost the icon shows
     private var fieldBoostAt = Long.MIN_VALUE / 2
+    var hideIcon = false
     private val icons = HashMap<String, List<String>>()
     fun boostField() { fieldBoostAt = clock.now }
     private val boostIcon get() = icons.getOrPut(iconOf) { javaClass.getResource("/fields_boosted.txt")!!.readText().trim().lines().drop(1).chunked(28).first { it[0] == iconOf }.drop(1) }
@@ -229,11 +230,11 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
         if (clock.now - glitterAt < 840_000_000_000 || clock.now - refusedAt < 1_000_000_000) for (x in 533..548) for (y in 476..488) px[y * 960 + x] = -1
         else for (x in 517..563) for (y in 460..505) px[y * 960 + x] = 0xFFE0E8E4.toInt()
         for ((n, at) in itemAt) if (clock.now - at < 1_000_000_000) for (x in 0..15) for (y in 476..488) px[y * 960 + Hud.slotX(n) - 7 + x] = -1
-        if (clock.now - fieldBoostAt < 900_000_000_000) for (y in 0 until 27) for (x in 0 until 27) px[(80 + y) * 960 + 200 + x] = (boostIcon[y].substring(x * 6, x * 6 + 6).toIntOrNull(16) ?: 0xccb94e) or (0xFF shl 24)
+        if (!hideIcon && clock.now - fieldBoostAt < 900_000_000_000) for (y in 0 until 27) for (x in 0 until 27) px[(80 + y) * 960 + 200 + x] = (boostIcon[y].substring(x * 6, x * 6 + 6).toIntOrNull(16) ?: 0xccb94e) or (0xFF shl 24)
         if (clock.now - snowflakeAt < 1_000_000_000) for (x in 409..424) for (y in 476..488) px[y * 960 + x] = -1
         if (clock.now - enzymesAt < 1_000_000_000) for (x in 471..486) for (y in 476..488) px[y * 960 + x] = -1
         else for (x in 455..501) for (y in 460..505) px[y * 960 + x] = 0xFFE0E8E4.toInt()
-        if (boostMessage != "" && place == Place.MACHINE && usedAt >= 0 && machine.startsWith("gtb")) for (y in 0 until 160) for (x in 0 until 320) px[(380 + y) * 960 + 640 + x] = message.getRGB(x, y)
+        if (boostMessage != "" && (place == Place.MACHINE && usedAt >= 0 && machine.startsWith("gtb") || clock.now - fieldBoostAt < 4_000_000_000)) for (y in 0 until 160) for (x in 0 until 320) px[(380 + y) * 960 + 640 + x] = message.getRGB(x, y)
         val sign = when {
             clock.now < hideSignUntil -> null
             place == Place.CANNON -> Sign.RED_CANNON

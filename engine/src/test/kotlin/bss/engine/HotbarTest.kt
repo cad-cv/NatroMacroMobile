@@ -118,6 +118,33 @@ class HotbarTest {
         assertTrue(game.statuses.none { "going there" in it })
     }
 
+    /** The icon never shows, only the message: still no die too many, and everybody is called. */
+    @Test fun theMessageIsEnough() {
+        set("DiceSlot" to "6", "DiceFor" to "Blue")
+        game.goodDie = 3
+        game.hideIcon = true
+        game.boostMessage = "bamboo-1"
+        game.play(12)
+        assertEquals("${game.statuses}", 3 to "Bamboo", game.dice to game.boost?.field)
+        assertTrue("gathering in Bamboo" in game.statuses)
+    }
+
+    @Test fun anIconThatGetsLostDoesNotStartTheDiceAgain() {
+        set("DiceSlot" to "6")
+        game.goodDie = 2
+        game.play(5)
+        game.hideIcon = true
+        game.play(6)
+        assertEquals("${game.statuses}", 2, game.dice)
+    }
+
+    @Test fun doesNotRollBesideABoosterWeKnowOf() {
+        set("DiceSlot" to "6", "DiceFor" to "Blue")
+        game.boost = Boost("Pine Tree", game.now() + 900)
+        game.play(8)
+        assertEquals(0, game.dice)
+    }
+
     @Test fun otherColorsDoNotCount() {
         set("DiceSlot" to "6", "DiceFor" to "Blue", "DiceLimit" to "5")
         game.goodDie = 2
