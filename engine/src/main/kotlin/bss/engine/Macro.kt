@@ -93,7 +93,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
     }
 
     /** Tad sync: the boost to farm, if this account takes part and enough of it is left. */
-    private fun called(): Boost? = if (TadSync.role(session::setting) == "Off") null else session.boost()?.takeIf(glitter::worth)
+    private fun called(): Boost? = if (TadSync.role(session::setting) == "Off" && !FieldDice.forBlue(session::setting)) null else session.boost()?.takeIf(glitter::worth)
 
     /** [until]: farm a boosted field to the end of its boost instead of the field's own time. */
     private fun cycle(field: Field, until: Long? = null) {
@@ -244,7 +244,7 @@ class Macro(private val clock: Clock, private val input: Input, private val eyes
             if (there) {
                 val sure = use()
                 session.status(if (sure) "used the ${job.title}" else "pressed E at the ${job.title}, but it shows no waiting time")
-                if (job in Jobs.BOOST.values && TadSync.role(session::setting) == "Lead") announce()
+                if (job in Jobs.BOOST.values && (TadSync.role(session::setting) == "Lead" || FieldDice.forBlue(session::setting))) announce()
                 run(job.after)
             } else session.status(if (early) "the ${job.title} is not ready yet" else "no sign of the ${job.title}")
             val wait = if (there) job.seconds else if (early) job.seconds / 3 else job.retry

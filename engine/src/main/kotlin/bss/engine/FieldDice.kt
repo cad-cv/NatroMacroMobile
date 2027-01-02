@@ -1,5 +1,6 @@
 // Rolls field dice from the hotbar until the field we gather in is boosted, as Natro does (nm_fieldBoostDice), and again when the boost is over.
-// A die boosts a random field, so this can take many: DiceLimit is the most in 15 minutes. Settings: DiceSlot, DiceLimit; DiceSince and DiceUsed survive a restart.
+// Or until any blue field is boosted (DiceFor): then this account goes there and so does everybody who follows in tad sync.
+// A die boosts a random field, so this can take many: DiceLimit is the most in 15 minutes. Settings: DiceSlot, DiceFor, DiceLimit; DiceSince and DiceUsed survive a restart.
 // Entry point: FieldDice.look, called again and again while walking the pattern.
 package bss.engine
 
@@ -8,6 +9,8 @@ class FieldDice(private val clock: Clock, input: Input, private val session: Ses
     private var looked = Long.MIN_VALUE / 2
     private var bare = 0 // looks in a row without the field's boost
     private var rolled = 0 // since the last boost
+    private var last = 0L // when we rolled, Unix seconds
+    private var told = true // the others know what the last roll has boosted
     private var unseen = 0 // rolls in a row that did not show
     private var said = false // that the limit is reached
 
@@ -28,9 +31,13 @@ class FieldDice(private val clock: Clock, input: Input, private val session: Ses
         if (clock.ms() - looked < LOOK_MS) return
         looked = clock.ms()
         if (BuffReader.covered(f)) return
-        if (BuffIcons.boosted(f, field)) {
-            if (rolled > 0) session.note("field dice: $field is boosted after $rolled ${if (rolled == 1) "die" else "dice"}")
+        val blue = forBlue(session::setting)
+        val hit = (if (blue) listOf(field).filter { it in BLUE } + (BLUE - field) else listOf(field)).firstOrNull { BuffIcons.boosted(f, it) }
+        if (hit != null) {
+            if (rolled > 0) session.note("field dice: $hit is boosted after $rolled ${if (rolled == 1) "die" else "dice"}")
             bare = 0; rolled = 0
+            // The boost may only be seen in the next visit; its time still counts from the roll.
+            if (blue && !told) { told = true; session.boosted(Boost(hit, last + TadSync.SECONDS)) }
             return
         }
         if (++bare < LOOKS) return
@@ -42,11 +49,20 @@ class FieldDice(private val clock: Clock, input: Input, private val session: Ses
         }
         if (!tap.tap(f, slot)) return
         session.save("DiceUsed", "${used + 1}") // before the answer: a tap may always have used one
-        if (rolled++ == 0) session.note("rolling field dice for $field")
+        last = session.now()
+        told = false
+        if (rolled++ == 0) session.note("rolling field dice for ${goal(blue, field)}")
         bare = 0
     }
 
+    private fun goal(blue: Boolean, field: String) = if (blue) "a blue field" else field
+
     companion object {
+        /** The three that the blue field booster can boost. */
+        val BLUE = listOf("Blue Flower", "Bamboo", "Pine Tree")
+        val GOALS = listOf("Own", "Blue")
+        /** Does this account roll for a boost that everybody farms? */
+        fun forBlue(setting: (String) -> String?) = setting("DiceFor") == "Blue" && setting("DiceSlot")?.toIntOrNull() != null
         const val LIMIT = 20L
         private const val NONE_LEFT = 1_000_000L
         private const val LOOK_MS = 1000L

@@ -66,6 +66,7 @@ object Options {
         Option("SnowflakeSecs", "Seconds between snowflakes", "Tad sync", "3", min = 1.0, max = 60.0) +
         Option("CoolBreezeSlot", "Hotbar slot with the snowflakes", "Cool Breeze", "Off", listOf("Off") + (2..7).map { "$it" }) +
         Option("DiceSlot", "Roll field dice from hotbar slot", "Field dice", "Off", listOf("Off") + Hotbar.SLOTS.map { "$it" }) +
+        Option("DiceFor", "Roll until this is boosted", "Field dice", "Own", FieldDice.GOALS, shown = listOf("The field it is in", "Any blue field; everyone goes there")) +
         Option("DiceLimit", "Most dice in 15 minutes", "Field dice", "${FieldDice.LIMIT}", min = 1.0, max = 200.0) +
         Hotbar.SLOTS.flatMap { n -> listOf(
             Option("HotbarWhile$n", "Use the item", "Hotbar slot $n", "Never", listOf("Never", "Gathering", "At Hive", "Always"), shown = listOf("Never", "In the field", "At the hive", "Both")),
@@ -107,7 +108,7 @@ object Options {
             Option("MSlot${n}Cycle${c}AutoFull", "Harvest $c", "Planter slot $n", "Full", listOf("Full", "Timed"))) }
 
     /** Which pattern to use in a boosted field; only listed for accounts that take part. */
-    private fun sync(own: (String) -> String?) = if (TadSync.role(own) == "Off") emptyList() else
+    private fun sync(own: (String) -> String?) = if (TadSync.role(own) == "Off" && !FieldDice.forBlue(own)) emptyList() else
         Field.all.keys.map { Option(TadSync.key(it), it, "Pattern in a boosted field", TadSync.OWN, listOf(TadSync.OWN) + PATTERNS) }
 
     /** Is there a token model on this phone? The daemon says so; without one AI gather cannot be turned on. */
@@ -131,7 +132,7 @@ object Options {
     fun find(name: String, own: (String) -> String?) = requireNotNull(all(own).firstOrNull { it.name.equals(name, true) }) { "unknown setting '$name'" }
 
     /** These belong to the account, so they stay when settings are copied to another clone. */
-    private val PERSONAL = setOf("MoveSpeedNum", "HiveSlot", "HiveBees", "SprinklerType", "ServerLink", "TadSync", "GlitterSlot", "EnzymesSlot", "SnowflakeSlot", "CoolBreezeSlot", "DiceSlot", "WebhookLink", "DiscordName") +
+    private val PERSONAL = setOf("MoveSpeedNum", "HiveSlot", "HiveBees", "SprinklerType", "ServerLink", "TadSync", "GlitterSlot", "EnzymesSlot", "SnowflakeSlot", "CoolBreezeSlot", "DiceSlot", "DiceFor", "WebhookLink", "DiscordName") +
         Hotbar.SLOTS.flatMap { listOf("HotbarWhile$it", "HotbarMins$it") }
 
     /** Values that must never be printed or leave the phone. */

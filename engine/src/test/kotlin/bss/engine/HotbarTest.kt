@@ -95,6 +95,52 @@ class HotbarTest {
         assertEquals(1, game.statuses.count { "do not work" in it })
     }
 
+    /** Clone 1 rolls in Pine Tree, a die hits Bamboo: it goes there, and the news goes to the others. */
+    @Test fun aBlueBoostCallsEverybody() {
+        set("DiceSlot" to "6", "DiceFor" to "Blue")
+        game.goodDie = 4
+        game.iconOf = "bamboo"
+        game.play(9)
+        assertEquals("${game.statuses}", 4, game.dice)
+        assertEquals("Bamboo", game.boost!!.field)
+        assertTrue("15 minutes from the roll", game.boost!!.until - taps(6).last().second in 899..900)
+        val order = listOf("field dice: Bamboo is boosted after 4 dice", "Bamboo is boosted; going there", "traveling to Bamboo", "gathering in Bamboo").map { game.statuses.indexOf(it) }
+        assertTrue("$order ${game.statuses}", order.all { it >= 0 } && order == order.sorted())
+        game.play(14)
+        assertTrue("back in its own field it rolls again", game.dice > 4 && game.statuses.indexOfLast { it == "traveling to Pine Tree" } > order.last())
+    }
+
+    @Test fun aBlueBoostOfTheOwnFieldIsToldToo() {
+        set("DiceSlot" to "6", "DiceFor" to "Blue")
+        game.goodDie = 2
+        game.play(8)
+        assertEquals("${game.statuses}", 2 to "Pine Tree", game.dice to game.boost?.field)
+        assertTrue(game.statuses.none { "going there" in it })
+    }
+
+    @Test fun otherColorsDoNotCount() {
+        set("DiceSlot" to "6", "DiceFor" to "Blue", "DiceLimit" to "5")
+        game.goodDie = 2
+        game.iconOf = "rose"
+        game.play(9)
+        assertEquals(5 to null, game.dice to game.boost)
+    }
+
+    @Test fun forTheOwnFieldNobodyIsCalled() {
+        set("DiceSlot" to "6")
+        game.goodDie = 2
+        game.play(8)
+        assertEquals(2 to null, game.dice to game.boost)
+    }
+
+    /** The other side: an account that follows goes where the dice of another one hit. */
+    @Test fun followersGoToTheBoostedField() {
+        set("TadSync" to "Follow")
+        game.boost = Boost("Bamboo", game.now() + 900)
+        game.play(5)
+        assertTrue("${game.statuses}", "gathering in Bamboo" in game.statuses && game.dice == 0)
+    }
+
     @Test fun offByDefault() {
         set()
         game.play(6)

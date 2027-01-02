@@ -59,7 +59,7 @@ function drawSettings() {
     }
   }
   if (tab === 'Tad sync') out.splice(1, 0, el('p', { className: 'dim', textContent: 'One account leads. After it uses its field booster (Boost tab), it farms the boosted field for the 15 minutes the boost lasts, and every account that follows goes there too. Then all go back to their own fields.' }));
-  if (tab === 'Hotbar') out.splice(1, 0, el('p', { className: 'dim', textContent: 'A field die boosts a random field. While gathering, the macro rolls until its own field is boosted, and again when the boost is over. This can use up many dice; after the limit it waits until the 15 minutes are over.' }));
+  if (tab === 'Hotbar') out.splice(1, 0, el('p', { className: 'dim', textContent: 'A field die boosts a random field. While gathering, the macro rolls until its own field is boosted, and again when the boost is over. This can use up many dice; after the limit it waits until the 15 minutes are over. With "Any blue field" it rolls for Blue Flower, Bamboo or Pine Tree, then this clone and every clone that follows in Tad sync go to the boosted one.' }));
   if (tab === 'Cool Breeze') out.splice(0, 0, ...breezeForm());
   if (tab === 'Discord') {
     const test = el('button', { textContent: 'Send a report now', disabled: !get('WebhookLink')?.saved, onclick: async () => { test.disabled = true; if (await cmd(`report ${listOf} send`)) test.textContent = 'Sent'; test.disabled = false; } });

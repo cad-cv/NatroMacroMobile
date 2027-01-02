@@ -183,8 +183,9 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
     var goodDie = 0 // the die that boosts our field
     var iconOf = "pinetree" // whose boost the icon shows
     private var fieldBoostAt = Long.MIN_VALUE / 2
+    private val icons = HashMap<String, List<String>>()
     fun boostField() { fieldBoostAt = clock.now }
-    private val boostIcon by lazy { javaClass.getResource("/fields_boosted.txt")!!.readText().trim().lines().drop(1).chunked(28).first { it[0] == iconOf }.drop(1) }
+    private val boostIcon get() = icons.getOrPut(iconOf) { javaClass.getResource("/fields_boosted.txt")!!.readText().trim().lines().drop(1).chunked(28).first { it[0] == iconOf }.drop(1) }
     val snowflakes = ArrayList<Long>() // slot 3, in milliseconds
     var snowflakesShow = false // the slot goes dark after a tap
     var snowflakeAt = Long.MIN_VALUE / 2

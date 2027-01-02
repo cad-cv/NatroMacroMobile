@@ -5,6 +5,7 @@
 **On both phones since 11:34 on 2027-01-02** (phone time; backups `*-before-hotbar`), with the camera check that makes sure Roblox's menu is open. Tad sync on clone 1 is Off at the user's wish (clones 2 and 3 still Follow).
 Dashboard: Settings, Hotbar. Both off by default, per account, not copied between clones. Tried only in the fake game and on real buff pictures, **not switched on on a phone yet**. Clone 3 has its field dice in slot 5; clone 1's glitter (slot 5) is empty.
 - **Field dice** (`FieldDice.kt`): while gathering, one roll about every 3 s until the icon of the own field's boost is there; again when it ends. One die hits one of 17 random fields, so 20 dice (default of `DiceLimit`) succeed in about 70%. The limit counts per 15 minutes and survives a restart. Other fields' boosts are not announced in tad sync.
+- **Dice for everybody** (`DiceFor`=Blue, **not on the phones yet**): rolls until Blue Flower, Bamboo or Pine Tree is boosted (about 6 dice on average), goes there and tells the clones that follow, even with its own tad sync Off. A blue booster is announced too in this mode, or the dice would rest beside a boost that nobody farms.
 - **Hotbar** (`Hotbar.kt`): slots 2-7, "minutes until the next use". A slot that dice, glitter, enzymes, snowflakes or Cool Breeze use is left to them. Nothing is used while traveling.
 - To check on the phones: what slots look like without items, whether the boost icon is always seen within 3 s after a roll.
 
