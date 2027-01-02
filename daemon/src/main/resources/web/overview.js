@@ -1,5 +1,5 @@
 // Overview: the bar on top, and per clone its picture, what it is doing, planters, nectar and next trips.
-// Entry points: addClone, drawClone, drawBand.
+// Entry points: addClone, drawClone, drawBand, drawBreeze (the countdown to the next snowflake, also shown in the settings).
 'use strict';
 const STEPS = ['Travel', 'Gather', 'Go home', 'Make honey']; // as in Overview.kt
 const busy = i => !!i.macro || i.walking;
@@ -83,6 +83,20 @@ function drawClone(c) {
 }
 /** Draws a list again only when it changed. */
 function part(c, name, rows, draw) { const now = JSON.stringify(rows); if (c.drawn[name] !== now) { c.drawn[name] = now; c[name].replaceChildren(...draw(rows)); } }
+
+let breeze = null, breezeAt = 0; // the newest state of the Cool Breeze timer, and when its next turn is on our clock
+function breezeCame(b) { breeze = b ?? null; if (b) breezeAt = performance.now() + b.leftMs; }
+function breezeSays() {
+  if (!breeze) return '';
+  if (!breeze.on) return breeze.stopped ? `Cool Breeze stopped: ${breeze.stopped}.` : 'Cool Breeze is off.';
+  const s = Math.ceil((breezeAt - performance.now()) / 1000), when = s <= 0 ? 'now' : `in ${s} s`;
+  return `Cool Breeze: ${breeze.next ? `Clone ${breeze.next} uses a snowflake ${when}` : `no clone can use a snowflake; next try ${when}`}.` + breeze.troubles.map(t => ` Clone ${t.id}: ${t.why}.`).join('');
+}
+function drawBreeze() {
+  $('breeze').hidden = view !== 'overview' || lost || !$('login').hidden || !breeze || !breeze.on && !breeze.stopped;
+  const text = lost ? '' : breezeSays();
+  for (const e of [$('breeze'), $('breeze-says')]) if (e && e.textContent !== text) e.textContent = text;
+}
 
 function drawBand() {
   if (!$('login').hidden) return;

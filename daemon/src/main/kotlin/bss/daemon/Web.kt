@@ -78,6 +78,7 @@ class WebServer(private val daemon: Daemon, address: () -> InetAddress) : AutoCl
     init {
         Sync.tell = peers::tell
         Sync.tellHoney = peers::honey
+        daemon.breeze.peers = peers
         thread(isDaemon = true, name = "web") {
             while (!port.isClosed) port.accept()?.let { runCatching { accept(it) } }
         }
@@ -179,15 +180,15 @@ class WebServer(private val daemon: Daemon, address: () -> InetAddress) : AutoCl
         }
     }
 
-    override fun close() { Sync.tell = {}; Sync.tellHoney = {}; peers.close(); port.close() }
+    override fun close() { Sync.tell = {}; Sync.tellHoney = {}; daemon.breeze.peers = Peers.NONE; peers.close(); port.close() }
 
     internal companion object {
         const val MAX_CONNECTIONS = 24
         const val LEASE_NS = 1_000_000_000L
-        internal val ALLOWED = setOf("walk", "tap", "key", "hold", "click", "drag", "wheel", "release", "restart", "join", "macro", "set", "unset", "copy", "choices", "take", "sync", "honey", "report", "panel")
+        internal val ALLOWED = setOf("walk", "tap", "key", "hold", "click", "drag", "wheel", "release", "restart", "join", "macro", "set", "unset", "copy", "choices", "take", "sync", "honey", "breeze", "flake", "report", "panel")
 
         /** Commands that explain later why a clone stopped or left the game. */
-        val LOGGED = setOf("macro", "walk", "release", "restart", "join", "copy", "panel")
+        val LOGGED = setOf("macro", "walk", "release", "restart", "join", "copy", "panel", "breeze")
 
         /** Kept across restarts, so a bookmark keeps working. Delete the file to get a new key. */
         fun loadToken(): String {

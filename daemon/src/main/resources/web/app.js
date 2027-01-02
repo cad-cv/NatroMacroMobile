@@ -67,7 +67,7 @@ async function statusLoop() {
           if (i.frames < c.status?.frames) c.seq = -1; // its daemon was started again and counts from zero
           c.status = i;
         }
-        last = s; lastAt = now; lost = false; seenAt = new Date();
+        last = s; lastAt = now; breezeCame(s.breeze); lost = false; seenAt = new Date();
       } catch { lost = true; } // an old picture must never look live; the overview says so
       if ($('login').hidden) { drawBand(); for (const c of clones.values()) drawClone(c); }
     }
@@ -120,5 +120,6 @@ function start() {
   $('back').onclick = () => history.state ? history.back() : show('overview');
   $('login').onsubmit = e => { e.preventDefault(); key = localStorage.bssKey = $('key').value.trim().split('#').pop(); show('overview', chosen, false); };
   showLogin(!key);
+  setInterval(drawBreeze, 250);
   statusLoop();
 }

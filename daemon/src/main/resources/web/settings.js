@@ -1,7 +1,7 @@
 // Settings of one clone. The phone sends the list (Options.kt), so names, limits and defaults live in one place; this file only
 // arranges it: groups into tabs, and special forms for planters, nectar priorities and fields. Entry point: openSettings.
 'use strict';
-const TABS = { Planters: () => true, Fields: g => /^(Field \d$|AI gather$|Gather interrupt$|Token priority)/.test(g), Collect: g => g === 'Collect', Boost: g => g === 'Boost', 'Tad sync': g => g === 'Tad sync' || g === 'Pattern in a boosted field', Discord: g => g === 'Discord', General: g => g === 'General' };
+const TABS = { Planters: () => true, Fields: g => /^(Field \d$|AI gather$|Gather interrupt$|Token priority)/.test(g), Collect: g => g === 'Collect', Boost: g => g === 'Boost', 'Tad sync': g => g === 'Tad sync' || g === 'Pattern in a boosted field', 'Cool Breeze': g => g === 'Cool Breeze', Discord: g => g === 'Discord', General: g => g === 'General' };
 const tabOf = group => Object.keys(TABS).findLast(t => TABS[t](group)); // Planters takes whatever is left
 const MODES = ['Leave planters alone', 'You pick planter and field for each slot', 'Plants for the nectar you need most'];
 let tab = 'Planters', list = null, listOf = 0;
@@ -37,14 +37,15 @@ function drawSettings() {
   const all = list.options, get = name => all.find(o => o.name === name), text = o => o.shown[o.choices.indexOf(o.value)] ?? o.value;
   const collected = all.filter(o => o.group === 'Collect' && o.value === '1').length;
   const sums = { Planters: text(get('PlanterMode')) + (get('nPreset') ? `, ${get('nPreset').value}` : ''), Fields: [1, 2, 3].map(n => get(`FieldName${n}`)?.value).filter(v => v && v !== 'None').join(', '),
-    Collect: collected ? `${collected} on` : 'All off', Boost: [1, 2, 3].map(n => get(`FieldBooster${n}`).value).filter(v => v !== 'None').join(', ') || 'None', 'Tad sync': { Lead: 'Leads', Follow: 'Follows' }[get('TadSync')?.value] ?? 'Off', Discord: get('WebhookLink')?.saved ? 'On' : 'Off', General: `Speed ${get('MoveSpeedNum').value}` };
+    Collect: collected ? `${collected} on` : 'All off', Boost: [1, 2, 3].map(n => get(`FieldBooster${n}`).value).filter(v => v !== 'None').join(', ') || 'None', 'Tad sync': { Lead: 'Leads', Follow: 'Follows' }[get('TadSync')?.value] ?? 'Off', 'Cool Breeze': breeze?.on ? `Every ${breeze.every} s` : 'Off', Discord: get('WebhookLink')?.saved ? 'On' : 'Off', General: `Speed ${get('MoveSpeedNum').value}` };
   $('tabs').replaceChildren(...Object.keys(TABS).map(t => el('button', { 'aria-pressed': t === tab, onclick: () => { tab = t; drawSettings(); } }, t, el('span', { textContent: sums[t] }))));
 
   const groups = new Map();
-  for (const o of all) if (o.works && tabOf(o.group) === tab) groups.set(o.group, [...groups.get(o.group) ?? [], o]);
+  for (const o of all) if (o.works && tabOf(o.group) === tab && !(o.group === 'Cool Breeze' && listOf === 1)) groups.set(o.group, [...groups.get(o.group) ?? [], o]);
   const out = [], after = [], focus = document.activeElement?.id;
   for (const [group, options] of groups) {
-    if (group === 'Nectar priority') out.push(priorities(options));
+    if (group === 'Cool Breeze') out.push(section(`Clone ${listOf}`, el('div', { className: 'options' }, ...options.map(row))));
+    else if (group === 'Nectar priority') out.push(priorities(options));
     else if (group === 'Planters it may use') out.push(section(group, el('div', { className: 'chips' }, ...options.map(o => chip(o, o.label.replace(/ Planter$/, '')))),
       el('p', { className: 'dim', textContent: 'Paper and Ticket planters are used up when placed.' })));
     else if (group === 'Planter fields') out.push(plantFields(options));
@@ -57,13 +58,14 @@ function drawSettings() {
     }
   }
   if (tab === 'Tad sync') out.splice(1, 0, el('p', { className: 'dim', textContent: 'One account leads. After it uses its field booster (Boost tab), it farms the boosted field for the 15 minutes the boost lasts, and every account that follows goes there too. Then all go back to their own fields.' }));
+  if (tab === 'Cool Breeze') out.splice(0, 0, ...breezeForm());
   if (tab === 'Discord') {
     const test = el('button', { textContent: 'Send a report now', disabled: !get('WebhookLink')?.saved, onclick: async () => { test.disabled = true; if (await cmd(`report ${listOf} send`)) test.textContent = 'Sent'; test.disabled = false; } });
     out.push(el('p', { className: 'dim', textContent: 'In Discord: channel settings, Integrations, Webhooks, New webhook, Copy link. The report comes after every 60 minutes in the game; a restart or a disconnect starts the hour again. "Problems" sends only what goes wrong; "All" sends every step. Every report is also kept for 7 days on the Reports page.' }), test);
   }
   const off = all.filter(o => !o.works && tabOf(o.group) === tab).map(o => o.label);
   const later = [...new Set(off), ...tab === 'General' ? list.later : []];
-  out.push(...after, el('p', { className: 'dim', textContent: 'Changes save right away. A running macro uses them from the next field on.' + (later.length ? ` Not working yet: ${later.join(', ')}.` : '') }));
+  out.push(...after, el('p', { className: 'dim', textContent: 'Changes save right away.' + (tab === 'Cool Breeze' ? '' : ' A running macro uses them from the next field on.') + (later.length ? ` Not working yet: ${later.join(', ')}.` : '') }));
   $('options').replaceChildren(...out);
   if (focus) $(focus)?.focus({ preventScroll: true });
 }
@@ -75,6 +77,27 @@ const chip = (o, label) => el('button', { id: `o-${o.name}`, textContent: label,
 function modes(o) {
   return el('section', {}, el('h2', { textContent: o.label }), el('div', { className: 'modes', role: 'group', 'aria-label': o.label },
     ...o.choices.map((v, n) => { const b = pick(o, v, o.shown[n]); b.append(el('span', { textContent: MODES[n] ?? '' })); return b; })));
+}
+
+/** The timer belongs to this dashboard, not to one clone; only the hotbar slot is set per clone. */
+function breezeForm() {
+  if (!breeze) return [];
+  const send = async line => {
+    $('options').classList.add('busy');
+    try { breezeCame(await (await api('/cmd', { method: 'POST', body: `breeze ${line}` })).json()); } catch (e) { say(e.message); }
+    $('options').classList.remove('busy');
+    if (tab === 'Cool Breeze') { drawSettings(); drawBreeze(); }
+  };
+  const on = el('input', { id: 'breeze-on', type: 'checkbox', role: 'switch', checked: breeze.on, onchange: () => send(on.checked ? 'on' : 'off') });
+  const every = el('input', { id: 'breeze-every', type: 'number', min: 5, max: 60, step: 1, value: breeze.every, onchange: () => send(`every ${every.value.trim()}`) });
+  const option = (input, text, control = input) => el('div', { className: 'option' }, el('label', { htmlFor: input.id, textContent: text }), control);
+  const pressed = id => breeze.clones.includes(id);
+  const chips = [...new Set([...clones.keys(), ...breeze.clones])].filter(id => id !== 1).sort((a, b) => a - b).map(id => el('button', { id: `breeze-${id}`, textContent: `Clone ${id}`, 'aria-pressed': pressed(id),
+    disabled: pressed(id) && breeze.clones.length === 1, onclick: () => send(`clones ${(pressed(id) ? breeze.clones.filter(c => c !== id) : [...breeze.clones, id]).join()}`) }));
+  return [section('All clones', el('div', { className: 'options' }, option(on, 'Auto maintain Cool Breeze', el('span', { className: 'switch' }, on, el('i'))), option(every, 'Seconds between snowflakes')),
+    el('div', { className: 'chips lined', role: 'group', 'aria-label': 'Clones that take turns' }, el('span', { textContent: 'Take turns' }), ...chips)),
+    el('p', { id: 'breeze-says', role: 'timer', textContent: breezeSays() }),
+    el('p', { className: 'dim', textContent: 'The chosen clones use one snowflake in turn while their macros run. If one cannot, the others take its turns. It stops when all of them are out of snowflakes; switch it on again after a refill. Clone 1 never takes part. Choose the hotbar slot for each clone.' })];
 }
 
 /** One setting: a switch, a menu or a number, with a way back to the default. */

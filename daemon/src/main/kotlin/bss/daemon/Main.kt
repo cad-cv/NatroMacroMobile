@@ -18,6 +18,8 @@ const val USAGE = """commands:
   play <id> <Natro pattern or path> | code <id> <AHK code> | macro <id> on|off | respawn <id> | claim <id> | halt <id>
   set <id> [<name> [<value>]] | unset <id> <name> | copy <from id> <to id>   settings
   sync <Field> <seconds>   tad sync: tell every account that this field is boosted
+  breeze [on|off | every <seconds> | clones <2,3>]   Cool Breeze: these clones use a snowflake in turn; the answer is its state
+  flake <id> ready|use   one turn of that, sent by the timer
   report <id> [send]   the hourly report so far as a picture; send also posts it to Discord
   collect <id> on|off   save pictures of the field while gathering, to teach AI gather
   tokens [<picture.png> [<model folder>]]   try the token model; runs without the daemon

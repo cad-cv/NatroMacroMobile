@@ -39,6 +39,7 @@ select, input:not([type=range],[type=checkbox]) { min-height:var(--tap); padding
 .which button:first-child { border-radius:var(--r2) 0 0 var(--r2); } .which button:last-child { border-radius:0 var(--r2) var(--r2) 0; } .which button:only-child { border-radius:var(--r2); }
 
 /* overview: one card per clone */
+#breeze { padding-top:16px; } #breeze, #breeze-says { font-variant-numeric:tabular-nums; }
 #overview { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr)); gap:16px; padding-block:16px 24px; align-items:start; }
 .clone { display:flex; flex-direction:column; gap:12px; padding-bottom:12px; border:1px solid var(--line); border-radius:var(--r); overflow:hidden; } .clone > :not(.view) { margin-inline:12px; }
 .top { display:flex; align-items:center; justify-content:space-between; min-height:var(--tap); margin-top:8px; } .top + .view { margin-top:-4px; }

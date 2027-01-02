@@ -35,6 +35,7 @@
 | `Health.kt` | `Health.read` (health bar at the top right, only there while hurt), `Health.died` (a low bar vanished); `Died` ends a pattern |
 | `Glitter.kt` | `Glitter.due/look/use`: the leader extends a boost with a glitter from the hotbar in its last minute (`GlitterSlot`) |
 | `Snowflakes.kt` | `Snowflakes.look`: a snowflake every `SnowflakeSecs` while the leader makes honey (`SnowflakeSlot`); the news travels by `Sync.honey` and the command `honey` |
+| `CoolBreeze.kt` | `CoolBreeze.run`: the one timer that lets the chosen clones use a snowflake in turn, `state` for the dashboard; `BreezeTap.use`: one clone's tap on its slot (`CoolBreezeSlot`), beside the macro |
 | `Enzymes.kt` | `Enzymes.look/use`: enzymes from the hotbar every `EnzymesMins` while a boost is on, in the field and at the hive (`EnzymesSlot`) |
 | `Hud.kt` | `Hud.visible` (is the game on screen), `Hud.bag` (fill of the pollen bar), menus, `question` (Yes/No box), `refused` (red message) |
 | `Options.kt` | `Options`: every setting with Natro's name, range and default; the dashboard draws itself from it |
@@ -82,6 +83,7 @@ Tests use strips of real screenshots in `engine/src/test/resources/` (cut so tha
 | `Web.kt` | dashboard server: `WebServer`, `FILES` (what it serves), `readRequest`, `tailscaleAddress` |
 | `Peers.kt` | `Peers`, `Peer`: accounts on other phones, shown and controlled on this dashboard; tested by `test_peer` in `level2.py` |
 | `Sync.kt` | tad sync: the current boost for all clones; `Peers.tell` passes it on (command `sync <Field> <seconds>`) |
+| `Breeze.kt` | `Breeze`: thread and saved settings of the Cool Breeze timer (`config/cool-breeze.ini`), commands `breeze` (switch, seconds, clones) and `flake <id> ready|use` (one turn, also on other phones through `Peers`) |
 | `Snapshot.kt` | `/status`: `Daemon.snapshot`, `Gauges` (bag and nectar from a few screen rows, at most once a second) |
 | `Reporter.kt` | `Reporter`: looks every 6 s while the macro is on, sends the hourly report and messages; command `report <id> [send]` |
 | `Reports.kt` | `Reports.save/list/picture`: the hourly reports of the last 7 days per clone in `/data/local/tmp/bss/reports/<package>/`; web: `/reports`, `/report` |

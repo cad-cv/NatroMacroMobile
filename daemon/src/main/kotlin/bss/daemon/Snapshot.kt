@@ -44,7 +44,7 @@ class Gauges(private val screen: Screen) {
 }
 
 /** Uses cached health values: fetching them live would lock the window manager and delay keys. */
-fun Daemon.snapshot(): JSONObject = JSONObject().put("system", system).put("instances", JSONArray(all().map { it.snapshot().put("panel", if (dark) "off" else "on") }))
+fun Daemon.snapshot(): JSONObject = JSONObject().put("system", system).put("breeze", breeze.json()).put("instances", JSONArray(all().map { it.snapshot().put("panel", if (dark) "off" else "on") }))
 
 private fun Instance.snapshot(): JSONObject {
     val h = health

@@ -155,7 +155,7 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
         if (ignoredTaps > 0) { ignoredTaps--; return }
         if (x == Hud.SLOT_X && y == Hud.SLOT_Y) { if (place == Place.FIELD) sprinklers++; slotAt = clock.now; return }
         if (x == Hud.slotX(5) && y == Hud.SLOT_Y) { glitterTaps++; if (place == Place.FIELD && refuseGlitter-- <= 0) { glitters += now(); glitterAt = clock.now } else refusedAt = clock.now; return }
-        if (x == Hud.slotX(3) && y == Hud.SLOT_Y) { snowflakes += clock.ms(); return }
+        if (x == Hud.slotX(3) && y == Hud.SLOT_Y) { snowflakes += clock.ms(); if (snowflakesShow) snowflakeAt = clock.now; return }
         if (x == Hud.slotX(4) && y == Hud.SLOT_Y) { enzymes += now(); if (enzymesShow) enzymesAt = clock.now; return }
         if (!menu && garden.click(x, y)) return
         if (x == Camera.MENU_X && y == Camera.MENU_Y) { menu = !menu; question = false }
@@ -175,6 +175,8 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
     val enzymes = ArrayList<Long>() // slot 4
     var enzymesShow = true
     val snowflakes = ArrayList<Long>() // slot 3, in milliseconds
+    var snowflakesShow = false // the slot goes dark after a tap
+    var snowflakeAt = Long.MIN_VALUE / 2
     var leaderConverts = false
     var saidHoney = 0
     override fun makingHoney() { check(converting); saidHoney++ }
@@ -214,6 +216,7 @@ class FakeBeeSwarm(val clock: FakeClock) : Input, Eyes, Session {
         if (clock.now - slotAt < 1_000_000_000) for (x in 285..300) for (y in 476..488) px[y * 960 + x] = -1
         if (clock.now - glitterAt < 840_000_000_000 || clock.now - refusedAt < 1_000_000_000) for (x in 533..548) for (y in 476..488) px[y * 960 + x] = -1
         else for (x in 517..563) for (y in 460..505) px[y * 960 + x] = 0xFFE0E8E4.toInt()
+        if (clock.now - snowflakeAt < 1_000_000_000) for (x in 409..424) for (y in 476..488) px[y * 960 + x] = -1
         if (clock.now - enzymesAt < 1_000_000_000) for (x in 471..486) for (y in 476..488) px[y * 960 + x] = -1
         else for (x in 455..501) for (y in 460..505) px[y * 960 + x] = 0xFFE0E8E4.toInt()
         if (boostMessage != "" && place == Place.MACHINE && usedAt >= 0 && machine.startsWith("gtb")) for (y in 0 until 160) for (x in 0 until 320) px[(380 + y) * 960 + 640 + x] = message.getRGB(x, y)

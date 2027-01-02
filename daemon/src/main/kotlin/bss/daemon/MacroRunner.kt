@@ -7,6 +7,7 @@ import bss.ahk.NatroVars
 import bss.ahk.Parser
 import bss.engine.Ring
 import bss.engine.Boost
+import bss.engine.BreezeTap
 import bss.engine.BuffReader
 import bss.engine.BuffTracker
 import bss.engine.Buffs
@@ -111,6 +112,7 @@ class PhoneInput(private val i: () -> Instance) : Input, Eyes {
     override fun beat() = i().screen.beat
 }
 
+private const val FLAKE_NS = 130_000_000_000L // two accounts at the longest interval
 private const val PUBLIC = "roblox://placeId=1537690962"
 
 class MacroRunner(private val instance: Instance) {
@@ -131,6 +133,17 @@ class MacroRunner(private val instance: Instance) {
     /** Seconds since the macro was switched on, or null while it is off. Rejoining the game does not start it again. */
     val uptimeS get() = onSince.takeIf { it > 0 }?.let { (android.os.SystemClock.elapsedRealtime() - it) / 1000 }
     val statusAgeS get() = (System.nanoTime() - statusAt) / 1_000_000_000
+
+    private val tap = BreezeTap(SystemClock, phone, phone, settings::own)
+    @Volatile private var flakeAt = System.nanoTime() - FLAKE_NS
+
+    /** A turn of the Cool Breeze timer, beside whatever the macro does: "ready" answers "" or why not, "use" see [BreezeTap.use]. */
+    fun flake(what: String): String {
+        if (status == "") return "its macro is off"
+        if (what == "ready") return tap.trouble() ?: "".also { flakeAt = System.nanoTime() }
+        require(what == "use") { "flake <id> ready|use" }
+        return tap.use()
+    }
 
     /** Runs a script and waits for it. Every key is released at the end, whatever happens. */
     fun runNow(name: String, source: String): String {
@@ -161,7 +174,7 @@ class MacroRunner(private val instance: Instance) {
             override fun boost() = Sync.now()
             override fun boosted(boost: Boost) { Sync.set(boost) }
             override fun makingHoney() = Sync.honey(ours = true)
-            override fun leaderMakesHoney() = Sync.leaderMakesHoney()
+            override fun leaderMakesHoney() = Sync.leaderMakesHoney() && System.nanoTime() - flakeAt > FLAKE_NS // Cool Breeze already spends its snowflakes
             override fun note(text: String) { say("[${instance.id}] macro: $text"); report.message(text) }
             override fun status(text: String) { status = text; say("[${instance.id}] macro: $text"); report.status(text) }
         }

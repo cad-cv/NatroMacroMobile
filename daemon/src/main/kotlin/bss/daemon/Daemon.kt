@@ -23,6 +23,7 @@ class Daemon(private val opts: Options) {
     private val instances = ArrayList<Instance>()
     private val stop = CountDownLatch(1)
     private var web: WebServer? = null
+    val breeze by lazy { Breeze { instances } } // once all instances are there
     private val wanted = Wanted(File(dir.parentFile, "on"))
     private val panel by lazy { Panel(AndroidPower { instances.map { it.screen.displayId } }, { instances.any { it.walking || it.macro.status != "" } }, { instances.forEach { it.keyboard.pressAgain() } }, powerKey) }
     private val powerKey = PowerKey { from, to -> instances.any { it.keyboard.pressedBetween(from, to) } }
@@ -48,11 +49,13 @@ class Daemon(private val opts: Options) {
             instances.forEach { say("[${it.id}] ${it.pkg} display=${it.screen.displayId} input=${if (opts.inject) "inject" else "uhid"}") }
             thread(isDaemon = true, name = "server") { while (true) serveAsync(server.accept()) }
             watchPanel()
+            breeze
             startWeb()
             launchAll()
             if (stop.count > 0) monitor()
         } finally {
             say("stopping")
+            if (instances.size == opts.packages.size) runCatching { breeze.close() }
             web?.close()
             runCatching { panel.close() }.onFailure { say("ERROR the phone's screen may still be off: $it") }
             instances.map { thread { runCatching { it.close() }.onFailure { e -> say("ERROR while closing: $e") } } }.forEach { it.join() }
@@ -173,6 +176,8 @@ class Daemon(private val opts: Options) {
             "take" -> inst().macro.settings.take(Peers.decode(arg(2, "choices")))
             "sync" -> Sync.command(arg(1, "field"), arg(2, "seconds left").toLongOrNull() ?: error("seconds left must be a number"))
             "honey" -> Sync.honey(ours = false)
+            "breeze" -> return breeze.command(a.drop(1))
+            "flake" -> return inst().macro.flake(arg(2, "ready|use"))
             "unset" -> inst().macro.settings.choose(arg(2, "setting"), "")
             "strips" -> return inst().macro.saveStrips(java.io.File(shots.parentFile, "strips-${a[1]}.raw"))
             "respawn" -> return inst().macro.respawn()

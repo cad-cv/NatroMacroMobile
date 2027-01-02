@@ -1,5 +1,15 @@
 # State (rewrite at the end of every session)
 
+## Auto maintain Cool Breeze · 2027-01-02
+
+**Not on any phone yet.** Clones 2 and 3 use one snowflake in turn, every 9 s (dashboard: Settings, Cool Breeze). Off by default.
+- The timer runs on the phone whose dashboard has the switch. Use the F4: clone 3 on the X7 is asked over `Peers`. **Both phones need this build**; an older one answers "not available" and the other clone takes all turns.
+- To set: the hotbar slot on clones 2 and 3 (`CoolBreezeSlot`), then the switch. The macros must be on.
+- Clone 1 is refused by number, and by its role Lead in tad sync, because on the X7's dashboard it has another number.
+- While a clone takes turns, `SnowflakeSlot` (every 3 s while the leader makes honey) rests on it.
+- Empty = three turns in a row without the slot going dark, or with a red message, or with a slot that stays dark. **Not seen on a phone: what a slot without snowflakes looks like.**
+- To check on the phones: taps during travel and while placing sprinklers, the empty slot, a turn on the X7.
+
 ## Honey counter: every length, light behind the button, gaps · 2026-12-31
 
 **Not on any phone yet.** The user saw a flat honey/sec on clone 1 (3.511 T, "OCR 2/8 min"): only two readings, and a straight line between them.
