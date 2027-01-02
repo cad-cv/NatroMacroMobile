@@ -2,12 +2,12 @@
 
 ## Field dice and hotbar items · 2027-01-02
 
-**On both phones since 11:34 on 2027-01-02** (phone time; backups `*-before-hotbar`), with the camera check that makes sure Roblox's menu is open. Tad sync on clone 1 is Off at the user's wish (clones 2 and 3 still Follow).
-Dashboard: Settings, Hotbar. Both off by default, per account, not copied between clones. Tried only in the fake game and on real buff pictures, **not switched on on a phone yet**. Clone 3 has its field dice in slot 5; clone 1's glitter (slot 5) is empty.
+**On both phones since 11:34 on 2027-01-02** (phone time; backups `*-before-hotbar`), with the camera check that makes sure Roblox's menu is open. Tad sync on clone 1 was set to Off, and was back on Lead at 13:00 (not by us); left so.
+Dashboard: Settings, Hotbar. Both off by default, per account, not copied between clones. Tried only in the fake game and on real buff pictures, Clone 1: `DiceSlot` 5, Blue, at most 20; `GlitterSlot` Off because it was the same slot. Seen live: slot 5 was empty (glitter x0), three taps without an answer, then a rest of 15 minutes. **No real die rolled yet.** Clone 3 has field dice in its slot 5, switched off.
 - **Field dice** (`FieldDice.kt`): while gathering, one roll about every 3 s until the icon of the own field's boost is there; again when it ends. One die hits one of 17 random fields, so 20 dice (default of `DiceLimit`) succeed in about 70%. The limit counts per 15 minutes and survives a restart. Other fields' boosts are not announced in tad sync.
-- **Dice for everybody** (`DiceFor`=Blue, **not on the phones yet**): rolls until Blue Flower, Bamboo or Pine Tree is boosted (about 6 dice on average), goes there and tells the clones that follow, even with its own tad sync Off. A blue booster is announced too in this mode, or the dice would rest beside a boost that nobody farms.
+- **Dice for everybody** (`DiceFor`=Blue, **on the F4 since 13:08 on 2027-01-02**, backups `*-before-dice`; the X7 has the build before, which is enough to follow): rolls until Blue Flower, Bamboo or Pine Tree is boosted (about 6 dice on average), goes there and tells the clones that follow, even with its own tad sync Off. A blue booster is announced too in this mode, or the dice would rest beside a boost that nobody farms.
 - **Hotbar** (`Hotbar.kt`): slots 2-7, "minutes until the next use". A slot that dice, glitter, enzymes, snowflakes or Cool Breeze use is left to them. Nothing is used while traveling.
-- To check on the phones: what slots look like without items, whether the boost icon is always seen within 3 s after a roll.
+- To check on the phones: what slots look like without items, whether the boost icon is always seen within 3 s after a roll, and what the game's message after a die looks like (`Messages.boosted` expects the booster's wording).
 
 ## Auto maintain Cool Breeze · 2027-01-02
 
