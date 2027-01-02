@@ -9,14 +9,7 @@ class Camera(private val clock: Clock, private val input: Input, private val eye
 
     /** True if the mode is Classic now. Never fails: without this the macro may still work. */
     fun setClassic(): Boolean {
-        input.click(MENU_X, MENU_Y)
-        if (!shows(3000) { !Hud.visible(it) }) { log("could not open the menu to check the camera"); return false }
-        clock.sleep(1000) // it slides in
-        // While the game still loads, taps on the tab can get lost. Scrolling the wrong page for the row took 50 seconds.
-        val settings = (1..6).any {
-            input.click(306, 119)
-            shows(1500, ::settingsTab)
-        }
+        val settings = openSettings() ?: run { log("could not open the menu to check the camera"); return false }
         clock.sleep(500)
         // Without the underline, only a readable camera row justifies acting on this page.
         val done = choose(if (settings) find() else eyes.clearFrame(clock)?.let(::read))
@@ -26,6 +19,24 @@ class Camera(private val clock: Clock, private val input: Input, private val eye
             if (shows(3000, Hud::visible)) return done
         }
         return done // a respawn closes it too
+    }
+
+    /** True on the Settings page, false in the menu on a page we cannot tell, null if the menu did not open. */
+    private fun openSettings(): Boolean? {
+        for (attempt in 1..5) {
+            if (shows(0, Hud::visible)) input.click(MENU_X, MENU_Y)
+            if (!shows(3000) { !Hud.visible(it) }) continue
+            clock.sleep(1000) // it slides in
+            // While the game still loads, taps on the tab can get lost. Scrolling the wrong page for the row took 50 seconds.
+            for (tap in 1..6) {
+                // After joining, a message can hide the bar just like the menu does, and the tap on the logo gets lost.
+                if (shows(0, Hud::visible)) break
+                input.click(306, 119)
+                if (shows(1500, ::settingsTab)) return true
+                if (tap == 6 && !shows(0, Hud::visible)) return false
+            }
+        }
+        return null
     }
 
     private fun choose(found: Row?): Boolean {
